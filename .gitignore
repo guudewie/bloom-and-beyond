@@ -1,0 +1,10 @@
+# Created by pipeline/; the data is archived separately.
+/data/
+.venv/
+__pycache__/
+*.tmp
+.DS_Store
+.env
+
+# Large or regenerable parts of a run.
+runs/*/scratch/

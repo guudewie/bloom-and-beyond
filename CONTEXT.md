@@ -1,0 +1,146 @@
+# Partition summaries for substring search
+
+This thesis tests three things:
+- whether LLM-driven search finds per-partition summaries that prune more partitions for substring queries than an n-gram filter at the same budget;
+- how a coding agent compares with population-based evolution as a function of search cost;
+- whether searching on a narrow subset helps.
+
+## Language
+
+### Data
+
+**Article**:
+One Wikipedia article's plain text, identified by its `page_id`.
+_Avoid_: page, document, row
+
+**Dataset**:
+A body of text the experiments run on: Wikipedia with its Military history subset, and code (The Stack v3) with its Python subset.
+_Avoid_: corpus, collection
+
+**Subset**:
+A dataset that is a narrow part of another, such as Military history within Wikipedia or Python within code.
+_Avoid_: category, domain, slice
+
+**Arm**:
+One side of the RQ3 comparison. The general arm searches on the full dataset, the specialized arm on its subset.
+_Avoid_: condition, variant
+
+**Split**:
+The fixed per-article assignment to training or held-out.
+_Avoid_: fold
+
+**Training**:
+The articles, partitions and queries that tuning and evolution may use.
+_Avoid_: fitness data, train set
+
+**Held-out**:
+The articles and partitions used only for reported results. Their queries are test queries.
+_Avoid_: test data, validation set
+
+**Partition**:
+A contiguous group of articles, cut by text size, that is either pruned or scanned as a whole.
+_Avoid_: block, chunk, row group, micro-partition
+
+**Partition set**:
+All partitions of one dataset and split, or a sample copied from them.
+_Avoid_: table, shard
+
+**Dev sample**:
+A small partition set copied from training, used for building and debugging and never reported.
+_Avoid_: toy set, test sample
+
+**Evolution sample**:
+The Wikipedia training partitions the general arm searches on, as many as the specialized arm has.
+_Avoid_: fitness set
+
+### Queries
+
+**Query**:
+A literal pattern searched with `LIKE '%pattern%'`, matched exactly and case-sensitively. Its text is the pattern.
+_Avoid_: keyword, search term
+
+**Workload**:
+The queries of one dataset and split, together with their correct answers.
+_Avoid_: benchmark, query set
+
+**Correct answers**:
+For each query, the partitions that contain it.
+_Avoid_: ground truth, oracle labels
+
+**Selectivity**:
+The number of partitions in a partition set that contain a query.
+_Avoid_: frequency, hit count
+
+**Selectivity group**:
+Absent, rare, medium or common, assigned by selectivity as a share of the partition set.
+_Avoid_: stratum, bucket
+
+**Absent query**:
+A query contained in no partition of its set, made either by mutating a real pattern or by taking it from another dataset (cross-domain).
+_Avoid_: negative query, miss
+
+**Sampling rule B**:
+Pick an article uniformly at random, then a position uniformly inside it. Rule A, the Pizza&Chili standard, picks a uniform position in the whole text instead.
+_Avoid_: uniform sampling
+
+### Summaries and pruning
+
+**Summary**:
+The bytes kept for one partition to decide whether it may contain a query.
+_Avoid_: index, statistic, metadata
+
+**Shared summary**:
+The bytes kept once for a whole partition set, learned from training partitions and read together with every partition's summary. Optional; empty when a summary has none.
+_Avoid_: shared state, global table, learned index, model
+
+**Metadata budget**:
+The maximum size of one partition's summary plus its share of the shared summary: 6,250 bytes, with the shared summary spread over 1,720 partitions. Code may say `budget` where the bytes make it clear.
+_Avoid_: metadata size, index size, budget on its own
+
+**Prune**:
+To skip a partition because its summary shows the query cannot occur in it.
+_Avoid_: filter out, eliminate
+
+**Sound**:
+Never pruning a partition that contains the query.
+_Avoid_: correct, safe, lossless
+
+**Pruning ratio**:
+The share of a partition set's partitions that a summary prunes for a query, averaged over a workload.
+_Avoid_: pruning effectiveness, skip rate
+
+**Pruning potential**:
+The pruning ratio of a perfect summary: the share of partitions that do not contain the query.
+_Avoid_: oracle, best possible pruning, perfect pruning
+
+**Baseline**:
+The n-gram Bloom filter with a stop-list, tuned by grid search within the budget. It is also the seed both methods start from. The tuned Bloom filter without a stop-list is reported for context only.
+_Avoid_: reference filter, default
+
+**Candidate**:
+One summary program produced during a search.
+_Avoid_: individual, solution
+
+**Fitness**:
+A candidate's score on training partitions and training queries.
+_Avoid_: reward, performance
+
+**Method**:
+One way of searching for candidates. The thesis compares ShinkaEvolve (`sh`), population-based evolution, with autoresearch (`ar`), a coding agent in a keep-or-revert loop.
+_Avoid_: approach, framework, arm
+
+**Cost**:
+What a run's model calls would cost at API list prices, priced per token type: uncached input, cache writes, cache reads and output. It is the axis of RQ2.
+_Avoid_: spend, budget on its own
+
+**Best-so-far program**:
+The candidate with the highest fitness that a run has found up to a given cost.
+_Avoid_: current best, champion
+
+**Cost budget (B)**:
+The cost at which RQ2's hypothesis compares the runs' best-so-far programs. It is the smallest cost any run on an arm reached, so the largest cost every run covers. Autoresearch's $10 is its stopping rule, not a cost budget.
+_Avoid_: readout cost, b\*, matched budget, budget on its own
+
+**Run**:
+One search by one method on one arm, kept in its own dir under `runs/` and named `<method>-<arm>-<nn>`.
+_Avoid_: experiment, trial, job

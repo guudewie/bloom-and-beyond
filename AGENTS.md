@@ -1,0 +1,34 @@
+# Bloom and beyond
+
+Per-partition summaries that let a query engine skip partitions for `LIKE '%pattern%'` queries. Two LLM-driven methods search for summaries that prune more than a tuned n-gram Bloom filter with a stop-list, at the same metadata budget: ShinkaEvolve (population-based evolution) and autoresearch (one coding agent that can study the training data), compared on cost.
+
+Read `CONTEXT.md` before naming anything.
+
+## Layout
+
+- `pipeline/`: raw data to partitions and workloads, one folder per dataset (`wikipedia/`, `code/`). Writes to `data/` (ignored).
+- `scoring/`: the shared problem. The evaluator scores a candidate on training partitions and queries.
+- `baselines/`: the Bloom filter with and without a stop-list, and the scripts that tune them. The stop-list filter is also the seed both methods start from.
+- `methods/shinka/`, `methods/autoresearch/`: the two compared methods.
+- `cloud/`: the Modal image, data volumes, scoring function and the autoresearch sandbox.
+- `runs/`: one dir per run, named `<method>-<arm>-<nn>` (`sh`/`ar`, `mh`/`wp`/…). Numbers are never reused.
+
+## Invariants
+
+- **Sound**: a summary never prunes a partition that contains the query. A candidate that does scores 0.
+- **Held-out**: searches and tuning use only training partitions and queries. Results are reported only on held-out partitions and test queries.
+- **Frozen**: workloads are fixed by their manifest checksums and are regenerated only after an explicit decision.
+- **Reproducible**: every random choice is seeded and the seed recorded. Every derived dataset has a manifest. Sizes are counted in UTF-8 bytes.
+
+## Conventions
+
+- Run Python through `uv run`.
+- Pipeline scripts have a docstring with their rules and usage, write to `.tmp` then rename, skip finished outputs, and check their output against an independent count.
+- Cost is computed per token type (uncached input, cache writes, cache reads, output) at API list prices, from the LLM proxy's `llm_calls/` and the Claude Code transcripts. ShinkaEvolve's own database lumps cached and uncached input together, so it is never used for cost.
+
+## Gotchas
+
+- **DuckDB**: stream large results through a `TEMP TABLE` or `COPY … TO`, since streaming into Python runs on one core. `offset` is reserved. `strlen()` counts bytes, `length()` characters.
+- **Military history** is the exact `weighted_tags` entry `ext.pageassessments.project/Military history|<weight>`, not a category; task forces are separate tags.
+- **Wikipedia dump**: 13 articles have no `page_type`; 7 redirects look like articles (their text starts `REDIRECT `); plain-text sizes come from the split, not the dump's `text_bytes`.
+- **Memory**: process the Wikipedia text one partition file at a time. Multiprocessing workers must be defined at module level (spawn).
