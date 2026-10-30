@@ -1,0 +1,280 @@
+"""Step 4: cut the articles into partitions of 250 KB.
+
+Sets:
+  wikipedia_train, wikipedia_heldout: every article, by split
+  military_history_train, military_history_heldout: only the Military history articles, by split
+Samples copy whole training partitions and keep their partition ids:
+  dev_wikipedia, dev_military_history: 1,000 evenly spaced partitions each (building and
+  debugging only)
+  evolution_wikipedia: evenly spaced wikipedia_train partitions, as many as
+  military_history_train has, so both arms search on equally many partitions
+
+Rule (the same for every set): a set's articles are sorted by page_id and cut into
+partitions of 250 KB of text (UTF-8 bytes). An article belongs to the partition in which
+its first byte falls. Partition ids are consecutive from 0. Military history articles also
+appear in the Wikipedia sets; the Military history partitions are cut separately.
+
+page_id is the order MediaWiki's own page table is keyed on, so it is an order we take from
+the source rather than choose.
+
+Checks: each set has as many articles as the split says, and each written set matches its
+boundary table (articles, partitions and text bytes).
+
+Output (data/wikipedia/partitions_250kb/):
+  <set>/part-NNNNN.parquet  partition_id, page_id, text; sorted by partition_id, then page_id;
+                            2,000 partitions per file (samples: one file)
+  boundaries/<set>.parquet  partition_id, first_page_id, last_page_id, articles, text_bytes
+  manifest.json             rules, inputs, sizes and file list per set
+Finished files are skipped, so the script can be rerun after an interruption.
+
+Usage: uv run pipeline/wikipedia/build_partitions.py
+Takes about 7 minutes.
+"""
+
+import json
+import os
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import duckdb
+import numpy as np
+
+DATA_DIR = Path("data/wikipedia")
+ARTICLES = DATA_DIR / "parquet/*.parquet"
+SPLIT = DATA_DIR / "splits/articles.parquet"
+OUT_DIR = DATA_DIR / "partitions_250kb"
+TEMP_DIR = DATA_DIR / "duckdb_tmp"
+
+PARTITION_BYTES = 250_000
+PARTITIONS_PER_FILE = 2_000
+ROW_GROUP_ROWS = 8_192
+
+# Set name -> condition on the split table.
+SETS = {
+    "wikipedia_train": "split = 'train'",
+    "wikipedia_heldout": "split = 'heldout'",
+    "military_history_train": "split = 'train' AND military_history",
+    "military_history_heldout": "split = 'heldout' AND military_history",
+}
+
+# Sample name -> (training set it is drawn from, size). The size is a number of
+# partitions, or the name of a set whose partition count it matches.
+SAMPLES = {
+    "dev_wikipedia": ("wikipedia_train", 1_000),
+    "dev_military_history": ("military_history_train", 1_000),
+    "evolution_wikipedia": ("wikipedia_train", "military_history_train"),
+}
+
+
+def create_assignments(db):
+    """One row per (set, article): its partition id under the 250 KB rule."""
+    member_queries = []
+    for set_name, condition in SETS.items():
+        member_queries.append(
+            f"SELECT '{set_name}' AS set_name, page_id, text_bytes FROM read_parquet('{SPLIT}') WHERE {condition}"
+        )
+    members = " UNION ALL ".join(member_queries)
+
+    # start_byte is where an article starts in its set's text; start_byte // PARTITION_BYTES
+    # is its partition before renumbering. dense_rank renumbers the partitions from 0
+    # without gaps, since one long article can span more than 250 KB.
+    db.execute(f"""
+        CREATE TABLE assignments AS
+        WITH members AS ({members}),
+        offsets AS (
+            SELECT
+                set_name,
+                page_id,
+                text_bytes,
+                sum(text_bytes) OVER (PARTITION BY set_name ORDER BY page_id) - text_bytes AS start_byte
+            FROM members
+        )
+        SELECT
+            set_name,
+            page_id,
+            text_bytes,
+            (dense_rank() OVER (PARTITION BY set_name ORDER BY start_byte // {PARTITION_BYTES}) - 1)::INTEGER
+                AS partition_id
+        FROM offsets
+    """)
+
+    for set_name, condition in SETS.items():
+        assigned = db.execute("SELECT count(*) FROM assignments WHERE set_name = ?", [set_name]).fetchone()[0]
+        expected = db.execute(f"SELECT count(*) FROM read_parquet('{SPLIT}') WHERE {condition}").fetchone()[0]
+        if assigned != expected:
+            raise ValueError(f"{set_name}: assigned {assigned} articles, the split has {expected}")
+
+
+def partition_count(db, set_name):
+    return db.execute(
+        "SELECT max(partition_id) + 1 FROM assignments WHERE set_name = ?", [set_name]
+    ).fetchone()[0]
+
+
+def write_set(db, set_name):
+    """Write one set in files of PARTITIONS_PER_FILE partitions. Returns the file names."""
+    count = partition_count(db, set_name)
+    folder = OUT_DIR / set_name
+    folder.mkdir(parents=True, exist_ok=True)
+    file_names = []
+    for index, first_partition in enumerate(range(0, count, PARTITIONS_PER_FILE)):
+        last_partition = min(first_partition + PARTITIONS_PER_FILE, count) - 1
+        path = folder / f"part-{index:05d}.parquet"
+        file_names.append(path.name)
+        if path.exists():
+            continue
+        start_time = time.time()
+        write_set_file(db, set_name, first_partition, last_partition, path)
+        seconds = time.time() - start_time
+        print(f"  {set_name}/{path.name}: partitions {first_partition}-{last_partition} ({seconds:.0f}s)", flush=True)
+    write_boundaries(db, set_name, set_name, "TRUE")
+    return file_names
+
+
+def write_set_file(db, set_name, first_partition, last_partition, path):
+    """Write one chunk of a set, read from the articles in its page_id range."""
+    chosen = f"assignments WHERE set_name = '{set_name}' AND partition_id BETWEEN {first_partition} AND {last_partition}"
+    first_page, last_page = db.execute(f"SELECT min(page_id), max(page_id) FROM {chosen}").fetchone()
+    tmp_path = path.with_name(path.name + ".tmp")
+    db.execute(f"""
+        COPY (
+            SELECT
+                chosen.partition_id,
+                articles.page_id,
+                articles.text
+            FROM read_parquet('{ARTICLES}') AS articles
+            JOIN (SELECT page_id, partition_id FROM {chosen}) AS chosen USING (page_id)
+            WHERE articles.page_id BETWEEN {first_page} AND {last_page}
+            ORDER BY chosen.partition_id, articles.page_id
+        ) TO '{tmp_path}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE {ROW_GROUP_ROWS})
+    """)
+    os.replace(tmp_path, path)
+
+
+def write_sample(db, sample_name, source_set, size):
+    """Write evenly spaced whole partitions of a training set, keeping their ids. Returns the file names."""
+    if isinstance(size, int):
+        count = size
+    else:
+        count = partition_count(db, size)
+    source_count = partition_count(db, source_set)
+    chosen = np.unique(np.linspace(0, source_count - 1, count).round().astype(int)).tolist()
+
+    db.execute("CREATE OR REPLACE TEMP TABLE sample_ids AS SELECT unnest(?::INTEGER[]) AS partition_id", [chosen])
+    partition_filter = "partition_id IN (SELECT partition_id FROM sample_ids)"
+
+    folder = OUT_DIR / sample_name
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "part-00000.parquet"
+    if not path.exists():
+        tmp_path = path.with_name(path.name + ".tmp")
+        db.execute(f"""
+            COPY (
+                SELECT partition_id, page_id, text
+                FROM read_parquet('{OUT_DIR / source_set}/*.parquet')
+                WHERE {partition_filter}
+                ORDER BY partition_id, page_id
+            ) TO '{tmp_path}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE {ROW_GROUP_ROWS})
+        """)
+        os.replace(tmp_path, path)
+    write_boundaries(db, sample_name, source_set, partition_filter)
+    print(f"  {sample_name}: {len(chosen):,} partitions from {source_set}", flush=True)
+    return [path.name]
+
+
+def write_boundaries(db, name, source_set, partition_filter):
+    """Write one row per partition: its first and last article, number of articles and text bytes."""
+    folder = OUT_DIR / "boundaries"
+    folder.mkdir(parents=True, exist_ok=True)
+    db.execute(f"""
+        COPY (
+            SELECT
+                partition_id,
+                min(page_id) AS first_page_id,
+                max(page_id) AS last_page_id,
+                count(*) AS articles,
+                sum(text_bytes) AS text_bytes
+            FROM assignments
+            WHERE set_name = '{source_set}' AND {partition_filter}
+            GROUP BY partition_id
+            ORDER BY partition_id
+        ) TO '{folder / name}.parquet' (FORMAT parquet)
+    """)
+
+
+def verify(db, name):
+    """Compare the written files with the boundary table: articles, partitions and text bytes."""
+    written = db.execute(f"""
+        SELECT count(*), count(DISTINCT partition_id), sum(strlen(text))
+        FROM read_parquet('{OUT_DIR / name}/*.parquet')
+    """).fetchone()
+    expected = db.execute(f"""
+        SELECT sum(articles), count(*), sum(text_bytes)
+        FROM read_parquet('{OUT_DIR / "boundaries" / name}.parquet')
+    """).fetchone()
+
+    articles, partitions, text_bytes = int(written[0]), int(written[1]), int(written[2])
+    matches = (articles, partitions, text_bytes) == (int(expected[0]), int(expected[1]), int(expected[2]))
+    status = "OK" if matches else "MISMATCH"
+    print(
+        f"  {name:<26} {status}: {articles:>9,} articles, {partitions:>7,} partitions, {text_bytes / 1e9:6.2f} GB",
+        flush=True,
+    )
+    return {"articles": articles, "partitions": partitions, "text_bytes": text_bytes, "verified": matches}
+
+
+def main():
+    start_time = time.time()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    db = duckdb.connect()
+    db.execute(f"SET temp_directory = '{TEMP_DIR}'")
+    db.execute("SET memory_limit = '8GB'")
+
+    print("assigning partitions", flush=True)
+    create_assignments(db)
+
+    file_names = {}
+    for set_name in SETS:
+        print(f"writing {set_name}", flush=True)
+        file_names[set_name] = write_set(db, set_name)
+    for sample_name, (source_set, size) in SAMPLES.items():
+        print(f"writing {sample_name}", flush=True)
+        file_names[sample_name] = write_sample(db, sample_name, source_set, size)
+
+    print("verifying", flush=True)
+    sets = {}
+    for name, names in file_names.items():
+        result = verify(db, name)
+        result["files_written"] = names
+        sets[name] = result
+
+    manifest = {
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "dataset": "CirrusSearch enwiki_content dump, snapshot 20260906",
+        "split_rule": "held-out if int(md5(str(page_id))[:8], 16) % 100 < 20, else training",
+        "partition_bytes": PARTITION_BYTES,
+        "partition_rule": (
+            "Articles of a set sorted by page_id; an article belongs to the partition in which its first "
+            "byte falls (cumulative UTF-8 text bytes // 250,000); partition ids renumbered consecutively "
+            "from 0. Samples: evenly spaced whole partitions of a training set, ids kept."
+        ),
+        "samples": {name: {"source": source, "size": size} for name, (source, size) in SAMPLES.items()},
+        "sets": sets,
+    }
+    manifest_path = OUT_DIR / "manifest.json"
+    tmp_path = manifest_path.with_name(manifest_path.name + ".tmp")
+    tmp_path.write_text(json.dumps(manifest, indent=1))
+    os.replace(tmp_path, manifest_path)
+
+    all_verified = all(result["verified"] for result in sets.values())
+    minutes = (time.time() - start_time) / 60
+    if all_verified:
+        print(f"all sets verified in {minutes:.1f} min")
+    else:
+        raise SystemExit(f"VERIFICATION FAILED after {minutes:.1f} min")
+
+
+if __name__ == "__main__":
+    main()

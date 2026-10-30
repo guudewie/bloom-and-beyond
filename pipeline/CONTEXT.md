@@ -21,4 +21,15 @@ The Stack v3: code and its Python subset. Run from the repo root with `uv run pi
 
 ## wikipedia/
 
-Not moved here yet. It still lives in the previous repo (`thesis/scripts/`, `thesis/sql/`).
+English Wikipedia articles and their Military history subset, from the CirrusSearch dump of 2026-09-06. Run from the repo root with `uv run pipeline/wikipedia/<script>.py`.
+
+| Step | Script | Writes to `data/wikipedia/` |
+|---|---|---|
+| 1 | `download_cirrus.sh`: the dump's 66 files (about 40 GB), with the listing and `SHA256SUMS` | `raw/` |
+| 2 | `convert_cirrus.py`: keep real articles with text, one Parquet file per dump file | `parquet/` |
+| 3 | `make_split.py`: training or held-out per article, and the Military history flag | `splits/` |
+| 4 | `build_partitions.py`: 250 KB partitions sorted by `page_id` | `partitions_250kb/` |
+
+Step 1 can't be repeated, since the dump is an archived snapshot. `raw/` is read-only and everything after it can be rebuilt from it.
+
+`partitions_250kb/` is what the experiments read: the partition sets, dev samples, evolution sample, `boundaries/` and `manifest.json`.
