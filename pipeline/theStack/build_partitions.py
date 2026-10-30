@@ -9,21 +9,27 @@ Samples copy whole training partitions and keep their partition ids:
   both arms search on equally many partitions
 
 Rule (the same as for Wikipedia, with files in place of articles): a set's files are
-sorted by repo_path, repo_id, file_path and content_id, and cut into partitions of
-250 KB of text (UTF-8 bytes). A file belongs to the partition in which its first byte
-falls. Partition ids are consecutive from 0. Python files also appear in the code sets;
-the Python partitions are cut separately.
+taken in the dataset's own order and cut into partitions of 250 KB of text (UTF-8
+bytes). A file belongs to the partition in which its first byte falls. Partition ids
+are consecutive from 0. Python files also appear in the code sets; the Python
+partitions are cut separately.
+
+The dataset's own order is: shard, then the repository's row in the shard, then the
+file's place in the repository's file list. Within a shard the dataset stores
+repositories A to Z by name, so each repository's files stay together. This plays the
+role of page_id for Wikipedia: an order we take from the source rather than choose.
 
 How:
 1. Every file gets its position in that order, file_number, from the metadata only.
-2. All files are written once in file_number order to sorted/files.parquet.
+2. The files are written in file_number order to sorted/, one file per shard, so
+   memory never holds more than one shard.
 3. Partitions are assigned per set from file_number and text_bytes.
 4. Each set is written in chunks of 2,000 partitions, each read from a file_number
-   range of the sorted file, so no query holds more than one chunk.
+   range of sorted/, so no query holds more than one chunk.
 
-Checks: no repository appears in two shards, the sort key is unique, the sorted file
-has every file, and each written set matches its boundary table (files, partitions and
-text bytes).
+Checks: no repository appears in two shards, the position key is unique, no file is
+larger than a partition, sorted/ has every file, and each written set matches its
+boundary table (files, partitions and text bytes).
 
 Output (data/theStack/partitions_250kb/):
   <set>/part-NNNNN.parquet  partition_id, file_number, repo_id, repo_path, file_path, language, text;
@@ -34,8 +40,7 @@ Output (data/theStack/partitions_250kb/):
 Finished files are skipped, so the script can be rerun after an interruption.
 
 Usage: uv run pipeline/theStack/build_partitions.py
-The sort in step 2 is the slow part. Expect 20 to 40 minutes and up to about 30 GB of
-temporary disk space in data/theStack/duckdb_tmp/.
+Takes about 10 to 20 minutes.
 """
 
 import json
@@ -51,8 +56,9 @@ import linguist
 
 DATA_DIR = Path("data/theStack")
 SHARDS_FILE = DATA_DIR / "shards.json"
-FILES = DATA_DIR / "files" / "*.parquet"
-SORTED_FILE = DATA_DIR / "sorted" / "files.parquet"
+FILES_DIR = DATA_DIR / "files"
+FILES = FILES_DIR / "*.parquet"
+SORTED_DIR = DATA_DIR / "sorted"
 OUT_DIR = DATA_DIR / "partitions_250kb"
 TEMP_DIR = DATA_DIR / "duckdb_tmp"
 
@@ -82,28 +88,33 @@ def number_files(db):
     db.execute(f"""
         CREATE TABLE file_order AS
         SELECT
+            shard,
+            row_in_shard,
+            file_index,
             repo_id,
-            file_path,
-            content_id,
             split,
             language,
             text_bytes,
-            row_number() OVER (ORDER BY repo_path, repo_id, file_path, content_id) - 1 AS file_number
+            row_number() OVER (ORDER BY shard, row_in_shard, file_index) - 1 AS file_number
         FROM read_parquet('{FILES}')
     """)
 
     file_count, distinct_keys = db.execute("""
-        SELECT count(*), count(DISTINCT (repo_id, file_path, content_id)) FROM file_order
+        SELECT count(*), count(DISTINCT (shard, row_in_shard, file_index)) FROM file_order
     """).fetchone()
     if file_count != distinct_keys:
-        raise ValueError(f"{file_count - distinct_keys} files share repo_id, file_path and content_id")
+        raise ValueError(f"{file_count - distinct_keys} files share shard, row_in_shard and file_index")
 
-    split_repos = db.execute(f"""
+    largest = db.execute("SELECT max(text_bytes) FROM file_order").fetchone()[0]
+    if largest > PARTITION_BYTES:
+        raise ValueError(f"a file has {largest} bytes, more than one partition ({PARTITION_BYTES})")
+
+    split_repos = db.execute("""
         SELECT count(*) FROM (
             SELECT repo_id
-            FROM read_parquet('{FILES}', filename = true)
+            FROM file_order
             GROUP BY repo_id
-            HAVING count(DISTINCT filename) > 1
+            HAVING count(DISTINCT shard) > 1
         )
     """).fetchone()[0]
     if split_repos > 0:
@@ -113,34 +124,36 @@ def number_files(db):
 
 
 def write_sorted_files(db):
-    """Write every file with its text once, in file_number order."""
-    if SORTED_FILE.exists():
-        print(f"  {SORTED_FILE} already written", flush=True)
-        return
-    start_time = time.time()
-    SORTED_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = SORTED_FILE.with_name(SORTED_FILE.name + ".tmp")
-    db.execute(f"""
-        COPY (
-            SELECT
-                file_order.file_number,
-                files.repo_id,
-                files.repo_path,
-                files.file_path,
-                files.language,
-                files.text
-            FROM read_parquet('{FILES}') AS files
-            JOIN file_order USING (repo_id, file_path, content_id)
-            ORDER BY file_order.file_number
-        ) TO '{tmp_path}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE {ROW_GROUP_ROWS})
-    """)
+    """Write every file with its text in file_number order, one output file per shard."""
+    SORTED_DIR.mkdir(parents=True, exist_ok=True)
+    shard_numbers = [row[0] for row in db.execute("SELECT DISTINCT shard FROM file_order ORDER BY shard").fetchall()]
+    for number in shard_numbers:
+        in_path = FILES_DIR / f"shard-{number:05d}.parquet"
+        out_path = SORTED_DIR / f"shard-{number:05d}.parquet"
+        if out_path.exists():
+            continue
+        tmp_path = out_path.with_name(out_path.name + ".tmp")
+        db.execute(f"""
+            COPY (
+                SELECT
+                    file_order.file_number,
+                    files.repo_id,
+                    files.repo_path,
+                    files.file_path,
+                    files.language,
+                    files.text
+                FROM read_parquet('{in_path}') AS files
+                JOIN file_order USING (shard, row_in_shard, file_index)
+                ORDER BY file_order.file_number
+            ) TO '{tmp_path}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE {ROW_GROUP_ROWS})
+        """)
 
-    written = db.execute(f"SELECT count(*) FROM read_parquet('{tmp_path}')").fetchone()[0]
-    expected = db.execute("SELECT count(*) FROM file_order").fetchone()[0]
-    if written != expected:
-        raise ValueError(f"sorted file has {written} files, expected {expected}")
-    os.replace(tmp_path, SORTED_FILE)
-    print(f"  {written:,} files sorted in {(time.time() - start_time) / 60:.1f} min", flush=True)
+        written = db.execute(f"SELECT count(*) FROM read_parquet('{tmp_path}')").fetchone()[0]
+        expected = db.execute("SELECT count(*) FROM file_order WHERE shard = ?", [number]).fetchone()[0]
+        if written != expected:
+            raise ValueError(f"shard {number}: wrote {written} files, expected {expected}")
+        os.replace(tmp_path, out_path)
+    print(f"  {len(shard_numbers)} shards in sorted/", flush=True)
 
 
 def create_assignments(db):
@@ -154,7 +167,8 @@ def create_assignments(db):
 
     # start_byte is where a file starts in its set's text; start_byte // PARTITION_BYTES
     # is its partition before renumbering. dense_rank renumbers the partitions from 0
-    # without gaps, since a file larger than 250 KB skips partition numbers.
+    # without gaps, as in the Wikipedia script. (Gaps cannot occur here, since no file
+    # is larger than a partition.)
     db.execute(f"""
         CREATE TABLE assignments AS
         WITH members AS ({members}),
@@ -200,7 +214,7 @@ def write_partition_rows(db, set_name, partition_filter, path):
                 sorted.file_path,
                 sorted.language,
                 sorted.text
-            FROM read_parquet('{SORTED_FILE}') AS sorted
+            FROM read_parquet('{SORTED_DIR}/*.parquet') AS sorted
             JOIN (
                 SELECT file_number, partition_id
                 FROM assignments
@@ -310,7 +324,7 @@ def main():
 
     print("numbering files", flush=True)
     number_files(db)
-    print("writing the sorted file", flush=True)
+    print("writing the files in order", flush=True)
     write_sorted_files(db)
     print("assigning partitions", flush=True)
     create_assignments(db)
@@ -337,11 +351,12 @@ def main():
         "shard_seed": shards["seed"],
         "shards": [shard["number"] for shard in shards["sample"]],
         "linguist_commit": linguist.LINGUIST_COMMIT,
-        "file_filter": "Linguist type `programming` and is_vendor = false; no license filter",
+        "file_filter": "Linguist type `programming`, is_vendor = false, at most 250,000 bytes; no license filter",
         "split_rule": "held-out if int(md5(str(repo_id))[:8], 16) % 100 < 20, else training",
         "partition_bytes": PARTITION_BYTES,
         "partition_rule": (
-            "Files of a set sorted by repo_path, repo_id, file_path, content_id; a file belongs to the "
+            "Files of a set in the dataset's own order (shard, row in shard, place in the repository's "
+            "file list); a file belongs to the "
             "partition in which its first byte falls (cumulative UTF-8 text bytes // 250,000); partition "
             "ids renumbered consecutively from 0. Samples: evenly spaced whole partitions of a training "
             "set, ids kept."

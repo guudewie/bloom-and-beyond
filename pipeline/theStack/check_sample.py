@@ -21,8 +21,8 @@ Method:
   Both checks use all read shards, the probes included.
 - Language mix: byte share per language in the sampled shards against the stats file,
   with the total variation distance (half the sum of absolute differences; 0 = identical).
-- Filters: programming languages only (GitHub Linguist type `programming`) and no
-  vendored files. Sizes with `license_type = permissive` are shown for reference; that
+- Filters: programming languages only (GitHub Linguist type `programming`), no
+  vendored files, and files of at most 250 KB (one partition). Sizes with `license_type = permissive` are shown for reference; that
   filter was dropped (Decision Log 8.1).
 
 Inputs: data/theStack/shards.json and data/theStack/metadata/ from steps 1 and 2.
@@ -63,10 +63,14 @@ SPREAD_LANGUAGES = ["JSON", "XML", "HTML", "Markdown", "C++", "Python", "JavaScr
 FILTERS = [
     ("all files", "TRUE"),
     ("+ programming languages only", "is_programming"),
-    ("+ not vendored (used)", "is_programming AND NOT is_vendor"),
-    ("+ permissive (dropped)", "is_programming AND NOT is_vendor AND license_type = 'permissive'"),
+    ("+ not vendored", "is_programming AND NOT is_vendor"),
+    ("+ files up to 250 KB (used)", "is_programming AND NOT is_vendor AND size_bytes <= 250000"),
+    (
+        "+ permissive (dropped)",
+        "is_programming AND NOT is_vendor AND size_bytes <= 250000 AND license_type = 'permissive'",
+    ),
 ]
-USED_FILTER = "is_programming AND NOT is_vendor"
+USED_FILTER = "is_programming AND NOT is_vendor AND size_bytes <= 250000"
 
 
 class Report:

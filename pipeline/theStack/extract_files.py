@@ -1,8 +1,10 @@
 """Step 5: extract the code files from the downloaded shards, one row per file.
 
 Rules:
-- A file is kept if its language is a programming language (linguist.py) and it is not
-  vendored (`is_vendor = false`). The license is not filtered (Decision Log 8.1).
+- A file is kept if its language is a programming language (linguist.py), it is not
+  vendored (`is_vendor = false`), and it is at most MAX_FILE_BYTES (250 KB, one
+  partition). The license is not filtered (Decision Log 8.1). The size limit removes
+  0.14% of files but 31% of code bytes, mostly generated build output.
 - Split per repository, with the same rule as Wikipedia uses per article: held-out if
   the first 8 hex digits of md5(repo_id as decimal text), mod 100, are below 20, and
   training otherwise. It is a fixed hash, so no seed is needed, and a repository is
@@ -10,6 +12,9 @@ Rules:
 - A file whose path and content both repeat within its repository is kept once.
   (3 of 7.7M file rows in the sample.)
 - text_bytes is strlen(content), the UTF-8 byte count.
+- Each file keeps its place in the dataset: shard, row_in_shard (the repository's row
+  in the shard, counted from 0) and file_index (its place in the repository's file
+  list, counted from 1). The partitions follow this order (build_partitions.py).
 
 Checks against step 2's metadata, which was read independently from the same shard:
 - Before removing repeats, the kept files match the metadata with the same filter, in
@@ -17,7 +22,8 @@ Checks against step 2's metadata, which was read independently from the same sha
 - strlen(content) equals the dataset's own size_bytes for every kept file.
 
 Output: data/theStack/files/shard-NNNNN.parquet with
-  repo_id, repo_path, file_path, content_id, language, split, text_bytes, text
+  shard, row_in_shard, file_index, repo_id, repo_path, file_path, content_id, language,
+  split, text_bytes, text
 Written as .tmp and then renamed. Shards already written are skipped.
 
 Usage: uv run pipeline/theStack/extract_files.py
@@ -41,6 +47,7 @@ OUT_DIR = DATA_DIR / "files"
 TEMP_DIR = DATA_DIR / "duckdb_tmp"
 
 HELD_OUT_PERCENT = 20
+MAX_FILE_BYTES = 250_000  # the partition size, so no file is larger than a partition
 
 
 def extract_shard(db, number):
@@ -57,6 +64,8 @@ def extract_shard(db, number):
     db.execute(f"""
         CREATE OR REPLACE TEMP TABLE kept AS
         SELECT
+            row_in_shard,
+            file_index,
             repo_id,
             repo_path,
             file.file_path AS file_path,
@@ -66,11 +75,19 @@ def extract_shard(db, number):
             strlen(file.content) AS text_bytes,
             file.content AS text
         FROM (
-            SELECT repo_id, repo_path, unnest(files) AS file
-            FROM read_parquet('{raw_path}')
+            -- file_row_number is the repository's row in the shard file; generate_subscripts
+            -- numbers each file in the list that unnest takes apart.
+            SELECT
+                file_row_number AS row_in_shard,
+                repo_id,
+                repo_path,
+                unnest(files) AS file,
+                generate_subscripts(files, 1) AS file_index
+            FROM read_parquet('{raw_path}', file_row_number = true)
         )
         WHERE file.language IN (SELECT language FROM programming)
           AND NOT file.is_vendor
+          AND file.size_bytes <= {MAX_FILE_BYTES}
     """)
 
     # Check 1: the same filter on step 2's metadata gives the same files and bytes.
@@ -80,6 +97,7 @@ def extract_shard(db, number):
         FROM read_parquet('{metadata_path}')
         WHERE language IN (SELECT language FROM programming)
           AND NOT is_vendor
+          AND size_bytes <= {MAX_FILE_BYTES}
     """).fetchone()
     if (kept_count, kept_bytes) != (expected_count, expected_bytes):
         raise ValueError(
@@ -96,6 +114,9 @@ def extract_shard(db, number):
     db.execute(f"""
         COPY (
             SELECT
+                {number} AS shard,
+                row_in_shard,
+                file_index,
                 repo_id,
                 repo_path,
                 file_path,
@@ -109,7 +130,7 @@ def extract_shard(db, number):
                 text_bytes,
                 text
             FROM kept
-            QUALIFY row_number() OVER (PARTITION BY repo_id, file_path, content_id ORDER BY repo_id) = 1
+            QUALIFY row_number() OVER (PARTITION BY repo_id, file_path, content_id ORDER BY file_index) = 1
         ) TO '{tmp_path}' (FORMAT parquet, COMPRESSION zstd)
     """)
     os.replace(tmp_path, out_path)

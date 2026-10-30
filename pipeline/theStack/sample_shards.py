@@ -30,7 +30,7 @@ DATASET = "HuggingFaceCode/stack-v3-train"
 REVISION = "1f61b735bc0a5698345ce2196730f24bfa467f33"  # v3.1, 2026-09-25
 EXPECTED_SHARD_COUNT = 8192
 SEED = 20261029
-SAMPLE_SIZE = 30
+SAMPLE_SIZE = 45
 
 OUT_DIR = Path("data/theStack")
 OUT_FILE = OUT_DIR / "shards.json"

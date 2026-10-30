@@ -7,7 +7,7 @@ Rules:
   shards.json, and only then is it renamed.
 - Shards already downloaded are skipped.
 
-Output: data/theStack/raw/part-NNNNN.parquet, about 13 GB for 30 shards.
+Output: data/theStack/raw/part-NNNNN.parquet, about 17 GB for 45 shards.
 
 Usage: uv run pipeline/theStack/download_shards.py [--workers 4]
 Takes 30 to 60 minutes, depending on the connection.
