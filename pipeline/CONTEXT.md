@@ -1,6 +1,6 @@
 # pipeline/
 
-Turns each dataset's raw data into partitions (and later workloads). One folder per dataset. Every script writes to `data/<dataset>/` (gitignored), which can be rebuilt by rerunning the steps in order. Downloads are pinned by revision and checked by SHA-256. Each script's docstring has its rules and usage.
+Turns each dataset's raw data into partitions and workloads. One folder per dataset up to the partitions, then one script for both. Every script writes to `data/<dataset>/` (gitignored), which can be rebuilt by rerunning the steps in order. Downloads are pinned by revision and checked by SHA-256. Each script's docstring has its rules and usage.
 
 ## theStack/
 
@@ -17,7 +17,7 @@ The Stack v3: code and its Python subset. Run from the repo root with `uv run pi
 
 `linguist.py` is shared by steps 3 and 5: the pinned Linguist list that defines which languages count as code.
 
-`partitions_250kb/` is what the experiments read: the partition sets, dev samples, evolution sample, `boundaries/` and `manifest.json`.
+`partitions_250kb/` holds the partition sets, dev samples, evolution sample, `boundaries/` and `manifest.json`.
 
 ## wikipedia/
 
@@ -32,4 +32,18 @@ English Wikipedia articles and their Military history subset, from the CirrusSea
 
 Step 1 can't be repeated, since the dump is an archived snapshot. `raw/` is read-only and everything after it can be rebuilt from it.
 
-`partitions_250kb/` is what the experiments read: the partition sets, dev samples, evolution sample, `boundaries/` and `manifest.json`.
+`partitions_250kb/` holds the partition sets, dev samples, evolution sample, `boundaries/` and `manifest.json`.
+
+## generate_queries.py
+
+Runs after both datasets' partitions, from the repo root with `uv run pipeline/generate_queries.py`. It writes each arm's training workload, test workload and probe, with their correct answers.
+
+| Writes to `data/<dataset>/queries_250kb/` | Labelled on |
+|---|---|
+| `<arm>_train.parquet`, `<arm>_probe.parquet` | The partitions the arm searches on |
+| `<arm>_test.parquet` | The arm's held-out partitions |
+| `manifest.json` | Rules, seed, probe partitions and checksums |
+
+The arms are `wikipedia` and `military_history` in `data/wikipedia/`, and `code` and `python` in `data/theStack/`.
+
+The experiments read `partitions_250kb/` and `queries_250kb/`.

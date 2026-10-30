@@ -76,8 +76,12 @@ Absent, rare, medium or common, assigned by selectivity as a share of the partit
 _Avoid_: stratum, bucket
 
 **Absent query**:
-A query contained in no partition of its set, made either by mutating a real pattern or by taking it from another dataset (cross-domain).
+A query contained in no partition of its set, made by changing one byte of a real pattern.
 _Avoid_: negative query, miss
+
+**Probe**:
+Extra queries in a wider range of lengths and bytes, with their correct answers on a few partitions, used only to catch unsound summaries and never for fitness.
+_Avoid_: canary, soundness set
 
 **Sampling rule B**:
 Pick an article uniformly at random, then a position uniformly inside it. Rule A, the Pizza&Chili standard, picks a uniform position in the whole text instead.

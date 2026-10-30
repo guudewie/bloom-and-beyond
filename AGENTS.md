@@ -6,7 +6,7 @@ Read `CONTEXT.md` before naming anything.
 
 ## Layout
 
-- `pipeline/`: raw data to partitions and workloads, one folder per dataset (`wikipedia/`, `theStack/` for code and Python). Writes to `data/` (ignored). `pipeline/CONTEXT.md` lists the steps and what each writes.
+- `pipeline/`: raw data to partitions, one folder per dataset (`wikipedia/`, `theStack/` for code and Python), then `generate_queries.py` for the workloads of both. Writes to `data/` (ignored). `pipeline/CONTEXT.md` lists the steps and what each writes.
 - `scoring/`: the shared problem. The evaluator scores a candidate on training partitions and queries.
 - `baselines/`: the Bloom filter with and without a stop-list, and the scripts that tune them. The stop-list filter is also the seed both methods start from.
 - `methods/shinka/`, `methods/autoresearch/`: the two compared methods.
