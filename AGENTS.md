@@ -6,7 +6,7 @@ Read `CONTEXT.md` before naming anything.
 
 ## Layout
 
-- `pipeline/`: raw data to partitions and workloads, one folder per dataset (`wikipedia/`, `code/`). Writes to `data/` (ignored).
+- `pipeline/`: raw data to partitions and workloads, one folder per dataset (`wikipedia/`, `theStack/` for code and Python). Writes to `data/` (ignored). `pipeline/CONTEXT.md` lists the steps and what each writes.
 - `scoring/`: the shared problem. The evaluator scores a candidate on training partitions and queries.
 - `baselines/`: the Bloom filter with and without a stop-list, and the scripts that tune them. The stop-list filter is also the seed both methods start from.
 - `methods/shinka/`, `methods/autoresearch/`: the two compared methods.
@@ -31,4 +31,5 @@ Read `CONTEXT.md` before naming anything.
 - **DuckDB**: stream large results through a `TEMP TABLE` or `COPY … TO`, since streaming into Python runs on one core. `offset` is reserved. `strlen()` counts bytes, `length()` characters.
 - **Military history** is the exact `weighted_tags` entry `ext.pageassessments.project/Military history|<weight>`, not a category; task forces are separate tags.
 - **Wikipedia dump**: 13 articles have no `page_type`; 7 redirects look like articles (their text starts `REDIRECT `); plain-text sizes come from the split, not the dump's `text_bytes`.
-- **Memory**: process the Wikipedia text one partition file at a time. Multiprocessing workers must be defined at module level (spawn).
+- **The Stack v3**: one row is a repository with a nested `files[]` list; `content` is 97% of a shard. To read metadata only, use pyarrow with leaf columns (`files.list.element.language`) over HTTP ranges; DuckDB's `unnest(files)` downloads the content too. Each repository sits in one shard, stored A→Z by name.
+- **Memory**: process the Wikipedia text one partition file at a time, and The Stack's text one shard at a time (a sort over all of it runs out of memory). Multiprocessing workers must be defined at module level (spawn).
