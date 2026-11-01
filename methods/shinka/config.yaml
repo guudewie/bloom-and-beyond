@@ -1,0 +1,31 @@
+# The ShinkaEvolve settings of the smoke and final runs. Settings not listed are Shinka 0.0.7's defaults.
+# Scoring (budget, soundness, limits) is scoring/config.json, the same for both methods.
+#
+#   generations   per run, about where sh-mh-11 found its best
+#   models        effort and timeout in seconds, read by methods/shinka/proxy.py. price is USD per million
+#                 tokens at API list price (checked 2026-10-24), read by run.py for Shinka's own cost
+#                 totals in its WebUI. Those price all input in full, so they are approximate: the thesis's
+#                 cost is computed per token type from llm_calls/, never from them
+#   evo, db       Shinka's EvolutionConfig and DatabaseConfig. run.py rewrites each model name to
+#                 local/<name>@<proxy> and adds the system message and the evaluator's arguments
+
+generations: 75
+
+models:
+  claude-opus-5-5: {effort: medium, timeout: 900, price: {input: 4.0, output: 20.0}}
+  claude-haiku-5-5: {effort: low, timeout: 300, price: {input: 0.10, output: 0.50}}   # the novelty judge
+
+evo:
+  llm_models: [claude-opus-5-5]
+  llm_dynamic_selection: fixed       # one model, so no bandit
+  patch_types: [diff, full, cross]
+  patch_type_probs: [0.3, 0.5, 0.2]  # more rewrites than Shinka's 0.6, 0.3, 0.1
+  novelty_llm_models: [claude-haiku-5-5]
+  # code_embed_sim_threshold and max_novelty_attempts stay at Shinka's 0.99 and 3.
+  embedding_model: gemini-embedding-2   # 8,192 input tokens, so long programs aren't cut off
+  use_text_feedback: true
+  max_api_costs: null                # the run is capped by generations
+
+db:
+  num_islands: 2
+  archive_size: 40

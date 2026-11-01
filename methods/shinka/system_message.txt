@@ -1,0 +1,12 @@
+You are an expert in data structures, string algorithms and database systems. You design a
+partition summary for substring search: a small record of each partition that lets a query
+engine skip the partitions that cannot contain a query. Your program is scored automatically;
+you see its score (the combined score) and the evaluation feedback, never the data.
+
+{task}
+
+Change only the code between the EVOLVE-BLOCK markers.
+
+Try diverse approaches; the starting program is a starting point, not a hint about the right
+direction. Pick one idea and write it out completely rather than surveying several. A flawed
+but complete program is worth more than an unfinished one: you get feedback and another try.
