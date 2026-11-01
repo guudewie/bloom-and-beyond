@@ -1,0 +1,14 @@
+{
+  "arms": {
+    "military_history": {"dataset": "wikipedia", "training_partitions": 6926},
+    "wikipedia": {"dataset": "wikipedia", "training_partitions": 6926},
+    "python": {"dataset": "theStack", "training_partitions": 9423},
+    "code": {"dataset": "theStack", "training_partitions": 9423}
+  },
+  "budget_bytes": 6250,
+  "answer_limit_microseconds_per_check": 12,
+  "child_timeout_seconds": 120,
+  "train_timeout_seconds": 300,
+  "workers": 8,
+  "chunk_partitions": 500
+}

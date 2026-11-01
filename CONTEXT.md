@@ -98,7 +98,7 @@ The bytes kept once for a whole partition set, learned from training partitions 
 _Avoid_: shared state, global table, learned index, model
 
 **Metadata budget**:
-The maximum size of one partition's summary plus its share of the shared summary: 6,250 bytes, with the shared summary spread over 1,720 partitions. Code may say `budget` where the bytes make it clear.
+The maximum size of one partition's summary plus its share of the shared summary: 6,250 bytes, with the shared summary spread over the arm's training partitions (6,926 for Wikipedia and Military history, 9,423 for code and Python). Code may say `budget` where the bytes make it clear.
 _Avoid_: metadata size, index size, budget on its own
 
 **Prune**:
