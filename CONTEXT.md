@@ -118,7 +118,7 @@ The pruning ratio of a perfect summary: the share of partitions that do not cont
 _Avoid_: oracle, best possible pruning, perfect pruning
 
 **Baseline**:
-The n-gram Bloom filter with a stop-list, tuned by grid search within the budget. It is also the seed both methods start from. The tuned Bloom filter without a stop-list is reported for context only.
+The n-gram Bloom filter tuned by grid search for each arm within the budget. Its stop-list is empty where no list scores higher on training. It is also the seed both methods start from. The tuned Bloom filter without a stop-list is reported for context on arms where it isn't the baseline.
 _Avoid_: reference filter, default
 
 **Candidate**:

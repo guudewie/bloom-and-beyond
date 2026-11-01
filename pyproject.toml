@@ -11,3 +11,8 @@ dependencies = [
     "scipy>=1.14",
     "shinka-evolve>=0.0.7",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

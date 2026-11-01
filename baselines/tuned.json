@@ -1,0 +1,26 @@
+{
+  "code": {
+    "fitness": 0.8254998887342083,
+    "k": 1,
+    "n": 4,
+    "threshold": 0.99
+  },
+  "military_history": {
+    "fitness": 0.4758473588630878,
+    "k": 1,
+    "n": 4,
+    "threshold": 0.9
+  },
+  "python": {
+    "fitness": 0.7560286437679646,
+    "k": 1,
+    "n": 4,
+    "threshold": 0.99
+  },
+  "wikipedia": {
+    "fitness": 0.4792046478575917,
+    "k": 1,
+    "n": 4,
+    "threshold": 0.9
+  }
+}
