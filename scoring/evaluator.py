@@ -16,16 +16,19 @@ the scorer checks:
      partition's own summary, so memorising doesn't pay. The program's source isn't charged;
      its size is returned as program_bytes. The charge's divisor doesn't change on held-out.
   2. soundness: no partition containing a query is pruned, in the workload or the probe.
-  3. speed: answering uses at most 12 microseconds of CPU per check (one query against one
-     partition). A check should not cost more than the scan it saves on average: scanning
-     250 KB at about 10 GB/s takes 25 us, and about 44% of partitions are pruned, so about 11 us.
+  3. speed: answering all the queries uses at most 150 core-seconds of CPU, on every arm and split.
+     This is a rough cutoff that only removes programs that are clearly too slow. CPU time depends
+     on the machine, so each score on Modal records the CPU it ran on.
 
 A program that breaks any of these, crashes or times out has fitness 0. Otherwise its fitness is
 the share of the pruning potential it reaches, averaged over the queries.
 
 One score() call at a time per process, since CPU time is read from RUSAGE_CHILDREN.
 
-The data is read from BLOOM_DATA, by default data/ in this repo (a git worktree has none).
+The data is read from BLOOM_DATA, by default data/ in this repo (a git worktree has none). Held-out
+partitions and test queries are read from BLOOM_HELDOUT, by default the same folder.
+
+cloud/app.py runs this on Modal, passing score() a function that clears temporary files before answering.
 
 Usage, from the repo root:
   uv run python -m scoring.evaluator program.py military_history [--split train]
@@ -42,6 +45,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -51,10 +55,11 @@ from scoring import runner
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / "config.json").read_text())
 DATA = Path(os.environ.get("BLOOM_DATA", HERE.parent / "data"))
+HELDOUT = Path(os.environ.get("BLOOM_HELDOUT", DATA))
 
 ARMS = CONFIG["arms"]
 BUDGET_BYTES = CONFIG["budget_bytes"]
-ANSWER_LIMIT_US = CONFIG["answer_limit_microseconds_per_check"]
+ANSWER_LIMIT_S = CONFIG["answer_limit_core_seconds"]
 CHILD_TIMEOUT_S = CONFIG["child_timeout_seconds"]
 TRAIN_TIMEOUT_S = CONFIG["train_timeout_seconds"]
 WORKERS = CONFIG["workers"]
@@ -66,7 +71,8 @@ GROUPS = ("absent", "rare", "medium", "common")
 # --- reading the data ------------------------------------------------------------
 
 def query_folder(arm: str, split: str) -> Path:
-    return DATA / ARMS[arm]["dataset"] / ("queries_dev" if split == "dev" else "queries_250kb")
+    root = HELDOUT if split == "test" else DATA
+    return root / ARMS[arm]["dataset"] / ("queries_dev" if split == "dev" else "queries_250kb")
 
 
 def read_manifest(folder: Path) -> dict:
@@ -147,8 +153,12 @@ def measure(scanned: np.ndarray, contains: np.ndarray, queries: list[dict]) -> d
     return {"potential_share": float(np.nanmean(share)), "pruning_ratio": float(np.mean(pruned / total)), "cells": cells}
 
 
-def score(program_path: str | Path, arm: str, split: str = "train") -> dict:
-    """The metrics of one program on one arm. A broken program gives fitness 0, not an exception."""
+def score(program_path: str | Path, arm: str, split: str = "train",
+          before_answering: Callable[[Path], None] | None = None) -> dict:
+    """The metrics of one program on one arm. A broken program gives fitness 0, not an exception.
+
+    before_answering(work), if given, runs once summaries are built, with the scorer's own folder.
+    """
     if split not in ("train", "test", "dev"):
         raise ValueError(f"unknown split {split!r}")
     program = Path(program_path).resolve()
@@ -156,6 +166,7 @@ def score(program_path: str | Path, arm: str, split: str = "train") -> dict:
     folder = query_folder(arm, split)
     manifest = read_manifest(folder)
     root = folder.parent / "partitions_250kb"
+    training_root = query_folder(arm, "train" if split == "test" else split).parent / "partitions_250kb"
     training_set = manifest["partition_sets"][f"{arm}_train"]
     scored_set = manifest["partition_sets"][f"{arm}_{'test' if split == 'test' else 'train'}"]
     queries = read_queries(folder, f"{arm}_{'test' if split == 'test' else 'train'}")
@@ -171,14 +182,18 @@ def score(program_path: str | Path, arm: str, split: str = "train") -> dict:
         "program_bytes": program.stat().st_size, "shared_summary_bytes": None, "shared_sha256": None,
         "shared_charge_bytes": None, "summary_budget_bytes": None, "largest_summary_bytes": None,
         "checks": len(ids) * len(queries), "answer_cpu_seconds": None, "train_seconds": None,
+        "cpu_seconds": {"train": None, "build": None, "answer": None, "probe": None},
         "cells": None, "config": CONFIG,
     }
 
+    cpu = result["cpu_seconds"]
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
         try:
-            training_ids = partition_ids(root, training_set)
-            shared = runner.train(program, root / training_set, training_ids, work, TRAIN_TIMEOUT_S)
+            training_ids = partition_ids(training_root, training_set)
+            before = children_cpu_seconds()
+            shared = runner.train(program, training_root / training_set, training_ids, work, TRAIN_TIMEOUT_S)
+            cpu["train"] = round(children_cpu_seconds() - before, 1)
             result["train_seconds"] = round(time.time() - started, 1)
             charge = math.ceil(len(shared) / spread)
             budget = BUDGET_BYTES - charge
@@ -189,7 +204,9 @@ def score(program_path: str | Path, arm: str, split: str = "train") -> dict:
                                                       f"more than the {BUDGET_BYTES:,}-byte budget")
                 return _finish(result, started)
 
+            before = children_cpu_seconds()
             summaries = build_all(program, shared, root / scored_set, ids, work)
+            cpu["build"] = round(children_cpu_seconds() - before, 1)
             largest = max(map(len, summaries), default=0)
             result["largest_summary_bytes"] = largest
             if split != "test" and largest > budget:
@@ -198,22 +215,25 @@ def score(program_path: str | Path, arm: str, split: str = "train") -> dict:
                 return _finish(result, started)
 
             patterns = [q["pattern"].encode("utf-8") for q in queries]
+            if before_answering:
+                before_answering(work)
             before = children_cpu_seconds()
             scanned = answer_all(program, shared, summaries, patterns, work)
             answer_seconds = children_cpu_seconds() - before
+            cpu["answer"] = round(answer_seconds, 1)
             contains = contains_matrix(queries, ids)
             violations = int(np.count_nonzero(contains & ~scanned))
 
             probe_violations = 0
             if check_probe:
-                probe_violations, probe_queries = _check_probe(program, shared, arm, folder, manifest, ids, summaries, work)
+                probe_violations, probe_queries, cpu["probe"] = _check_probe(program, shared, arm, folder, manifest, ids, summaries, work)
                 result.update(probe_partitions=len(manifest["probe_partitions"][f"{arm}_probe"]), probe_queries=probe_queries)
         except runner.CandidateError as exc:
             result["error"] = str(exc)
             return _finish(result, started)
 
     measured = measure(scanned, contains, queries)
-    over_limit = answer_seconds > ANSWER_LIMIT_US * 1e-6 * len(ids) * len(queries)
+    over_limit = answer_seconds > ANSWER_LIMIT_S
     sound = violations == 0 and probe_violations == 0
     result.update(measured, violations=violations, probe_violations=probe_violations, sound=sound,
                   over_answer_limit=over_limit, answer_cpu_seconds=round(answer_seconds, 1),
@@ -222,14 +242,16 @@ def score(program_path: str | Path, arm: str, split: str = "train") -> dict:
 
 
 def _check_probe(program: Path, shared: bytes, arm: str, folder: Path, manifest: dict, ids: list[int],
-                 summaries: list[bytes], work: Path) -> tuple[int, int]:
-    """Wrongly pruned partitions on the probe, reusing the summaries built, and the probe's size."""
+                 summaries: list[bytes], work: Path) -> tuple[int, int, float]:
+    """Wrongly pruned partitions on the probe, reusing the summaries built, the probe's size and CPU."""
     probe = read_queries(folder, f"{arm}_probe")
     probe_ids = manifest["probe_partitions"][f"{arm}_probe"]
     row_of = {partition_id: row for row, partition_id in enumerate(ids)}
     chosen = [summaries[row_of[partition_id]] for partition_id in probe_ids]
+    before = children_cpu_seconds()
     scanned = answer_all(program, shared, chosen, [q["pattern"].encode("utf-8") for q in probe], work)
-    return int(np.count_nonzero(contains_matrix(probe, probe_ids) & ~scanned)), len(probe)
+    seconds = round(children_cpu_seconds() - before, 1)
+    return int(np.count_nonzero(contains_matrix(probe, probe_ids) & ~scanned)), len(probe), seconds
 
 
 def _finish(result: dict, started: float) -> dict:

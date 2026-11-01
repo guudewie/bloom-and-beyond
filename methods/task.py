@@ -54,7 +54,7 @@ def task_text(arm: str, starting_program: str) -> str:
         starting_program=starting_program.strip(),
         train_seconds=config["train_timeout_seconds"], child_seconds=config["child_timeout_seconds"],
         chunk=config["chunk_partitions"],
-        answer_seconds=round(partitions * queries * config["answer_limit_microseconds_per_check"] / 1e6),
+        answer_seconds=config["answer_limit_core_seconds"],
         probes=round(_rows(spec["dataset"], f"{arm}_probe"), -2), budget=budget,
         budget_examples="; ".join(f"{'No shared summary' if s == 0 else f'{s:,} bytes'} "
                                   f"leave{'s' if s == 0 else ''} {left:,}" for s, left in examples),

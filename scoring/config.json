@@ -6,9 +6,9 @@
     "code": {"dataset": "theStack", "training_partitions": 9423}
   },
   "budget_bytes": 6250,
-  "answer_limit_microseconds_per_check": 12,
-  "child_timeout_seconds": 120,
-  "train_timeout_seconds": 300,
+  "answer_limit_core_seconds": 150,
+  "child_timeout_seconds": 300,
+  "train_timeout_seconds": 600,
   "workers": 8,
   "chunk_partitions": 500
 }
