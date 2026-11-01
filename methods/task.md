@@ -2,7 +2,7 @@ TASK
 - A partition is about 250 KB of {dataset}: plain UTF-8, the {units} joined with newlines.
 - A query is a literal substring, matched exactly and case-sensitively (SQL LIKE '%query%'). Queries are 6, 10 and 16 bytes long, in four groups by how many partitions contain them: absent, rare (at most 1%), medium (1-20%) and common (over 20%). A query is whole UTF-8 characters with no NUL byte and may contain newlines; '%', '_' and '\' are plain bytes.
 - Score: of the partitions that could have been skipped for a query, the share actually skipped, averaged equally over the twelve length/group cells, on {partitions:,} partitions and {queries:,} queries. A perfect summary scores 1.000.
-- The starting program, {starting_program}
+- The starting program is the best setting from a grid search on the training partitions over the n-gram length, the number of hash functions and the stop-list threshold: {starting_program}
 
 THE PROGRAM: THREE FUNCTIONS
 1. train(partitions) -> bytes runs once. partitions is a one-pass iterator over the UTF-8 bytes of all {partitions:,} partitions, streamed: handle them one at a time and never collect them all. It returns the shared summary, bytes stored once for the whole partition set; b"" if nothing is shared. Limit: {train_seconds} seconds.
