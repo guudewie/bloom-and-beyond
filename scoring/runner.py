@@ -30,7 +30,8 @@ train, build and answer: a program that relies on hash() between those steps is 
 unsound, and a rerun gives identical results.
 
 The threat model is an LLM's mistakes, not a deliberate attacker. This is not a sandbox: a program
-can still read files and write temporary ones. What Modal adds is decided in cloud/. Each winner's
+can still read files and write temporary ones. On Modal, cloud/app.py blocks the network and clears
+/tmp before answering, so a file cached there while building can't reach may_contain. Each winner's
 source is read and any cheating is reported.
 
 The library rule (NumPy and the standard library) is in the task text and is not checked here.

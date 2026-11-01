@@ -284,9 +284,23 @@ def may_contain(summary, query): return hash(b"x").to_bytes(8, "little", signed=
 
 
 def test_too_slow_answers_score_zero(tmp_path, monkeypatch):
-    monkeypatch.setattr(evaluator, "ANSWER_LIMIT_US", 1)
+    monkeypatch.setattr(evaluator, "ANSWER_LIMIT_S", 0.01)
     result = run(SLOW_ANSWERS, tmp_path)
     assert result["fitness"] == 0.0 and result["over_answer_limit"] and result["sound"]
+
+
+def test_a_file_removed_before_answering_does_not_reach_may_contain(tmp_path):
+    cache = tmp_path / "cache"
+    program = tmp_path / "candidate.py"
+    program.write_text(f"""
+from pathlib import Path
+def build(text):
+    Path({str(cache)!r}).write_bytes(text)
+    return b""
+def may_contain(summary, query): return query in Path({str(cache)!r}).read_bytes()
+""")
+    result = score(program, ARM, "dev", before_answering=lambda work: cache.unlink())
+    assert result["fitness"] == 0.0 and "FileNotFoundError" in result["error"]
 
 
 def test_the_child_gets_a_clean_environment(tmp_path, monkeypatch):
