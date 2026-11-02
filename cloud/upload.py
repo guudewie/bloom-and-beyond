@@ -4,6 +4,8 @@ Rules:
 - bloom-training gets each arm's training partitions, training and probe queries, and the dev samples
   with their training and probe queries. No test queries of any kind.
 - bloom-heldout gets the held-out partitions and test queries.
+- bloom-agent gets only the partitions each arm trains on, and the dev samples: what autoresearch's
+  agent may study (T12). No queries, answers or boundaries, so its sandbox can't read them.
 - Each query folder's manifest goes wherever its queries go, since the scorer checks against it.
 - wikipedia_train and code_train stay local: the arms use the evolution samples.
 
@@ -30,7 +32,7 @@ DATASETS = ("wikipedia", "theStack")
 
 def files_to_upload(data: Path, dev_only: bool) -> dict[str, list[Path]]:
     """The local files of each volume. Their path below data/ is their path on the volume."""
-    volumes: dict[str, set[Path]] = {"bloom-training": set(), "bloom-heldout": set()}
+    volumes: dict[str, set[Path]] = {"bloom-training": set(), "bloom-heldout": set(), "bloom-agent": set()}
     for dataset in DATASETS:
         for folder_name in ("queries_dev",) if dev_only else ("queries_250kb", "queries_dev"):
             folder = data / dataset / folder_name
@@ -44,6 +46,8 @@ def files_to_upload(data: Path, dev_only: bool) -> dict[str, list[Path]]:
                 target.update({folder / f"{workload}.parquet", folder / "manifest.json",
                                partitions / "boundaries" / f"{partition_set}.parquet",
                                *(partitions / partition_set).glob("*.parquet")})
+                if workload.endswith("_train"):
+                    volumes["bloom-agent"].update((partitions / partition_set).glob("*.parquet"))
     return {name: sorted(files) for name, files in volumes.items() if files}
 
 

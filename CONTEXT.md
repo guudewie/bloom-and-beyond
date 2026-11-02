@@ -142,7 +142,7 @@ The candidate with the highest fitness that a run has found up to a given cost.
 _Avoid_: current best, champion
 
 **Cost budget (B)**:
-The cost at which RQ2's hypothesis compares the runs' best-so-far programs. It is the smallest cost any run on an arm reached, so the largest cost every run covers. Autoresearch's $10 is its stopping rule, not a cost budget.
+The cost at which RQ2's hypothesis compares the runs' best-so-far programs. It is the smallest cost any run on an arm reached, so the largest cost every run covers. The $5 that ends every run of both methods is their stopping rule, not a cost budget.
 _Avoid_: readout cost, b\*, matched budget, budget on its own
 
 **Run**:

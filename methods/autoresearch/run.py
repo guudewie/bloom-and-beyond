@@ -1,0 +1,462 @@
+"""Run autoresearch on one arm: Claude Code in a Modal Sandbox, in the keep-or-revert loop of PROGRAM.md.
+
+Rules:
+- The run dir's name says the arm: runs/<smoke|final>/ar-<mh|wp|py|cd>-<nn>. Numbers are never
+  reused, and a dir that exists is refused. The agent's sampling can't be seeded, so a run has no seed.
+- The run dir holds three folders. work/ is the agent's current dir and its own git repository:
+  summary.py (the arm's tuned seed, without its docstring, as ShinkaEvolve starts), PROGRAM.md
+  (methods/autoresearch/PROGRAM.md with the shared task text, T9), results.tsv and submissions/.
+  claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
+  cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
+- On Modal the run dir lives on the bloom-runs volume (v2, committed every few seconds). The
+  sandbox mounts bloom-agent read-only at /data: only the training partitions, no queries or
+  answers. It holds the Claude login (CLAUDE_CODE_OAUTH_TOKEN) and the local Modal token, which
+  submit.py needs to score; with that token the agent could reach more of the workspace, and
+  PROGRAM.md forbids it (Philipp's choice, T12). WebFetch, WebSearch and subagents are disabled.
+- Budget, the stopping rule of both methods: once the run's cost (meter.py, T10's prices) reaches
+  --budget, no new model call starts; a call already running finishes, and the overshoot is
+  recorded. hooks.py checks after every tool call and at the end of every turn, and keeps the agent
+  in the loop until then. The CLI's --max-budget-usd is not used: it shows the agent its budget and
+  spend (smoke/ar-mh-03), and the agent is never told either.
+- The CLI is pinned (CLI_VERSION), with the autoupdater off. Effort is medium, as ShinkaEvolve.
+- --local runs the same command on this machine, for tests with a fake `claude`.
+
+Writes, besides the three folders: manifest.json (commit, uncommitted changes, model, effort,
+budget, CLI version, sandbox; after the run the cost by token type, the CLI's own cost, the
+overshoot, submissions, best fitness, scoring failures and CPU) and a row in runs/README.md.
+
+Needs: the deployed scorer (cloud/app.py), the bloom-agent volume (cloud/upload.py), a Modal secret
+`claude-oauth` holding CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`), and BLOOM_DATA in a worktree.
+
+Usage, from the repo root:
+  uv run python -m methods.autoresearch.run start runs/smoke/ar-mh-01 --model claude-sonnet-5-5 --budget 2.5
+  uv run python -m methods.autoresearch.run status runs/smoke/ar-mh-01   # running or ended, cost so far
+  uv run python -m methods.autoresearch.run watch runs/smoke/ar-mh-01    # follow the agent live (Ctrl-C leaves it running)
+  uv run python -m methods.autoresearch.run finish runs/smoke/ar-mh-01   # copy back, manifest, README row
+  uv run python -m methods.autoresearch.run stop runs/smoke/ar-mh-01     # end the sandbox now, then finish
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+from methods.autoresearch import meter
+from methods.task import starting_program, task_text
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+ARMS = {"mh": "military_history", "wp": "wikipedia", "py": "python", "cd": "code"}
+RUN_NAME = re.compile(rf"ar-({'|'.join(ARMS)})-(\d+)")
+MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5")  # Haiku: wiring checks only
+EFFORT = "medium"
+CLI_VERSION = "2.1.316"
+DISALLOWED_TOOLS = ["WebFetch", "WebSearch", "Agent", "Task"]
+START_PROMPT = "Read PROGRAM.md and run the loop it describes."
+RESUME_PROMPT = "The run was interrupted. Go on with the loop in PROGRAM.md, from results.tsv and git log."
+
+APP = "bloom-autoresearch"
+RUNS_VOLUME = "bloom-runs"
+AGENT_VOLUME = "bloom-agent"
+SANDBOX_HOURS = 24  # Modal's maximum
+# Billed at max(request, use): a small request while the agent waits on the model, bursting when it studies data.
+SANDBOX_CPU = (1.0, 8.0)
+SANDBOX_MEMORY = (4096, 16384)
+INDEX_HEADER = ("# Runs\n\nOne row per run. Each run's manifest.json has the rest.\n\n"
+                "| Run | Method | Arm | Split | Programs | Best fitness | Cost (USD) | Commit | Ended |\n"
+                "|---|---|---|---|---:|---:|---:|---|---|\n")
+
+
+# --- the run dir ------------------------------------------------------------------
+
+def initial_program(seed: str) -> str:
+    """The seed without its docstring: the same starting code ShinkaEvolve gets."""
+    docstring_end = ast.parse(seed).body[0].end_lineno
+    return "\n".join(seed.splitlines()[docstring_end:]).strip("\n") + "\n"
+
+
+def data_folder(arm: str, split: str) -> str:
+    """The partitions the agent studies, relative to the data dir: the ones it is scored on."""
+    dataset = json.loads((ROOT / "scoring" / "config.json").read_text())["arms"][arm]["dataset"]
+    folder = "queries_dev" if split == "dev" else "queries_250kb"
+    data = Path(os.environ.get("BLOOM_DATA", ROOT / "data"))
+    partition_set = json.loads((data / dataset / folder / "manifest.json").read_text())["partition_sets"][f"{arm}_train"]
+    return f"{dataset}/partitions_250kb/{partition_set}"
+
+
+def program_text(arm: str, data_dir: str) -> str:
+    config = json.loads((ROOT / "scoring" / "config.json").read_text())
+    unit = "article" if config["arms"][arm]["dataset"] == "wikipedia" else "source file"
+    template = (HERE / "PROGRAM.md").read_text()
+    filled = template.format(task="{task}", data_dir=data_dir, unit=unit,
+                             partitions=config["arms"][arm]["training_partitions"])
+    return filled.replace("{task}", task_text(arm, starting_program(arm)).strip("\n"))
+
+
+def git(folder: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def write_run_dir(run: Path, arm: str, data_dir: str) -> None:
+    from baselines.grid_search import seed_source
+
+    work = run / "work"
+    work.mkdir(parents=True)
+    (run / "claude").mkdir()
+    (run / "log").mkdir()
+    (work / "summary.py").write_text(initial_program(seed_source(arm)))
+    (work / "PROGRAM.md").write_text(program_text(arm, data_dir))
+    (work / "results.tsv").write_text("commit\tscore\tpruned\tviolations\tstatus\tdescription\n")
+    (work / ".gitignore").write_text("scratch/\n__pycache__/\n")
+    (work / "scratch").mkdir()
+    git(work, "init", "-q", "-b", "main")
+    git(work, "-c", "user.name=autoresearch", "-c", "user.email=autoresearch@localhost", "add", "-A")
+    git(work, "-c", "user.name=autoresearch", "-c", "user.email=autoresearch@localhost",
+        "commit", "-q", "-m", "start from the tuned seed")
+
+
+def settings(python: str) -> dict:
+    """The CLI's settings: the hooks of hooks.py."""
+    def hook(event: str) -> list:
+        return [{"matcher": "*", "hooks": [{"type": "command", "command": f"{python} -m methods.autoresearch.hooks {event}"}]}]
+    return {"hooks": {"PreToolUse": hook("pre"), "PostToolUse": hook("post"), "PostToolUseFailure": hook("post"),
+                      "Stop": [{"hooks": hook("stop")[0]["hooks"]}]}}
+
+
+def agent_command(run: str, repo: str, python: str, model: str, resume: bool) -> str:
+    """The shell command that runs the agent from the run dir, the same here and in the sandbox."""
+    cli = ["claude", "-p", RESUME_PROMPT if resume else START_PROMPT, *(["--continue"] if resume else []),
+           "--model", model, "--effort", EFFORT, "--permission-mode", "bypassPermissions",
+           "--disallowed-tools", ",".join(DISALLOWED_TOOLS), "--strict-mcp-config",
+           "--settings", f"{run}/log/settings.json",
+           "--output-format", "stream-json", "--verbose"]
+    # mkdir: the volume upload drops empty folders, so scratch/ is made where the agent runs.
+    return (f"cd {shlex.quote(run)}/work || {{ echo 'no run dir at {run}' >&2; exit 2; }}; mkdir -p scratch; {shlex.join(cli)} < /dev/null >> ../log/stream.jsonl 2>> ../log/stderr.txt; "
+            f"echo $? >> ../log/exit_codes.txt")
+
+
+def agent_environment(run: str, repo: str, arm: str, split: str, budget_usd: float) -> dict:
+    return {"CLAUDE_CONFIG_DIR": f"{run}/claude", "AR_LOG": f"{run}/log", "AR_BUDGET_USD": str(budget_usd),
+            "AR_ARM": arm, "AR_SPLIT": split, "PYTHONPATH": repo, "DISABLE_AUTOUPDATER": "1", "IS_SANDBOX": "1",
+            # A submission takes up to 15 minutes; the Bash tool's default timeout is 2.
+            "BASH_DEFAULT_TIMEOUT_MS": str(20 * 60_000), "BASH_MAX_TIMEOUT_MS": str(30 * 60_000),
+            # The CLI lets an agent end its turn after 9 Stop-hook blocks in a row, ending the run before its
+            # budget (smoke/ar-mh-01). Each block is a model call, so the budget still bounds the loop.
+            "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP": "100000"}
+
+
+# --- the record -------------------------------------------------------------------
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def read_manifest(run: Path) -> dict:
+    return json.loads((run / "manifest.json").read_text())
+
+
+def write_manifest(run: Path, manifest: dict) -> None:
+    path = run / "manifest.json"
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(manifest, indent=2) + "\n")
+    temporary.rename(path)
+
+
+def json_lines(path: Path) -> list[dict]:
+    """The complete lines of a JSONL file; a copy taken while the run writes may end mid-line."""
+    entries = []
+    for line in path.read_text().splitlines() if path.exists() else []:
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            pass
+    return entries
+
+
+def cli_results(run: Path) -> list[dict]:
+    """The CLI's closing `result` line of each session: its own cost, turns, and why it ended."""
+    path = run / "log" / "stream.jsonl"
+    results = []
+    for line in path.read_text().splitlines() if path.exists() else []:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("type") == "result":
+            results.append({key: entry.get(key) for key in ("subtype", "is_error", "num_turns", "duration_ms",
+                                                            "total_cost_usd", "stop_reason", "result")})
+    return results
+
+
+def summarize(run: Path, budget_usd: float) -> dict:
+    """What the run's files say after it ended."""
+    submissions = [json.loads(path.read_text()) for path in sorted((run / "work" / "submissions").glob("*.json"))]
+    valid = [s["fitness"] for s in submissions if s.get("fitness")]
+    cpu_path = run / "log" / "cpu.jsonl"
+    tool_calls = json_lines(cpu_path)
+    tool_cpu = [call["cpu_seconds"] for call in tool_calls if call.get("cpu_seconds") is not None]
+    sessions = cli_results(run)
+    costs = meter.summary(run / "claude")
+    budget_file = run / "log" / "budget.json"
+    return {
+        "submissions": len(submissions), "best_fitness": max(valid, default=None),
+        "scoring_failures": sum(1 for s in submissions if s.get("container_died")),
+        "cost_usd": costs["cost_usd"], "budget_usd": budget_usd,
+        "over_budget_usd": round(max(costs["cost_usd"] - budget_usd, 0.0), 6),
+        # By a hook (budget.json); error_max_budget_usd: the CLI's --max-budget-usd, used up to smoke/ar-mh-04.
+        "stopped_by_budget": budget_file.exists() or any(s["subtype"] == "error_max_budget_usd" for s in sessions),
+        "model_calls": costs["calls"], "models": costs["models"],
+        "cli_cost_usd": round(sum(s["total_cost_usd"] or 0 for s in sessions), 6), "sessions": sessions,
+        "tool_calls": len(tool_calls), "tool_cpu_seconds": round(sum(tool_cpu), 1),
+        "scoring_cpu_seconds": round(sum(v or 0 for s in submissions for v in (s.get("cpu_seconds") or {}).values()), 1),
+        "cpus": sorted({json.dumps(s["cpu"], sort_keys=True) for s in submissions if s.get("cpu")}),
+        "images": sorted({s["image_id"] for s in submissions if s.get("image_id")}),
+    }
+
+
+def index_row(run: Path, manifest: dict, summary: dict) -> str:
+    best = summary["best_fitness"]
+    return (f"| {run.parent.name}/{run.name} | autoresearch | {manifest['arm']} | {manifest['split']} "
+            f"| {summary['submissions']} | {'' if best is None else f'{best:.4f}'} | {summary['cost_usd']:.2f} "
+            f"| {manifest['commit'][:7]} | {manifest['ended'][:10]} |\n")
+
+
+def update_index(run: Path, row: str) -> None:
+    """Add the run's row to runs/README.md, or replace it after a resume."""
+    index = run.parent.parent / "README.md"
+    lines = index.read_text().splitlines(keepends=True) if index.exists() else [INDEX_HEADER]
+    start = f"| {run.parent.name}/{run.name} |"
+    lines = [line for line in lines if not line.startswith(start)] + [row]
+    index.write_text("".join(lines))
+
+
+def finish(run: Path) -> dict:
+    manifest = read_manifest(run)
+    summary = summarize(run, manifest["budget_usd"])
+    manifest.update(ended=now(), summary=summary)
+    write_manifest(run, manifest)
+    update_index(run, index_row(run, manifest, summary))
+    return summary
+
+
+# --- Modal ------------------------------------------------------------------------
+
+def volume_path(run: Path) -> str:
+    """The run dir's path inside the bloom-runs volume, which the sandbox mounts at /runs."""
+    return f"/{run.parent.name}/{run.name}"
+
+
+def image():
+    import modal
+    return (modal.Image.debian_slim(python_version="3.12")
+            .apt_install("git", "curl", "ca-certificates", "procps")
+            .run_commands(f"curl -fsSL https://claude.ai/install.sh | bash -s {CLI_VERSION}",
+                          "ln -s /root/.local/bin/claude /usr/local/bin/claude",
+                          "git config --global user.name autoresearch",
+                          "git config --global user.email autoresearch@localhost")
+            .uv_sync()
+            .env({"DISABLE_AUTOUPDATER": "1"})
+            # Only what the agent runs: the submit command and its scorer client, and the hooks.
+            .add_local_file(ROOT / "methods" / "feedback.py", "/repo/methods/feedback.py")
+            .add_local_file(ROOT / "methods" / "cost.py", "/repo/methods/cost.py")
+            .add_local_file(HERE / "submit.py", "/repo/methods/autoresearch/submit.py")
+            .add_local_file(HERE / "hooks.py", "/repo/methods/autoresearch/hooks.py")
+            .add_local_file(HERE / "meter.py", "/repo/methods/autoresearch/meter.py")
+            .add_local_file(ROOT / "cloud" / "client.py", "/repo/cloud/client.py"))
+
+
+def modal_token() -> dict:
+    """The local Modal token, for submit.py in the sandbox (Philipp's choice over a scoped endpoint)."""
+    import modal.config
+    config = modal.config.config
+    return {"MODAL_TOKEN_ID": config.get("token_id"), "MODAL_TOKEN_SECRET": config.get("token_secret")}
+
+
+def upload_run_dir(run: Path) -> None:
+    import modal
+    volume = modal.Volume.from_name(RUNS_VOLUME, create_if_missing=True, version=2)
+    with volume.batch_upload() as batch:
+        batch.put_directory(str(run), volume_path(run))
+
+
+def download_run_dir(run: Path) -> None:
+    """Copy the run dir back from the volume, over the local one."""
+    with tempfile.TemporaryDirectory() as temporary:
+        subprocess.run(["modal", "volume", "get", "--force", RUNS_VOLUME, volume_path(run), temporary], check=True)
+        copied = Path(temporary) / run.name
+        for name in ("work", "claude", "log"):
+            if (copied / name).exists():
+                shutil.rmtree(run / name, ignore_errors=True)
+                shutil.copytree(copied / name, run / name, symlinks=True)
+
+
+def start_sandbox(run: Path, manifest: dict, resume: bool) -> str:
+    import modal
+    remote = f"/runs{volume_path(run)}"
+    environment = agent_environment(remote, "/repo", manifest["arm"], manifest["split"], manifest["budget_usd"])
+    command = agent_command(remote, "/repo", "python", manifest["model"], resume)
+    app = modal.App.lookup(APP, create_if_missing=True)
+    sandbox = modal.Sandbox.create(
+        "bash", "-c", command, app=app, image=image(), env=environment, name=run.name,
+        secrets=[modal.Secret.from_name("claude-oauth"), modal.Secret.from_dict(modal_token())],
+        volumes={"/runs": modal.Volume.from_name(RUNS_VOLUME, version=2),
+                 "/data": modal.Volume.from_name(AGENT_VOLUME).with_mount_options(read_only=True)},
+        timeout=SANDBOX_HOURS * 3600, cpu=SANDBOX_CPU, memory=SANDBOX_MEMORY, workdir=f"{remote}/work")
+    return sandbox.object_id
+
+
+# --- running ----------------------------------------------------------------------
+
+def check_run_name(run: Path) -> str:
+    match = RUN_NAME.fullmatch(run.name)
+    if not match or run.parent.name not in ("smoke", "final"):
+        sys.exit(f"name the run dir runs/<smoke|final>/ar-<{'|'.join(ARMS)}>-<nn>, not {run}")
+    return ARMS[match[1]]
+
+
+def start(run: Path, model: str, budget_usd: float, split: str, local: bool) -> None:
+    arm = check_run_name(run)
+    if run.exists():
+        sys.exit(f"{run} exists; a run number is never reused")
+    data_dir = f"{os.environ['BLOOM_DATA'] if local else '/data'}/{data_folder(arm, split)}"
+    write_run_dir(run, arm, data_dir)
+    python = sys.executable if local else "python"
+    (run / "log" / "settings.json").write_text(json.dumps(settings(python), indent=1))
+    manifest = {"run": f"{run.parent.name}/{run.name}", "method": "autoresearch", "arm": arm, "split": split,
+                "model": model, "effort": EFFORT, "budget_usd": budget_usd, "cli_version": CLI_VERSION,
+                "disallowed_tools": DISALLOWED_TOOLS, "data_dir": data_dir,
+                "commit": git(ROOT, "rev-parse", "HEAD"), "uncommitted": git(ROOT, "status", "--short").splitlines(),
+                "started": now(), "where": "local" if local else "modal"}
+    if local:
+        write_manifest(run, manifest)
+        run_locally(run, manifest, resume=False)
+        print(json.dumps(finish(run), indent=1))
+        return
+    manifest.update(sandbox={"cpu": SANDBOX_CPU, "memory_mib": SANDBOX_MEMORY, "hours": SANDBOX_HOURS})
+    write_manifest(run, manifest)
+    upload_run_dir(run)
+    manifest["sandbox"]["ids"] = [start_sandbox(run, manifest, resume=False)]
+    write_manifest(run, manifest)
+    print(f"started sandbox {manifest['sandbox']['ids'][-1]}; follow it with: "
+          f"uv run python -m methods.autoresearch.run status {run}")
+
+
+def run_locally(run: Path, manifest: dict, resume: bool) -> None:
+    """The agent on this machine, for tests: the same command and environment as in the sandbox."""
+    environment = {**os.environ, **agent_environment(str(run.resolve()), str(ROOT), manifest["arm"],
+                                                      manifest["split"], manifest["budget_usd"])}
+    command = agent_command(str(run.resolve()), str(ROOT), sys.executable, manifest["model"], resume)
+    subprocess.run(["bash", "-c", command], env=environment, check=False)
+
+
+def describe(line: str) -> str | None:
+    """One line of the CLI's stream-json output, shortened for a person watching."""
+    try:
+        entry = json.loads(line)
+    except ValueError:
+        return None
+    kind, message = entry.get("type"), entry.get("message") or {}
+    shown = []
+    if kind == "assistant":
+        for block in message.get("content") or []:
+            if block.get("type") == "text" and block["text"].strip():
+                shown.append(f"agent: {block['text'].strip()[:500]}")
+            elif block.get("type") == "tool_use":
+                tool_input = block.get("input") or {}
+                detail = tool_input.get("command") or tool_input.get("file_path") or json.dumps(tool_input)[:200]
+                shown.append(f"  {block['name']}: {str(detail)[:300]}")
+    elif kind == "user":
+        for block in message.get("content") or [] if isinstance(message.get("content"), list) else []:
+            if block.get("type") == "tool_result":
+                content = block.get("content")
+                text = content if isinstance(content, str) else " ".join(
+                    part.get("text", "") for part in content or [] if isinstance(part, dict))
+                shown.append("    -> " + text.strip().replace("\n", "\n       ")[:800])
+    elif kind == "result":
+        shown.append(f"== session ended: {entry.get('subtype')}, CLI cost ${entry.get('total_cost_usd') or 0:.4f}")
+    return "\n".join(shown) or None
+
+
+def watch(manifest: dict) -> None:
+    """Follow the agent's output in the sandbox, from the start. Ctrl-C stops watching, not the run."""
+    import modal
+    sandbox = modal.Sandbox.from_id(manifest["sandbox"]["ids"][-1])
+    stream = f"/runs/{manifest['run']}/log/stream.jsonl"
+    process = sandbox.exec("bash", "-c", f"touch {stream}; tail -n +1 -F {stream}")
+    for line in process.stdout:
+        text = describe(line)
+        if text:
+            print(text, flush=True)
+
+
+def sandbox_state(manifest: dict) -> str:
+    import modal
+    sandbox = modal.Sandbox.from_id(manifest["sandbox"]["ids"][-1])
+    code = sandbox.poll()
+    return "running" if code is None else f"ended with exit code {code}"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("action", choices=("start", "status", "watch", "finish", "stop", "resume"))
+    parser.add_argument("run", type=Path)
+    parser.add_argument("--model", choices=MODELS, default="claude-sonnet-5-5")
+    parser.add_argument("--budget", type=float, default=5.0, help="USD at T10's prices (default 5)")
+    parser.add_argument("--split", choices=("train", "dev"), default="train", help="dev: check the wiring only")
+    parser.add_argument("--local", action="store_true", help="run on this machine, for tests")
+    args = parser.parse_args()
+    run = args.run
+
+    if args.action == "start":
+        return start(run, args.model, args.budget, args.split, args.local)
+    manifest = read_manifest(run)
+    if args.action == "watch":
+        watch(manifest)
+    elif args.action == "status":
+        download_run_dir(run)
+        state = sandbox_state(manifest)
+        summary = summarize(run, manifest["budget_usd"])
+        print(f"{state} (sandbox {manifest['sandbox']['ids'][-1]}); spent ${summary['cost_usd']:.4f} of "
+              f"${manifest['budget_usd']:.2f}; {summary['submissions']} submissions, best {summary['best_fitness']}")
+        results = run / "work" / "results.tsv"
+        print(results.read_text() if results.exists() else "")
+    elif args.action == "stop":
+        import modal
+        modal.Sandbox.from_id(manifest["sandbox"]["ids"][-1]).terminate()
+        download_run_dir(run)
+        print(json.dumps(finish(run), indent=1))
+    elif args.action == "finish":
+        if manifest["where"] == "modal":
+            if sandbox_state(manifest) == "running":
+                sys.exit("the sandbox is still running: wait, or use stop")
+            download_run_dir(run)
+        print(json.dumps(finish(run), indent=1))
+    elif args.action == "resume":
+        if manifest["where"] == "modal" and sandbox_state(manifest) == "running":
+            sys.exit("the sandbox is still running")
+        if manifest["where"] == "modal":
+            download_run_dir(run)
+        left = manifest["budget_usd"] - meter.spent(run / "claude")
+        if left <= 0:
+            sys.exit("the budget is spent")
+        manifest.pop("ended", None)
+        if manifest["where"] == "local":
+            run_locally(run, manifest, resume=True)
+            print(json.dumps(finish(run), indent=1))
+        else:
+            manifest["sandbox"]["ids"].append(start_sandbox(run, manifest, resume=True))
+            write_manifest(run, manifest)
+            print(f"resumed in sandbox {manifest['sandbox']['ids'][-1]}")
+
+
+if __name__ == "__main__":
+    main()
