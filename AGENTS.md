@@ -24,7 +24,7 @@ Read `CONTEXT.md` before naming anything.
 
 - Run Python through `uv run`.
 - Pipeline scripts have a docstring with their rules and usage, write to `.tmp` then rename, skip finished outputs, and check their output against an independent count.
-- Cost is computed per token type (uncached input, cache writes, cache reads, output) at API list prices, from the LLM proxy's `llm_calls/` and the Claude Code transcripts. ShinkaEvolve's own database lumps cached and uncached input together, so it is never used for cost.
+- Cost is computed per token type (uncached input, cache writes, cache reads, output) at API list prices by `methods/cost.py`, from the LLM proxy's `llm_calls/` and the Claude Code transcripts. A run's budget is in dollars, the same for both methods. ShinkaEvolve's own database lumps cached and uncached input together, so it is never used for cost.
 
 ## Gotchas
 

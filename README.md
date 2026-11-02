@@ -2,7 +2,7 @@
 
 Can LLM-driven search find partition summaries that beat a tuned n-gram Bloom filter for substring search?
 
-A query engine stores a small summary per partition and skips any partition whose summary shows that a `LIKE '%pattern%'` query cannot match. This repository compares two ways of searching for better summaries, both on Claude Opus 5.5:
+A query engine stores a small summary per partition and skips any partition whose summary shows that a `LIKE '%pattern%'` query cannot match. This repository compares two ways of searching for better summaries, both on Claude Sonnet 5.5:
 
 - **ShinkaEvolve**: population-based program evolution.
 - **Autoresearch**: one coding agent in a keep-or-revert loop that can study the training data.

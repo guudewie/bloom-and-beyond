@@ -12,17 +12,25 @@ Rules:
   decides how much of the population a proposal sees.
 - Shinka has no seed of its own. This seeds Python's and NumPy's generators, but calls run
   concurrently, so a run isn't reproducible call for call.
-- --resume continues a stopped run up to --generations in total: Shinka resumes by itself from its
-  database. The proxy takes its first port, since Shinka keeps the model names it saw. A gen_<n>/
-  without a program is removed first, so Shinka can write it again.
+- A run ends at its budget (`budget_usd`, or --budget): once it has spent that much, at T10's prices
+  (methods/cost.py), no new proposal starts. Proposals already running finish, judge calls included,
+  so a run goes a little over; the manifest records by how much. Spent means every model call, failed
+  ones too, and every embedding (proxy.Meter). `generations` is only a cap. Shinka's own budget check
+  is kept but reads the meter: its own total prices all input alike and adds a guess for proposals in
+  flight.
+- --resume continues a stopped run up to --generations in total and its budget, or --budget: Shinka
+  resumes by itself from its database, and the meter from the run's files. The proxy takes its first
+  port, since Shinka keeps the model names it saw. A gen_<n>/ without a program is removed first, so
+  Shinka can write it again.
 
 Writes to the run dir:
-  manifest.json  commit, uncommitted changes, config, seed, models, versions; after the run also the
-                 CPUs and images that scored it, scoring failures, token types and cost (T13)
+  manifest.json  commit, uncommitted changes, config, seed, models, versions, budget; after the run
+                 also the CPUs and images that scored it, scoring failures, token types and cost (T13)
   shinka.yaml    the config exactly as Shinka reads it
   task/          initial.py and evaluate.py, the task dir Shinka evolves
   shinka/        Shinka's own output: its database, one gen_<n>/ per program, its logs
-  llm_calls/     every model call (methods/shinka/proxy.py)
+  llm_calls/     every model call, with its cost (methods/shinka/proxy.py)
+  embeddings.jsonl  the cost of every embedding, which doesn't go through the proxy
 and a row in runs/README.md when the run ends. Stop a run with SIGTERM or Ctrl-C: that records it and
 ends its model calls. After `kill -9` or a crash, check for a `claude -p` left running.
 
@@ -31,8 +39,8 @@ Claude login (`claude auth status`), and for Modal the deployed scorer. In a wor
 
 Usage, from the repo root, in the background with a log:
   uv run python -m methods.shinka.run runs/final/sh-mh-01
-  uv run python -m methods.shinka.run runs/final/sh-mh-01 --resume --generations 75
-  uv run python -m methods.shinka.run runs/smoke/sh-mh-01 --generations 2 --split dev
+  uv run python -m methods.shinka.run runs/final/sh-mh-01 --resume
+  uv run python -m methods.shinka.run runs/smoke/sh-mh-05 --budget 0.50 --split dev
 """
 from __future__ import annotations
 
@@ -59,6 +67,7 @@ import numpy as np
 import yaml
 from dotenv import dotenv_values
 
+from methods.cost import EMBEDDING_PRICE
 from methods.shinka import proxy
 from methods.task import starting_program, task_text
 
@@ -85,13 +94,15 @@ def system_message(arm: str) -> str:
     return message.replace("{task}", task_text(arm, starting_program(arm)).strip("\n"))
 
 
-def shinka_config(config: dict, port: int, arm: str, split: str, scorer: str) -> dict:
-    """The config as Shinka gets it: model names pointing at the proxy, the prompt, the evaluator's arguments."""
+def shinka_config(config: dict, port: int, arm: str, split: str, scorer: str, budget: float) -> dict:
+    """The config as Shinka gets it: model names pointing at the proxy, the prompt, the evaluator's
+    arguments, the budget."""
     evo = dict(config["evo"])
     for key in ("llm_models", "novelty_llm_models"):
         if evo.get(key):
             evo[key] = [f"local/{model}@http://127.0.0.1:{port}/v1" for model in evo[key]]
     evo["task_sys_msg"] = system_message(arm)
+    evo["max_api_costs"] = budget
     return {"evo": evo, "db": config["db"], "job": {"extra_cmd_args": {"arm": arm, "split": split, "scorer": scorer}}}
 
 
@@ -144,28 +155,30 @@ def summarize(run: Path) -> dict:
         failures += bool(results[-1].get("container_died"))
     cpus = Counter("{vendor} {family}/{model}".format(**r["cpu"]) for r in results if r.get("cpu"))
     tokens: dict[str, Counter] = {}
-    cost = 0.0
+    cli_cost = 0.0
     calls = failed_calls = 0
     for path in (run / "llm_calls").glob("*.json"):
         call = json.loads(path.read_text())
         calls += 1
         failed_calls += not call["response"].strip()
-        cost += call["extra"].get("total_cost_usd") or 0.0
+        cli_cost += call["extra"].get("total_cost_usd") or 0.0
         usage = call["usage"] or {}
         tokens.setdefault(call["model"], Counter()).update(
             {name: usage.get(name, 0) for name in ("input_tokens", "cache_creation_input_tokens",
                                                    "cache_read_input_tokens", "output_tokens")})
+    cost = proxy.spent(run)
     return {"programs": len(programs), "best_fitness": max((r["fitness"] for r in results), default=None),
             "scoring_failures": failures, "cpus": dict(cpus),
             "images": sorted({r["image_id"] for r in results if r.get("image_id")}),
             "model_calls": calls, "failed_model_calls": failed_calls, "tokens": tokens,
-            "cli_cost_usd": round(cost, 4)}
+            "cost_usd": round(cost["total_usd"], 4), "embeddings_usd": round(cost["embeddings_usd"], 4),
+            "cli_cost_usd": round(cli_cost, 4)}  # the CLI's own figure, a check on cost_usd's model calls
 
 
 def index_row(run: Path, manifest: dict, summary: dict) -> str:
     best = summary["best_fitness"]
     return (f"| {run.parent.name}/{run.name} | ShinkaEvolve | {manifest['arm']} | {manifest['split']} "
-            f"| {summary['programs']} | {'' if best is None else f'{best:.4f}'} | {summary['cli_cost_usd']:.2f} "
+            f"| {summary['programs']} | {'' if best is None else f'{best:.4f}'} | {summary['cost_usd']:.2f} "
             f"| {manifest['commit'][:7]} | {manifest['ended'][:10]} |\n")
 
 
@@ -181,6 +194,8 @@ def update_index(run: Path, row: str) -> None:
 def finish(run: Path) -> None:
     manifest = read_manifest(run)
     summary = summarize(run)
+    if manifest.get("budget_usd") is not None:
+        summary["over_budget_usd"] = round(max(0.0, summary["cost_usd"] - manifest["budget_usd"]), 4)
     manifest.update(ended=now(), summary=summary)
     write_manifest(run, manifest)
     update_index(run, index_row(run, manifest, summary))
@@ -206,8 +221,10 @@ def check_setup(config: dict, scorer: str) -> None:
         modal.Function.from_name(APP, "score").hydrate()
 
 
-def patch_shinka(models: dict) -> None:
+def patch_shinka(meter: proxy.Meter) -> None:
     """What Shinka 0.0.7 needs changed to run these settings. None of it touches the search."""
+    from shinka.core.async_runner import ShinkaEvolveRunner
+    from shinka.embed import embedding
     from shinka.embed.embedding import EmbeddingClient
     from shinka.embed.providers import pricing
     from shinka.llm.providers import local_openai
@@ -217,17 +234,36 @@ def patch_shinka(models: dict) -> None:
     # islands and the novelty filter never read them. So every program gets cluster 0.
     EmbeddingClient.get_embedding_clusters = lambda self, embeddings, num_clusters=4, verbose=False: \
         np.zeros(len(embeddings), dtype=int)
-    # Shinka lists only gemini-embedding-2-preview and refuses a name it doesn't list. Price per token:
-    # $0.20 per million (ai.google.dev/gemini-api/docs/pricing, checked 2026-10-24).
-    pricing._PRICING_DF.loc["gemini-embedding-2"] = ["google", 0.20 / 1e6]
+    # Shinka lists only gemini-embedding-2-preview and refuses a name it doesn't list.
+    pricing._PRICING_DF.loc["gemini-embedding-2"] = ["google", EMBEDDING_PRICE / 1e6]
 
-    # Shinka counts $0 for a model behind the proxy, so its totals would hold only the embeddings. With
-    # max_api_costs off and one model, nothing in the search reads these costs, only its WebUI and logs.
-    def extract_costs(model: str, in_tokens: int, out_tokens: int) -> tuple[float, float]:
-        price = models[model]["price"]
-        return in_tokens * price["input"] / 1e6, out_tokens * price["output"] / 1e6
+    # Every embedding's cost goes to the meter. Both of Shinka's embedding paths call this function.
+    embed = embedding._get_google_embeddings_and_cost
 
-    local_openai._extract_costs = extract_costs
+    def counted_embed(*args, **kwargs):
+        vectors, cost = embed(*args, **kwargs)
+        meter.add_embedding(cost)
+        return vectors, cost
+
+    embedding._get_google_embeddings_and_cost = counted_embed
+
+    # The budget: Shinka starts no new proposal once this reaches max_api_costs. Its own figure would
+    # price cached input like uncached, miss failed calls and add a guess for proposals in flight.
+    ShinkaEvolveRunner._get_committed_cost = lambda self: meter.total
+
+    # Shinka sees only token totals, and would count $0 for a model behind the proxy. The proxy sends
+    # each call's exact cost along (usage.cost_usd), so Shinka's WebUI shows the meter's figures. Shinka
+    # reads a call's usage and prices it in the same step, with no await between.
+    read_usage = local_openai._extract_usage
+    last_cost = threading.local()
+
+    def extract_usage(response):
+        usage = getattr(response, "usage", None)
+        last_cost.usd = float(getattr(usage, "cost_usd", 0.0) or (getattr(usage, "model_extra", None) or {}).get("cost_usd", 0.0))
+        return read_usage(response)
+
+    local_openai._extract_usage = extract_usage
+    local_openai._extract_costs = lambda model, in_tokens, out_tokens: (getattr(last_cost, "usd", 0.0), 0.0)
 
 
 def run_shinka(run: Path, seed: int, generations: int) -> None:
@@ -246,37 +282,52 @@ def run_shinka(run: Path, seed: int, generations: int) -> None:
         raise SystemExit(code)
 
 
-def start(run: Path, config: dict, arm: str, seed: int, split: str, scorer: str) -> None:
+def write_shinka_config(run: Path, config: dict, port: int, manifest: dict) -> None:
+    config = shinka_config(config, port, manifest["arm"], manifest["split"], manifest["scorer"], manifest["budget_usd"])
+    (run / "shinka.yaml").write_text(yaml.safe_dump(config, sort_keys=False, allow_unicode=True, width=100))
+
+
+def start(run: Path, config: dict, arm: str, seed: int, split: str, scorer: str, budget: float) -> proxy.Meter:
     run.mkdir(parents=True)
-    port = proxy.serve(config["models"], run / "llm_calls")
+    meter = proxy.Meter(run)
+    port = proxy.serve(config["models"], run / "llm_calls", meter=meter)
     write_task(run, arm)
-    (run / "shinka.yaml").write_text(yaml.safe_dump(shinka_config(config, port, arm, split, scorer),
-                                                    sort_keys=False, allow_unicode=True, width=100))
-    write_manifest(run, {
+    manifest = {
         "run": run.name, "method": "shinka", "arm": arm, "seed": seed, "split": split, "scorer": scorer,
-        "models": config["models"], "config": config, "port": port, "started": now(), **repo_state(),
+        "budget_usd": budget, "models": config["models"], "config": config, "port": port, "started": now(),
+        **repo_state(),
         "versions": {"shinka": version("shinka-evolve"),
                      "claude": subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()},
-    })
+    }
+    write_shinka_config(run, config, port, manifest)
+    write_manifest(run, manifest)
+    return meter
 
 
-def resume(run: Path) -> dict:
+def resume(run: Path, budget: float | None) -> tuple[dict, proxy.Meter]:
     manifest = read_manifest(run)
-    proxy.serve(manifest["models"], run / "llm_calls", manifest["port"])
+    meter = proxy.Meter(run)
+    proxy.serve(manifest["models"], run / "llm_calls", manifest["port"], meter=meter)
     removed = []
     for folder in (run / "shinka").glob("gen_*"):
         if not (folder / "main.py").exists():
             shutil.rmtree(folder)
             removed.append(folder.name)
-    manifest.setdefault("resumes", []).append({"at": now(), "removed": removed, **repo_state()})
+    if budget is not None:
+        manifest["budget_usd"] = budget
+    manifest.setdefault("budget_usd", None)  # runs from before the budget ran on generations only
+    write_shinka_config(run, manifest["config"], manifest["port"], manifest)
+    manifest.setdefault("resumes", []).append({"at": now(), "removed": removed, "spent_usd": round(meter.total, 4),
+                                               "budget_usd": manifest["budget_usd"], **repo_state()})
     write_manifest(run, manifest)
-    return manifest
+    return manifest, meter
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", type=Path, help="the run dir, runs/<smoke|final>/sh-<mh|wp|py|cd>-<nn>")
     parser.add_argument("--generations", type=int, help="default: the config's; with --resume, the total")
+    parser.add_argument("--budget", type=float, help="USD; default: the config's; with --resume, the total")
     parser.add_argument("--config", type=Path, default=HERE / "config.yaml")
     parser.add_argument("--split", default="train", choices=("train", "dev"))
     parser.add_argument("--scorer", default="modal", choices=("modal", "local"))
@@ -296,15 +347,16 @@ def main() -> None:
     if args.resume:
         if not (run / "manifest.json").exists():
             sys.exit(f"{run} has no manifest.json: nothing to resume")
-        manifest = resume(run)
-        config = manifest["config"]
-        check_setup(config, manifest["scorer"])
+        config = read_manifest(run)["config"]
+        check_setup(config, read_manifest(run)["scorer"])
+        manifest, meter = resume(run, args.budget)
     else:
         if run.exists():
             sys.exit(f"{run} already exists: take a new number, or --resume to continue it")
         config = yaml.safe_load(args.config.read_text())
         check_setup(config, args.scorer)
-        start(run, config, arm, seed, args.split, args.scorer)
+        meter = start(run, config, arm, seed, args.split, args.scorer,
+                      config["budget_usd"] if args.budget is None else args.budget)
 
     def stop(signum: int, frame: object) -> None:
         """Record the run and end its model calls, which would otherwise outlive it and keep spending."""
@@ -314,7 +366,7 @@ def main() -> None:
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
-    patch_shinka(config["models"])
+    patch_shinka(meter)
     try:
         run_shinka(run, seed, args.generations or config["generations"])
     finally:

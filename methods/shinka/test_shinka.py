@@ -23,6 +23,7 @@ import pytest
 import yaml
 
 from methods import feedback
+from methods.cost import call_cost
 from methods.shinka import evaluate, proxy, run
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -68,7 +69,9 @@ def fake_claude(tmp_path, monkeypatch):
     return folder
 
 
-MODELS = {"claude-opus-5-5": {"effort": "medium", "timeout": 30}}
+MODELS = {"claude-sonnet-5-5": {"effort": "medium", "timeout": 30}}
+# The fake's usage at Sonnet's prices: 2 uncached, 100 written (1-hour), 50 read, 30 out.
+FAKE_CALL_USD = (2 * 2.00 + 100 * 4.00 + 50 * 0.10 + 30 * 10.00) / 1e6
 
 
 def post(port: int, body: dict) -> dict:
@@ -78,7 +81,7 @@ def post(port: int, body: dict) -> dict:
 
 
 def call(port: int) -> dict:
-    return post(port, {"model": "claude-opus-5-5", "temperature": 0.5, "max_tokens": 10, "messages": [
+    return post(port, {"model": "claude-sonnet-5-5", "temperature": 0.5, "max_tokens": 10, "messages": [
         {"role": "system", "content": "the system message"}, {"role": "user", "content": "the prompt"}]})
 
 
@@ -89,13 +92,14 @@ def test_a_call_runs_the_cli_as_a_plain_model_and_is_recorded(tmp_path, fake_cla
     answer = call(port)
 
     assert answer["choices"][0]["message"]["content"].startswith("<NAME>")
-    assert answer["usage"] == {"prompt_tokens": 152, "completion_tokens": 30, "total_tokens": 182}
+    assert answer["usage"] == {"prompt_tokens": 152, "completion_tokens": 30, "total_tokens": 182,
+                               "cost_usd": pytest.approx(FAKE_CALL_USD)}
 
     seen = json.loads((fake_claude / "call_0.json").read_text())
     argv = seen["argv"]
     assert seen["prompt"] == "the prompt"
     assert argv[argv.index("--tools") + 1] == "" and argv[argv.index("--setting-sources") + 1] == ""
-    assert argv[argv.index("--model") + 1] == "claude-opus-5-5" and argv[argv.index("--effort") + 1] == "medium"
+    assert argv[argv.index("--model") + 1] == "claude-sonnet-5-5" and argv[argv.index("--effort") + 1] == "medium"
     assert argv[argv.index("--system-prompt") + 1] == "the system message"
     assert "--no-session-persistence" in argv and "--strict-mcp-config" in argv
     assert not Path(seen["cwd"]).exists(), "the call's empty temp dir is gone"
@@ -105,6 +109,33 @@ def test_a_call_runs_the_cli_as_a_plain_model_and_is_recorded(tmp_path, fake_cla
     assert record["system_message"] == "the system message" and record["user_message"] == "the prompt"
     assert record["reasoning_effort"] == "medium" and record["extra"]["total_cost_usd"] == 0.01
     assert record["usage"]["cache_creation_input_tokens"] == 100 and record["usage"]["cache_read_input_tokens"] == 50
+    assert record["cost_usd"] == pytest.approx(FAKE_CALL_USD)
+
+
+def test_a_call_is_priced_per_token_type_as_the_cli_prices_it():
+    # A Sonnet call of runs/smoke/sh-mh-01, whose total_cost_usd was 0.070928.
+    usage = {"input_tokens": 2, "cache_creation_input_tokens": 5296, "cache_read_input_tokens": 0, "output_tokens": 4974,
+             "cache_creation": {"ephemeral_1h_input_tokens": 5296, "ephemeral_5m_input_tokens": 0}}
+    assert call_cost("claude-sonnet-5-5", usage) == pytest.approx(0.070928)
+    # Writes by TTL, reads at Opus's $0.20.
+    usage = {"input_tokens": 0, "cache_creation_input_tokens": 3_000_000, "cache_read_input_tokens": 1_000_000,
+             "output_tokens": 0, "cache_creation": {"ephemeral_1h_input_tokens": 1_000_000,
+                                                    "ephemeral_5m_input_tokens": 2_000_000}}
+    assert call_cost("claude-opus-5-5", usage) == pytest.approx(8.00 + 2 * 5.00 + 0.20)
+    assert call_cost("claude-opus-5-5", None) == 0.0, "a call that failed before the model answered"
+
+
+def test_the_meter_counts_calls_and_embeddings_and_resumes_from_the_files(tmp_path, fake_claude, monkeypatch):
+    monkeypatch.setenv("FAKE_CLAUDE_FAIL_FIRST", "API Error: 500")
+    meter = proxy.Meter(tmp_path)
+    port = proxy.serve(MODELS, tmp_path / "llm_calls", meter=meter)
+    with pytest.raises(urllib.error.HTTPError):
+        call(port)
+    call(port)
+    meter.add_embedding(0.0002)
+    assert meter.total == pytest.approx(FAKE_CALL_USD + 0.0002), "the failed call has no usage, so cost nothing"
+    assert proxy.Meter(tmp_path).total == pytest.approx(meter.total)
+    assert proxy.spent(tmp_path)["embeddings_usd"] == pytest.approx(0.0002)
 
 
 def test_a_call_waits_at_the_usage_limit_and_is_recorded_once(tmp_path, fake_claude, monkeypatch):
@@ -136,7 +167,7 @@ def test_any_other_error_does_not_wait(tmp_path, fake_claude):
 
 def test_a_stuck_call_times_out(tmp_path, fake_claude):
     (fake_claude / "claude").write_text("#!/bin/sh\nsleep 30\n")
-    port = proxy.serve({"claude-opus-5-5": {"effort": "medium", "timeout": 1}}, tmp_path / "llm_calls")
+    port = proxy.serve({"claude-sonnet-5-5": {"effort": "medium", "timeout": 1}}, tmp_path / "llm_calls")
     with pytest.raises(urllib.error.HTTPError, match="502"):
         call(port)
     record = json.loads(next((tmp_path / "llm_calls").glob("*.json")).read_text())
@@ -327,11 +358,12 @@ def test_a_whole_run_on_the_dev_sample(tmp_path, fake_claude):
     assert candidate["combined_score"] == seed["combined_score"], "a comment doesn't change what a program prunes"
     assert (folder / "shinka" / "gen_1" / "results" / "correct.json").read_text().count("true") == 1
 
-    # Shinka's own cost: all 152 input tokens and 30 output tokens at Opus's price in the config.
+    # Shinka's own cost of the program is the call's cost per token type, as the meter has it.
     database = sqlite3.connect(folder / "shinka" / "programs.sqlite")
     metadata = json.loads(database.execute("SELECT metadata FROM programs WHERE generation = 1").fetchone()[0])
     database.close()
-    assert metadata["api_costs"] == pytest.approx((152 * 4 + 30 * 20) / 1e6)
+    assert metadata["api_costs"] == pytest.approx(FAKE_CALL_USD)
+    assert summary["cost_usd"] == pytest.approx(FAKE_CALL_USD, abs=1e-4) and manifest["budget_usd"] == 5.0
 
     prompt = json.loads((fake_claude / "call_1.json").read_text())
     assert "valid: score" in prompt["prompt"] and "6/absent" in prompt["prompt"]
@@ -346,3 +378,30 @@ def test_a_whole_run_on_the_dev_sample(tmp_path, fake_claude):
     manifest = json.loads((folder / "manifest.json").read_text())
     assert manifest["summary"]["programs"] == 3 and len(manifest["resumes"]) == 1
     assert (tmp_path / "README.md").read_text().count("smoke/sh-mh-03") == 1
+
+
+def test_a_run_stops_starting_proposals_at_its_budget(tmp_path, fake_claude):
+    pytest.importorskip("baselines.grid_search", reason="needs T6")
+    data = Path(os.environ.get("BLOOM_DATA", ROOT / "data"))
+    if not (data / "wikipedia" / "queries_dev").exists():
+        pytest.skip("needs the dev sample")
+
+    config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
+    config["evo"].update(embedding_model=None, novelty_llm_models=None, patch_types=["full"], patch_type_probs=[1.0])
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(yaml.safe_dump(config))
+    folder = tmp_path / "smoke" / "sh-mh-05"
+    budget = 1.5 * FAKE_CALL_USD  # reached by the second call
+    subprocess.run([sys.executable, "-m", "methods.shinka.run", str(folder), "--config", str(config_path),
+                    "--split", "dev", "--scorer", "local", "--generations", "20", "--budget", str(budget)],
+                   cwd=ROOT, check=True, timeout=1200)
+
+    manifest = json.loads((folder / "manifest.json").read_text())
+    summary = manifest["summary"]
+    calls = summary["model_calls"]
+    assert manifest["budget_usd"] == pytest.approx(budget)
+    assert 2 <= calls <= 3, "two calls reach the budget; a proposal already started may add one"
+    assert summary["programs"] == calls + 1, "the seed and one program per call"
+    assert summary["cost_usd"] == pytest.approx(calls * FAKE_CALL_USD, abs=1e-4)
+    assert summary["over_budget_usd"] == pytest.approx(calls * FAKE_CALL_USD - budget, abs=1e-4)
+    assert yaml.safe_load((folder / "shinka.yaml").read_text())["evo"]["max_api_costs"] == pytest.approx(budget)

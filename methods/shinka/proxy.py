@@ -12,6 +12,9 @@ subscription route runs a CLI agent whose tools can read files. So every call go
 - Every call, failed ones too, is written to llm_calls/ as one JSON file: prompts, response, the
   token types the CLI reports (uncached input, cache writes by TTL, cache reads, output), its
   list-price cost and the duration. Cost is computed from these files, never from Shinka's database.
+- The Meter adds up what the run has spent: every call at T10's prices (methods/cost.py) and every
+  embedding. Shinka stops starting proposals once it reaches the budget (run.py). Each answer also
+  tells Shinka its exact cost, so Shinka's WebUI shows the same figures.
 - A call that gives no answer returns an error, and Shinka retries it.
 - At the usage limit a call waits instead, trying again every minute until the limit resets. Shinka
   uses up a generation for each proposal that keeps failing, so failing here would end the run with
@@ -35,7 +38,9 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-LIMIT = re.compile(r"usage limit|limit reached|hit your limit|rate limit|resets", re.IGNORECASE)
+from methods.cost import call_cost
+
+LIMIT =re.compile(r"usage limit|limit reached|hit your limit|rate limit|resets", re.IGNORECASE)
 LIMIT_WAIT_SECONDS = 18 * 60
 LIMIT_RETRY_SECONDS = 60
 RUNNING: set[subprocess.Popen] = set()  # the CLI processes in flight, which stop_calls() ends
@@ -94,11 +99,42 @@ def call_claude_waiting_at_limit(model: str, effort: str, system: str, prompt: s
     return result
 
 
+class Meter:
+    """What a run has spent, in USD: its calls in llm_calls/ and its embeddings in embeddings.jsonl.
+    It starts from those files, so a resumed run keeps its total. Thread-safe."""
+
+    def __init__(self, run: Path):
+        self.calls_dir = run / "llm_calls"
+        self.embeddings = run / "embeddings.jsonl"
+        self.lock = threading.Lock()
+        self.total = spent(run)["total_usd"]
+
+    def add_call(self, usd: float) -> None:
+        with self.lock:
+            self.total += usd
+
+    def add_embedding(self, usd: float) -> None:
+        with self.lock:
+            self.total += usd
+            with self.embeddings.open("a") as log:
+                log.write(json.dumps({"timestamp": datetime.now(timezone.utc).isoformat(), "usd": usd}) + "\n")
+
+
+def spent(run: Path) -> dict:
+    """A run's spending from its files, priced afresh: the meter's start, and the manifest's record."""
+    calls = sum(call_cost(record["model"], record["usage"])
+                for record in (json.loads(path.read_text()) for path in (run / "llm_calls").glob("*.json")))
+    path = run / "embeddings.jsonl"
+    embeddings = sum(json.loads(line)["usd"] for line in path.read_text().splitlines()) if path.exists() else 0.0
+    return {"total_usd": calls + embeddings, "calls_usd": calls, "embeddings_usd": embeddings}
+
+
 class Proxy:
-    def __init__(self, models: dict, calls_dir: Path):
+    def __init__(self, models: dict, calls_dir: Path, meter: Meter | None = None):
         self.models = models
         self.calls_dir = calls_dir
         self.calls_dir.mkdir(parents=True, exist_ok=True)
+        self.meter = meter
 
     def complete(self, body: dict) -> dict:
         """One call, in chat-completions format. Raises if the model gave no answer."""
@@ -117,7 +153,10 @@ class Proxy:
                                                      "modelUsage", "permission_denials", "api_error_status")}
         if not content.strip():
             extra["error_text"] = str(result.get("result"))[-2000:]
-        self.write_call(model, settings["effort"], system, prompt, content, usage, extra, duration)
+        cost = call_cost(model, usage)
+        self.write_call(model, settings["effort"], system, prompt, content, usage, extra, duration, cost)
+        if self.meter:
+            self.meter.add_call(cost)
         if not content.strip():
             raise RuntimeError(f"claude gave no answer: {extra['error_text'][:500]}")
 
@@ -131,16 +170,16 @@ class Proxy:
             "model": model,
             "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": content}}],
             "usage": {"prompt_tokens": input_tokens, "completion_tokens": output_tokens,
-                      "total_tokens": input_tokens + output_tokens},
+                      "total_tokens": input_tokens + output_tokens, "cost_usd": cost},
         }
 
     def write_call(self, model: str, effort: str, system: str, prompt: str, response: str, usage: dict,
-                   extra: dict, duration: float) -> None:
+                   extra: dict, duration: float, cost: float) -> None:
         now = datetime.now(timezone.utc)
         call_id = uuid.uuid4().hex
         record = {"id": call_id, "timestamp": now.isoformat(), "model": model, "reasoning_effort": effort,
                   "duration_s": duration, "system_message": system, "user_message": prompt, "reasoning": "",
-                  "response": response, "usage": usage or None, "extra": extra}
+                  "response": response, "usage": usage or None, "cost_usd": cost, "extra": extra}
         path = self.calls_dir / f"{now.strftime('%Y%m%dT%H%M%S%f')}_{call_id}.json"
         temporary = path.with_name(path.name + ".tmp")
         temporary.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -172,8 +211,8 @@ def handler(proxy: Proxy) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def serve(models: dict, calls_dir: Path, port: int = 0) -> int:
+def serve(models: dict, calls_dir: Path, port: int = 0, meter: Meter | None = None) -> int:
     """Start the proxy on a background thread and return its port; 0 picks a free one."""
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler(Proxy(models, calls_dir)))
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler(Proxy(models, calls_dir, meter)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server.server_address[1]
