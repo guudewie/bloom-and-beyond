@@ -244,3 +244,13 @@ def test_a_budget_crossed_by_a_call_without_a_tool_ends_at_the_stop_hook(fake_cl
     summary = json.loads((run_dir / "manifest.json").read_text())["summary"]
     assert summary["model_calls"] == 3 and summary["stopped_by_budget"]
     assert summary["over_budget_usd"] == pytest.approx(0.5 * CALL_USD, abs=1e-6)
+
+
+def test_each_run_gets_its_own_volume(tmp_path):
+    run_dir = tmp_path / "runs" / "final" / "ar-py-03"
+    assert run.run_volume(run_dir) == "bloom-run-final-ar-py-03"
+    run_dir.mkdir(parents=True)
+    run.write_manifest(run_dir, {"volume": run.run_volume(run_dir)})
+    assert run.volume_name(run_dir) == "bloom-run-final-ar-py-03"
+    run.write_manifest(run_dir, {})  # runs up to smoke/ar-mh-04 share bloom-runs
+    assert run.volume_name(run_dir) == run.RUNS_VOLUME

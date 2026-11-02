@@ -104,8 +104,11 @@ def at_stop(event: dict) -> dict:
         return {}
     return {"decision": "block",
             # No dollar figures: an agent told what is left starts rationing it instead of researching.
-            "reason": ("The run isn't over: it ends by itself, and until then your job is the loop in PROGRAM.md. "
-                       "Start the next attempt now.")}
+            "reason": ("NEVER STOP. The run isn't over: it is stopped from outside, and until then your job is the "
+                       "loop in PROGRAM.md. Do not summarize, report or ask whether this is a good stopping point; "
+                       "no one reads your messages. If you feel stuck or out of ideas, think harder about how a "
+                       "summary could prune more partitions: step back and re-evaluate your assumptions, reread PROGRAM.md and your earlier submissions for new angles, combine "
+                       "near-misses, or try a more radical change. Then start the next attempt now.")}
 
 
 HANDLERS = {"pre": before_tool, "post": after_tool, "stop": at_stop}

@@ -8,3 +8,8 @@ __pycache__/
 
 # Large or regenerable parts of a run.
 runs/*/scratch/
+# The agent's scratch data (cached partitions, counts): keep its scripts and notes only.
+runs/**/scratch/*
+!runs/**/scratch/*.py
+!runs/**/scratch/*.txt
+!runs/**/scratch/*.md

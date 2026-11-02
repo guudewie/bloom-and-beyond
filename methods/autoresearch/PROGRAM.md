@@ -43,7 +43,7 @@ b2c3d4e	0.4690	0.4300	0	discard	5-grams instead of 4-grams
 c3d4e5f	0.0000	1.0000	12	crash	drop rare 4-grams, unsound
 ```
 
-**NEVER STOP.** Once the loop has begun, do not pause to ask whether you should continue, and do not stop at what looks like a good stopping point. There is no human to ask: you are autonomous. No one reads your messages during the run; `results.tsv` and the git log are the record, so don't stop to report progress either. The run is stopped from outside, at a moment you aren't told and don't need to plan for. Until then, always start the next attempt, and work as if there were time for many more. If you run out of ideas, think harder: reread this file and your earlier submissions for new angles, combine near-misses, or try a more radical change. The loop runs until it is stopped from outside, period.
+**NEVER STOP.** Once the loop has begun, do NOT pause to ask whether you should continue. Do NOT ask "should I keep going?" or "is this a good stopping point?". There is no human to ask: you are autonomous. No one reads your messages during the run; `results.tsv` and the git log are the record, so don't stop to report progress either. The run is stopped from outside, at a moment you aren't told and don't need to plan for. Until then, always start the next attempt, and work as if there were time for many more. If you run out of ideas, think harder about how a summary could prune more partitions: step back and re-evaluate your assumptions, reread this file and your earlier submissions for new angles, combine near-misses, or try a more radical change. The loop runs until it is stopped from outside, period.
 
 **Diversity.** Try diverse approaches; the starting program is a starting point, not a hint about the right direction.
 

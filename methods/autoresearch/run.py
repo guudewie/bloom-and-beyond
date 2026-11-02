@@ -8,8 +8,9 @@ Rules:
   (methods/autoresearch/PROGRAM.md with the shared task text, T9), results.tsv and submissions/.
   claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
   cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
-- On Modal the run dir lives on the bloom-runs volume (v2, committed every few seconds). The
-  sandbox mounts bloom-agent read-only at /data: only the training partitions, no queries or
+- On Modal the run dir lives on a volume of its own, bloom-run-<smoke|final>-<name> (v2, committed
+  every few seconds), so an agent can't read the runs beside it; runs up to smoke/ar-mh-04 shared
+  bloom-runs. The sandbox mounts it at /runs, and bloom-agent read-only at /data: only the training partitions, no queries or
   answers. It holds the Claude login (CLAUDE_CODE_OAUTH_TOKEN) and the local Modal token, which
   submit.py needs to score; with that token the agent could reach more of the workspace, and
   PROGRAM.md forbids it (Philipp's choice, T12). WebFetch, WebSearch and subagents are disabled.
@@ -65,7 +66,7 @@ START_PROMPT = "Read PROGRAM.md and run the loop it describes."
 RESUME_PROMPT = "The run was interrupted. Go on with the loop in PROGRAM.md, from results.tsv and git log."
 
 APP = "bloom-autoresearch"
-RUNS_VOLUME = "bloom-runs"
+RUNS_VOLUME = "bloom-runs"  # shared by the runs up to smoke/ar-mh-04; later runs get their own
 AGENT_VOLUME = "bloom-agent"
 SANDBOX_HOURS = 24  # Modal's maximum
 # Billed at max(request, use): a small request while the agent waits on the model, bursting when it studies data.
@@ -250,8 +251,17 @@ def finish(run: Path) -> dict:
 
 # --- Modal ------------------------------------------------------------------------
 
+def run_volume(run: Path) -> str:
+    """The run's own volume: a run sees no other run's files."""
+    return f"bloom-run-{run.parent.name}-{run.name}"
+
+
+def volume_name(run: Path) -> str:
+    return read_manifest(run).get("volume", RUNS_VOLUME)
+
+
 def volume_path(run: Path) -> str:
-    """The run dir's path inside the bloom-runs volume, which the sandbox mounts at /runs."""
+    """The run dir's path inside its volume, which the sandbox mounts at /runs."""
     return f"/{run.parent.name}/{run.name}"
 
 
@@ -283,7 +293,7 @@ def modal_token() -> dict:
 
 def upload_run_dir(run: Path) -> None:
     import modal
-    volume = modal.Volume.from_name(RUNS_VOLUME, create_if_missing=True, version=2)
+    volume = modal.Volume.from_name(volume_name(run), create_if_missing=True, version=2)
     with volume.batch_upload() as batch:
         batch.put_directory(str(run), volume_path(run))
 
@@ -291,7 +301,7 @@ def upload_run_dir(run: Path) -> None:
 def download_run_dir(run: Path) -> None:
     """Copy the run dir back from the volume, over the local one."""
     with tempfile.TemporaryDirectory() as temporary:
-        subprocess.run(["modal", "volume", "get", "--force", RUNS_VOLUME, volume_path(run), temporary], check=True)
+        subprocess.run(["modal", "volume", "get", "--force", volume_name(run), volume_path(run), temporary], check=True)
         copied = Path(temporary) / run.name
         for name in ("work", "claude", "log"):
             if (copied / name).exists():
@@ -308,7 +318,7 @@ def start_sandbox(run: Path, manifest: dict, resume: bool) -> str:
     sandbox = modal.Sandbox.create(
         "bash", "-c", command, app=app, image=image(), env=environment, name=run.name,
         secrets=[modal.Secret.from_name("claude-oauth"), modal.Secret.from_dict(modal_token())],
-        volumes={"/runs": modal.Volume.from_name(RUNS_VOLUME, version=2),
+        volumes={"/runs": modal.Volume.from_name(volume_name(run), version=2),
                  "/data": modal.Volume.from_name(AGENT_VOLUME).with_mount_options(read_only=True)},
         timeout=SANDBOX_HOURS * 3600, cpu=SANDBOX_CPU, memory=SANDBOX_MEMORY, workdir=f"{remote}/work")
     return sandbox.object_id
@@ -341,7 +351,8 @@ def start(run: Path, model: str, budget_usd: float, split: str, local: bool) -> 
         run_locally(run, manifest, resume=False)
         print(json.dumps(finish(run), indent=1))
         return
-    manifest.update(sandbox={"cpu": SANDBOX_CPU, "memory_mib": SANDBOX_MEMORY, "hours": SANDBOX_HOURS})
+    manifest.update(volume=run_volume(run),
+                    sandbox={"cpu": SANDBOX_CPU, "memory_mib": SANDBOX_MEMORY, "hours": SANDBOX_HOURS})
     write_manifest(run, manifest)
     upload_run_dir(run)
     manifest["sandbox"]["ids"] = [start_sandbox(run, manifest, resume=False)]
