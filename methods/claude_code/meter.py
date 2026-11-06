@@ -1,4 +1,4 @@
-"""What an autoresearch run has spent, from its Claude Code transcripts.
+"""What a Claude Code run has spent, from its Claude Code transcripts.
 
 Rules:
 - Every model call the agent makes is an `assistant` entry in a transcript under the run's Claude
@@ -11,7 +11,7 @@ Rules:
   both, so a difference shows.
 
 Usage:
-  uv run python -m methods.autoresearch.meter <claude config dir>
+  uv run python -m methods.claude_code.meter <claude config dir>
 """
 from __future__ import annotations
 

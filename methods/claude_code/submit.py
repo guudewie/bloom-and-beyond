@@ -2,7 +2,7 @@
 
 Rules:
 - Scores on Modal with cloud.client.score, the scorer ShinkaEvolve uses, on the run's arm and split
-  (AR_ARM, AR_SPLIT: train, or dev to check the wiring). AR_SCORER=local scores on this machine
+  (CC_ARM, CC_SPLIT: train, or dev to check the wiring). CC_SCORER=local scores on this machine
   with scoring.evaluator, for tests only.
 - The agent is told what ShinkaEvolve's model is told about a score: methods/feedback.py.
 - Every attempt is saved under submissions/ as <time>-<commit>-<fitness>.py and .json (the full
@@ -10,7 +10,7 @@ Rules:
 - The agent appends the printed row to results.tsv itself, after deciding keep or discard.
 
 Usage, from the run's work dir:
-  python -m methods.autoresearch.submit --note "what this attempt tried"
+  python -m methods.claude_code.submit --note "what this attempt tried"
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ HEADER = "commit\tscore\tpruned\tviolations\tstatus\tdescription\n"
 
 
 def score(program: Path, arm: str, split: str) -> dict:
-    if os.environ.get("AR_SCORER") == "local":
+    if os.environ.get("CC_SCORER") == "local":
         from scoring.evaluator import score as score_here
         return score_here(program, arm, split)
     from cloud.client import score as score_on_modal
@@ -51,7 +51,7 @@ def main() -> None:
     parser.add_argument("--note", default="", help="what this attempt tried, in a few words")
     parser.add_argument("--program", type=Path, default=Path("summary.py"))
     args = parser.parse_args()
-    arm, split = os.environ["AR_ARM"], os.environ.get("AR_SPLIT", "train")
+    arm, split = os.environ["CC_ARM"], os.environ.get("CC_SPLIT", "train")
 
     result = score(args.program, arm, split)
     print(feedback_text(result))

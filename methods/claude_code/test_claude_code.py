@@ -1,4 +1,4 @@
-"""Tests of the autoresearch method, without Modal or a Claude login.
+"""Tests of the Claude Code method, without Modal or a Claude login.
 
 The end-to-end test runs `run.py start --local` on the Military history dev sample, with a fake
 `claude` on the PATH that behaves like the CLI where it matters here: it writes each model call to a
@@ -6,7 +6,7 @@ transcript, runs the hooks around each tool call and at the end of a turn, and o
 Its first tool call is a real submission, scored locally.
 
 Run, from the repo root:
-  uv run --with pytest python -m pytest methods/autoresearch
+  uv run --with pytest python -m pytest methods/claude_code
 In a worktree, set BLOOM_DATA to the main checkout's data/.
 """
 import json
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from methods.autoresearch import hooks, meter, run
+from methods.claude_code import hooks, meter, run
 from methods.cost import call_cost
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +40,7 @@ if "--version" in sys.argv:
     print("0.0.0 (fake)"); sys.exit(0)
 argv = sys.argv[1:]
 Path(os.environ["FAKE_CLAUDE_ARGV"]).write_text(json.dumps({"argv": argv, "cwd": os.getcwd(),
-    "environment": {k: v for k, v in os.environ.items() if k.startswith(("AR_", "CLAUDE", "BASH_"))}}))
+    "environment": {k: v for k, v in os.environ.items() if k.startswith(("CC_", "CLAUDE", "BASH_"))}}))
 settings = json.loads(Path(argv[argv.index("--settings") + 1]).read_text())["hooks"]
 usage = json.loads(os.environ["FAKE_USAGE"])
 session = uuid.uuid4().hex
@@ -73,7 +73,7 @@ for step in range(100):
     spent += call_usd
     print(json.dumps({"type": "assistant", "message": {"id": message_id}}), flush=True)
     if uses_tool:
-        command = (f"{sys.executable} -m methods.autoresearch.submit --note first" if step == 0 else
+        command = (f"{sys.executable} -m methods.claude_code.submit --note first" if step == 0 else
                    "echo 'print(1)' > scratch/probe.py && echo 'x' > scratch/cache.bin && git add -A && "
                    "git -c user.name=a -c user.email=a@b commit -qm 'agent commit'" if step == 1 else "echo hi")
         payload = {"tool_name": "Bash", "tool_use_id": f"toolu_{step}", "tool_input": {"command": command}}
@@ -127,10 +127,10 @@ def test_the_meter_prices_writes_by_ttl_and_reads_subagent_transcripts(tmp_path)
 @pytest.fixture
 def hook_env(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-    monkeypatch.setenv("AR_LOG", str(tmp_path / "log"))
-    monkeypatch.setenv("AR_BUDGET_USD", str(2.5 * CALL_USD))
+    monkeypatch.setenv("CC_LOG", str(tmp_path / "log"))
+    monkeypatch.setenv("CC_BUDGET_USD", str(2.5 * CALL_USD))
     stat_file = tmp_path / "stat"
-    monkeypatch.setenv("AR_PROC_STAT", str(stat_file))
+    monkeypatch.setenv("CC_PROC_STAT", str(stat_file))
     return tmp_path, stat_file
 
 
@@ -179,7 +179,7 @@ def test_the_agent_studies_the_partitions_it_is_scored_on():
 def test_a_run_name_is_checked_and_never_reused(tmp_path):
     with pytest.raises(SystemExit):
         run.check_run_name(tmp_path / "runs" / "smoke" / "sh-mh-01")
-    assert run.check_run_name(tmp_path / "runs" / "final" / "ar-py-03") == "python"
+    assert run.check_run_name(tmp_path / "runs" / "final" / "cc-py-03") == "python"
 
 
 # --- end to end ---------------------------------------------------------------------
@@ -195,15 +195,15 @@ def fake_claude(tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_CLAUDE_ARGV", str(tmp_path / "argv.json"))
     monkeypatch.setenv("FAKE_USAGE", json.dumps(USAGE))
     monkeypatch.setenv("FAKE_CALL_USD", str(CALL_USD))
-    monkeypatch.setenv("AR_SCORER", "local")
+    monkeypatch.setenv("CC_SCORER", "local")
     return tmp_path
 
 
 def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     runs = fake_claude / "runs"
-    run_dir = runs / "smoke" / "ar-mh-01"
+    run_dir = runs / "smoke" / "cc-mh-01"
     budget = 3.5 * CALL_USD  # the 4th call crosses it, and its tool call's hook ends the session
-    result = subprocess.run([sys.executable, "-m", "methods.autoresearch.run", "start", str(run_dir), "--local",
+    result = subprocess.run([sys.executable, "-m", "methods.claude_code.run", "start", str(run_dir), "--local",
                              "--split", "dev", "--budget", str(budget)], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -215,7 +215,7 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     assert "--max-budget-usd" not in argv  # the CLI would show the agent its budget (smoke/ar-mh-03)
     assert Path(seen["cwd"]) == (run_dir / "work").resolve()
     assert int(seen["environment"]["CLAUDE_CODE_STOP_HOOK_BLOCK_CAP"]) >= 1000
-    assert seen["environment"]["AR_SPLIT"] == "dev" and seen["environment"]["CLAUDE_CONFIG_DIR"].endswith("/claude")
+    assert seen["environment"]["CC_SPLIT"] == "dev" and seen["environment"]["CLAUDE_CONFIG_DIR"].endswith("/claude")
 
     manifest = json.loads((run_dir / "manifest.json").read_text())
     summary = manifest["summary"]
@@ -242,20 +242,20 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     seen = subprocess.run(["git", "-C", str(outer), "status", "--porcelain", "--untracked-files=all"],
                           capture_output=True, text=True).stdout
     for name in ("work.bundle", "results.tsv", "summary.py", "scratch/probe.py"):
-        assert f"runs/smoke/ar-mh-01/work/{name}\n" in seen
+        assert f"runs/smoke/cc-mh-01/work/{name}\n" in seen
     assert "/submissions/" in seen and "scratch/cache.bin" not in seen
     index = (runs / "README.md").read_text()
-    assert "| smoke/ar-mh-01 | autoresearch | military_history | dev | 1 |" in index
+    assert "| smoke/cc-mh-01 | Claude Code | military_history | dev | 1 |" in index
 
     with pytest.raises(subprocess.CalledProcessError):  # a run dir is never reused
-        subprocess.run([sys.executable, "-m", "methods.autoresearch.run", "start", str(run_dir), "--local"],
+        subprocess.run([sys.executable, "-m", "methods.claude_code.run", "start", str(run_dir), "--local"],
                        cwd=ROOT, check=True, capture_output=True)
 
 
 def test_a_budget_crossed_by_a_call_without_a_tool_ends_at_the_stop_hook(fake_claude):
-    run_dir = fake_claude / "runs" / "smoke" / "ar-mh-02"
+    run_dir = fake_claude / "runs" / "smoke" / "cc-mh-02"
     budget = 2.5 * CALL_USD  # the 3rd call crosses it and ends the turn without a tool
-    result = subprocess.run([sys.executable, "-m", "methods.autoresearch.run", "start", str(run_dir), "--local",
+    result = subprocess.run([sys.executable, "-m", "methods.claude_code.run", "start", str(run_dir), "--local",
                              "--split", "dev", "--budget", str(budget)], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     summary = json.loads((run_dir / "manifest.json").read_text())["summary"]
@@ -264,10 +264,10 @@ def test_a_budget_crossed_by_a_call_without_a_tool_ends_at_the_stop_hook(fake_cl
 
 
 def test_each_run_gets_its_own_volume(tmp_path):
-    run_dir = tmp_path / "runs" / "final" / "ar-py-03"
-    assert run.run_volume(run_dir) == "bloom-run-final-ar-py-03"
+    run_dir = tmp_path / "runs" / "final" / "cc-py-03"
+    assert run.run_volume(run_dir) == "bloom-run-final-cc-py-03"
     run_dir.mkdir(parents=True)
     run.write_manifest(run_dir, {"volume": run.run_volume(run_dir)})
-    assert run.volume_name(run_dir) == "bloom-run-final-ar-py-03"
+    assert run.volume_name(run_dir) == "bloom-run-final-cc-py-03"
     run.write_manifest(run_dir, {})  # runs up to smoke/ar-mh-04 share bloom-runs
     assert run.volume_name(run_dir) == run.RUNS_VOLUME

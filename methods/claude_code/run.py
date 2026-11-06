@@ -1,11 +1,11 @@
-"""Run autoresearch on one arm: Claude Code in a Modal Sandbox, in the keep-or-revert loop of PROGRAM.md.
+"""Run Claude Code on one arm, in a Modal Sandbox, with the task in PROGRAM.md.
 
 Rules:
-- The run dir's name says the arm: runs/<smoke|final>/ar-<mh|wp|py|cd>-<nn>. Numbers are never
+- The run dir's name says the arm: runs/<smoke|final>/cc-<mh|wp|py|cd>-<nn>. Numbers are never
   reused, and a dir that exists is refused. The agent's sampling can't be seeded, so a run has no seed.
 - The run dir holds three folders. work/ is the agent's current dir and its own git repository:
   summary.py (the arm's tuned seed, without its docstring, as ShinkaEvolve starts), PROGRAM.md
-  (methods/autoresearch/PROGRAM.md with the shared task text, T9), results.tsv and submissions/.
+  (methods/claude_code/PROGRAM.md with the shared task text, T9), results.tsv and submissions/.
   finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
   so the outer repo can commit the run dir. claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
   cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
@@ -31,11 +31,11 @@ Needs: the deployed scorer (cloud/app.py), the bloom-agent volume (cloud/upload.
 `claude-oauth` holding CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`), and BLOOM_DATA in a worktree.
 
 Usage, from the repo root:
-  uv run python -m methods.autoresearch.run start runs/smoke/ar-mh-01 --model claude-sonnet-5-5 --budget 2.5
-  uv run python -m methods.autoresearch.run status runs/smoke/ar-mh-01   # running or ended, cost so far
-  uv run python -m methods.autoresearch.run watch runs/smoke/ar-mh-01    # follow the agent live (Ctrl-C leaves it running)
-  uv run python -m methods.autoresearch.run finish runs/smoke/ar-mh-01   # copy back, manifest, README row
-  uv run python -m methods.autoresearch.run stop runs/smoke/ar-mh-01     # end the sandbox now, then finish
+  uv run python -m methods.claude_code.run start runs/smoke/cc-mh-01 --model claude-sonnet-5-5 --budget 2.5
+  uv run python -m methods.claude_code.run status runs/smoke/cc-mh-01   # running or ended, cost so far
+  uv run python -m methods.claude_code.run watch runs/smoke/cc-mh-01    # follow the agent live (Ctrl-C leaves it running)
+  uv run python -m methods.claude_code.run finish runs/smoke/cc-mh-01   # copy back, manifest, README row
+  uv run python -m methods.claude_code.run stop runs/smoke/cc-mh-01     # end the sandbox now, then finish
 """
 from __future__ import annotations
 
@@ -52,13 +52,13 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from methods.autoresearch import meter
+from methods.claude_code import meter
 from methods.task import starting_program, task_text
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ARMS = {"mh": "military_history", "wp": "wikipedia", "py": "python", "cd": "code"}
-RUN_NAME = re.compile(rf"ar-({'|'.join(ARMS)})-(\d+)")
+RUN_NAME = re.compile(rf"cc-({'|'.join(ARMS)})-(\d+)")
 MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5")  # Haiku: wiring checks only
 EFFORT = "medium"
 CLI_VERSION = "2.1.316"
@@ -66,7 +66,7 @@ DISALLOWED_TOOLS = ["WebFetch", "WebSearch", "Agent", "Task"]
 START_PROMPT = "Read PROGRAM.md and run the loop it describes."
 RESUME_PROMPT = "The run was interrupted. Go on with the loop in PROGRAM.md, from results.tsv and git log."
 
-APP = "bloom-autoresearch"
+APP = "bloom-claude-code"
 RUNS_VOLUME = "bloom-runs"  # shared by the runs up to smoke/ar-mh-04; later runs get their own
 AGENT_VOLUME = "bloom-agent"
 SANDBOX_HOURS = 24  # Modal's maximum
@@ -121,15 +121,15 @@ def write_run_dir(run: Path, arm: str, data_dir: str) -> None:
     (work / ".gitignore").write_text("scratch/\n__pycache__/\n")
     (work / "scratch").mkdir()
     git(work, "init", "-q", "-b", "main")
-    git(work, "-c", "user.name=autoresearch", "-c", "user.email=autoresearch@localhost", "add", "-A")
-    git(work, "-c", "user.name=autoresearch", "-c", "user.email=autoresearch@localhost",
+    git(work, "-c", "user.name=claude-code", "-c", "user.email=claude-code@localhost", "add", "-A")
+    git(work, "-c", "user.name=claude-code", "-c", "user.email=claude-code@localhost",
         "commit", "-q", "-m", "start from the tuned seed")
 
 
 def settings(python: str) -> dict:
     """The CLI's settings: the hooks of hooks.py."""
     def hook(event: str) -> list:
-        return [{"matcher": "*", "hooks": [{"type": "command", "command": f"{python} -m methods.autoresearch.hooks {event}"}]}]
+        return [{"matcher": "*", "hooks": [{"type": "command", "command": f"{python} -m methods.claude_code.hooks {event}"}]}]
     return {"hooks": {"PreToolUse": hook("pre"), "PostToolUse": hook("post"), "PostToolUseFailure": hook("post"),
                       "Stop": [{"hooks": hook("stop")[0]["hooks"]}]}}
 
@@ -147,8 +147,8 @@ def agent_command(run: str, repo: str, python: str, model: str, resume: bool) ->
 
 
 def agent_environment(run: str, repo: str, arm: str, split: str, budget_usd: float) -> dict:
-    return {"CLAUDE_CONFIG_DIR": f"{run}/claude", "AR_LOG": f"{run}/log", "AR_BUDGET_USD": str(budget_usd),
-            "AR_ARM": arm, "AR_SPLIT": split, "PYTHONPATH": repo, "DISABLE_AUTOUPDATER": "1", "IS_SANDBOX": "1",
+    return {"CLAUDE_CONFIG_DIR": f"{run}/claude", "CC_LOG": f"{run}/log", "CC_BUDGET_USD": str(budget_usd),
+            "CC_ARM": arm, "CC_SPLIT": split, "PYTHONPATH": repo, "DISABLE_AUTOUPDATER": "1", "IS_SANDBOX": "1",
             # A submission takes up to 15 minutes; the Bash tool's default timeout is 2.
             "BASH_DEFAULT_TIMEOUT_MS": str(20 * 60_000), "BASH_MAX_TIMEOUT_MS": str(30 * 60_000),
             # The CLI lets an agent end its turn after 9 Stop-hook blocks in a row, ending the run before its
@@ -227,7 +227,7 @@ def summarize(run: Path, budget_usd: float) -> dict:
 
 def index_row(run: Path, manifest: dict, summary: dict) -> str:
     best = summary["best_fitness"]
-    return (f"| {run.parent.name}/{run.name} | autoresearch | {manifest['arm']} | {manifest['split']} "
+    return (f"| {run.parent.name}/{run.name} | Claude Code | {manifest['arm']} | {manifest['split']} "
             f"| {summary['submissions']} | {'' if best is None else f'{best:.4f}'} | {summary['cost_usd']:.2f} "
             f"| {manifest['commit'][:7]} | {manifest['ended'][:10]} |\n")
 
@@ -287,16 +287,16 @@ def image():
             .apt_install("git", "curl", "ca-certificates", "procps")
             .run_commands(f"curl -fsSL https://claude.ai/install.sh | bash -s {CLI_VERSION}",
                           "ln -s /root/.local/bin/claude /usr/local/bin/claude",
-                          "git config --global user.name autoresearch",
-                          "git config --global user.email autoresearch@localhost")
+                          "git config --global user.name claude-code",
+                          "git config --global user.email claude-code@localhost")
             .uv_sync()
             .env({"DISABLE_AUTOUPDATER": "1"})
             # Only what the agent runs: the submit command and its scorer client, and the hooks.
             .add_local_file(ROOT / "methods" / "feedback.py", "/repo/methods/feedback.py")
             .add_local_file(ROOT / "methods" / "cost.py", "/repo/methods/cost.py")
-            .add_local_file(HERE / "submit.py", "/repo/methods/autoresearch/submit.py")
-            .add_local_file(HERE / "hooks.py", "/repo/methods/autoresearch/hooks.py")
-            .add_local_file(HERE / "meter.py", "/repo/methods/autoresearch/meter.py")
+            .add_local_file(HERE / "submit.py", "/repo/methods/claude_code/submit.py")
+            .add_local_file(HERE / "hooks.py", "/repo/methods/claude_code/hooks.py")
+            .add_local_file(HERE / "meter.py", "/repo/methods/claude_code/meter.py")
             .add_local_file(ROOT / "cloud" / "client.py", "/repo/cloud/client.py"))
 
 
@@ -345,7 +345,7 @@ def start_sandbox(run: Path, manifest: dict, resume: bool) -> str:
 def check_run_name(run: Path) -> str:
     match = RUN_NAME.fullmatch(run.name)
     if not match or run.parent.name not in ("smoke", "final"):
-        sys.exit(f"name the run dir runs/<smoke|final>/ar-<{'|'.join(ARMS)}>-<nn>, not {run}")
+        sys.exit(f"name the run dir runs/<smoke|final>/cc-<{'|'.join(ARMS)}>-<nn>, not {run}")
     return ARMS[match[1]]
 
 
@@ -357,7 +357,7 @@ def start(run: Path, model: str, budget_usd: float, split: str, local: bool) -> 
     write_run_dir(run, arm, data_dir)
     python = sys.executable if local else "python"
     (run / "log" / "settings.json").write_text(json.dumps(settings(python), indent=1))
-    manifest = {"run": f"{run.parent.name}/{run.name}", "method": "autoresearch", "arm": arm, "split": split,
+    manifest = {"run": f"{run.parent.name}/{run.name}", "method": "claude_code", "arm": arm, "split": split,
                 "model": model, "effort": EFFORT, "budget_usd": budget_usd, "cli_version": CLI_VERSION,
                 "disallowed_tools": DISALLOWED_TOOLS, "data_dir": data_dir,
                 "commit": git(ROOT, "rev-parse", "HEAD"), "uncommitted": git(ROOT, "status", "--short").splitlines(),
@@ -374,7 +374,7 @@ def start(run: Path, model: str, budget_usd: float, split: str, local: bool) -> 
     manifest["sandbox"]["ids"] = [start_sandbox(run, manifest, resume=False)]
     write_manifest(run, manifest)
     print(f"started sandbox {manifest['sandbox']['ids'][-1]}; follow it with: "
-          f"uv run python -m methods.autoresearch.run status {run}")
+          f"uv run python -m methods.claude_code.run status {run}")
 
 
 def run_locally(run: Path, manifest: dict, resume: bool) -> None:

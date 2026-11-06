@@ -1,4 +1,4 @@
-"""Claude Code hooks of an autoresearch run: the budget, the loop and the CPU of each tool call.
+"""Claude Code hooks of a Claude Code run: the budget, the loop and the CPU of each tool call.
 
 Rules:
 - Budget (the stopping rule both methods share): after every tool call the transcripts are priced
@@ -11,13 +11,13 @@ Rules:
   shows up in the calls that overlap it; the run's total is exact. Written to cpu.jsonl.
 
 Settings, from the environment the run sets:
-  AR_BUDGET_USD      the run's budget
-  AR_LOG             the dir for cpu.jsonl and budget.json (budget.json is written when the hook stops the run)
+  CC_BUDGET_USD      the run's budget
+  CC_LOG             the dir for cpu.jsonl and budget.json (budget.json is written when the hook stops the run)
   CLAUDE_CONFIG_DIR  where the run's transcripts are
-  AR_PROC_STAT       the CPU counter, /proc/stat by default; tests point it at a file
+  CC_PROC_STAT       the CPU counter, /proc/stat by default; tests point it at a file
 
 Usage, as a hook command (see run.py's settings):
-  python -m methods.autoresearch.hooks pre|post|stop
+  python -m methods.claude_code.hooks pre|post|stop
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from methods.autoresearch import meter
+from methods.claude_code import meter
 
 TICKS_PER_SECOND = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 
@@ -36,7 +36,7 @@ TICKS_PER_SECOND = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 def cpu_seconds() -> float | None:
     """The sandbox's CPU time so far, or None where there's no /proc/stat (a Mac)."""
     try:
-        fields = Path(os.environ.get("AR_PROC_STAT", "/proc/stat")).read_text().split("\n", 1)[0].split()
+        fields = Path(os.environ.get("CC_PROC_STAT", "/proc/stat")).read_text().split("\n", 1)[0].split()
     except OSError:
         return None
     user, nice, system = (int(value) for value in fields[1:4])
@@ -44,7 +44,7 @@ def cpu_seconds() -> float | None:
 
 
 def log_dir() -> Path:
-    folder = Path(os.environ["AR_LOG"])
+    folder = Path(os.environ["CC_LOG"])
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
@@ -58,7 +58,7 @@ def spent() -> float:
 
 
 def budget() -> float:
-    return float(os.environ["AR_BUDGET_USD"])
+    return float(os.environ["CC_BUDGET_USD"])
 
 
 def before_tool(event: dict) -> dict:

@@ -277,7 +277,7 @@ def test_a_scoring_failure_is_retried_and_finally_raised(monkeypatch):
 def test_a_run_name_gives_the_arm_and_the_seed():
     name = run.RUN_NAME.fullmatch("sh-py-07")
     assert run.ARMS[name[1]] == "python" and int(name[2]) == 7
-    assert run.RUN_NAME.fullmatch("ar-mh-01") is None
+    assert run.RUN_NAME.fullmatch("cc-mh-01") is None
 
 
 def test_the_index_has_one_row_per_run(tmp_path):
