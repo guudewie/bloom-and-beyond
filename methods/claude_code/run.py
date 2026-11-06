@@ -347,6 +347,25 @@ def upload_run_dir(run: Path) -> None:
         batch.put_directory(str(run), volume_path(run))
 
 
+# What status reads: the transcripts (cost), the logs and the scores. scratch/ can hold gigabytes of
+# the agent's cached data (smoke/cc-mh-11), and work/'s .git is bundled only by finish.
+STATUS_PARTS = ("claude", "log", "work/submissions")
+
+
+def download_parts(run: Path, parts: tuple[str, ...]) -> None:
+    """Copy these folders of the run dir back from the volume, each over its local copy."""
+    with tempfile.TemporaryDirectory() as temporary:
+        for part in parts:
+            target = Path(temporary) / part.replace("/", "_")
+            target.mkdir()
+            subprocess.run(["modal", "volume", "get", "--force", volume_name(run), f"{volume_path(run)}/{part}",
+                            str(target)], check=True)
+            copied = target / Path(part).name
+            if copied.exists():
+                shutil.rmtree(run / part, ignore_errors=True)
+                shutil.copytree(copied, run / part, symlinks=True)
+
+
 def download_run_dir(run: Path) -> None:
     """Copy the run dir back from the volume, over the local one."""
     with tempfile.TemporaryDirectory() as temporary:
@@ -485,8 +504,13 @@ def main() -> None:
     if args.action == "watch":
         watch(manifest)
     elif args.action == "status":
-        download_run_dir(run)
-        state = sandbox_state(manifest)
+        # A finished run is read as it is: a download would put work/.git back over its bundle (smoke/cc-mh-07).
+        if manifest.get("ended"):
+            state = f"finished {manifest['ended']}"
+        else:
+            if manifest["where"] == "modal":
+                download_parts(run, STATUS_PARTS)
+            state = sandbox_state(manifest)
         summary = summarize(run, manifest["budget_usd"])
         print(f"{state} (sandbox {manifest['sandbox']['ids'][-1]}); spent ${summary['cost_usd']:.4f} of "
               f"${manifest['budget_usd']:.2f}; {summary['submissions']} submissions, best {summary['best_fitness']}")
