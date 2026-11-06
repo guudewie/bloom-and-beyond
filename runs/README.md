@@ -17,3 +17,4 @@ One row per run. Each run's manifest.json has the rest.
 | smoke/cc-mh-07 | Claude Code | military_history | train | 25 | 0.5343 | 2.01 | 5b363f6 | 2026-11-06 |
 | smoke/cc-mh-08 | Claude Code | military_history | train | 12 | 0.5246 | 2.01 | 5b363f6 | 2026-11-06 |
 | smoke/cc-mh-09 | Claude Code | military_history | train | 61 | 0.5408 | 2.02 | 5b363f6 | 2026-11-06 |
+| smoke/cc-mh-12 | Claude Code (subagents) | military_history | train | 73 | 0.5657 | 2.02 | cdbaf02 | 2026-11-06 |
