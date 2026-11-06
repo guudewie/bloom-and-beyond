@@ -11,6 +11,7 @@ In a worktree, set BLOOM_DATA to the main checkout's data/.
 """
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -72,7 +73,9 @@ for step in range(100):
     spent += call_usd
     print(json.dumps({"type": "assistant", "message": {"id": message_id}}), flush=True)
     if uses_tool:
-        command = (f"{sys.executable} -m methods.autoresearch.submit --note first" if step == 0 else "echo hi")
+        command = (f"{sys.executable} -m methods.autoresearch.submit --note first" if step == 0 else
+                   "echo 'print(1)' > scratch/probe.py && echo 'x' > scratch/cache.bin && git add -A && "
+                   "git -c user.name=a -c user.email=a@b commit -qm 'agent commit'" if step == 1 else "echo hi")
         payload = {"tool_name": "Bash", "tool_use_id": f"toolu_{step}", "tool_input": {"command": command}}
         hook("PreToolUse", payload)
         subprocess.run(command, shell=True, check=False, stdout=sys.stderr)
@@ -226,7 +229,21 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
 
     work = run_dir / "work"
     assert (work / "PROGRAM.md").exists() and '"""' not in (work / "summary.py").read_text()[:5]
-    assert subprocess.run(["git", "-C", str(work), "log", "--oneline"], capture_output=True, text=True).stdout
+    # The agent's repository is kept as a bundle, so the outer repo can commit the run dir's files.
+    assert not (work / ".git").exists()
+    clone = fake_claude / "clone"
+    subprocess.run(["git", "clone", "-q", str(work / "work.bundle"), str(clone)], check=True)
+    log = subprocess.run(["git", "-C", str(clone), "log", "--format=%s"], capture_output=True, text=True).stdout
+    assert log.splitlines() == ["agent commit", "start from the tuned seed"]
+    outer = fake_claude / "outer"
+    shutil.copytree(run_dir, outer / "runs" / "smoke" / run_dir.name)
+    shutil.copy(ROOT / ".gitignore", outer / ".gitignore")
+    subprocess.run(["git", "init", "-q", str(outer)], check=True)
+    seen = subprocess.run(["git", "-C", str(outer), "status", "--porcelain", "--untracked-files=all"],
+                          capture_output=True, text=True).stdout
+    for name in ("work.bundle", "results.tsv", "summary.py", "scratch/probe.py"):
+        assert f"runs/smoke/ar-mh-01/work/{name}\n" in seen
+    assert "/submissions/" in seen and "scratch/cache.bin" not in seen
     index = (runs / "README.md").read_text()
     assert "| smoke/ar-mh-01 | autoresearch | military_history | dev | 1 |" in index
 

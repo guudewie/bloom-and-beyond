@@ -6,7 +6,8 @@ Rules:
 - The run dir holds three folders. work/ is the agent's current dir and its own git repository:
   summary.py (the arm's tuned seed, without its docstring, as ShinkaEvolve starts), PROGRAM.md
   (methods/autoresearch/PROGRAM.md with the shared task text, T9), results.tsv and submissions/.
-  claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
+  finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
+  so the outer repo can commit the run dir. claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
   cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
 - On Modal the run dir lives on a volume of its own, bloom-run-<smoke|final>-<name> (v2, committed
   every few seconds), so an agent can't read the runs beside it; runs up to smoke/ar-mh-04 shared
@@ -240,8 +241,23 @@ def update_index(run: Path, row: str) -> None:
     index.write_text("".join(lines))
 
 
+def bundle_work(run: Path) -> None:
+    """Keep the agent's repository as work/work.bundle (`git clone work.bundle` restores it), so the
+    outer repo can commit work/'s files: a nested .git makes it store a pointer, and the agent's
+    .gitignore (in the bundle) would hide scratch/'s scripts. Skipped when work/ has no .git."""
+    work = run / "work"
+    if not (work / ".git").is_dir():
+        return
+    temporary = work / "work.bundle.tmp"
+    git(work, "bundle", "create", "-q", str(temporary.resolve()), "--all")
+    temporary.rename(work / "work.bundle")
+    shutil.rmtree(work / ".git")
+    (work / ".gitignore").unlink(missing_ok=True)
+
+
 def finish(run: Path) -> dict:
     manifest = read_manifest(run)
+    bundle_work(run)
     summary = summarize(run, manifest["budget_usd"])
     manifest.update(ended=now(), summary=summary)
     write_manifest(run, manifest)
