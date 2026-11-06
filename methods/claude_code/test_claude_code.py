@@ -183,6 +183,8 @@ def test_a_brief_variant_appends_its_section():
     orchestrator = run.brief_text("military_history", folder, "orchestrator")
     assert "## Your role" not in plain and orchestrator.startswith(plain.rstrip("\n"))
     assert "orchestrator" in orchestrator and "--program" in orchestrator
+    subagents = run.brief_text("military_history", folder, "subagents")
+    assert subagents.startswith(plain.rstrip("\n")) and "subagents (the Agent tool) if you need them" in subagents
 
 
 def test_the_agent_studies_the_partitions_it_is_scored_on():

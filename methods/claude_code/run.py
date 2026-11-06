@@ -10,7 +10,8 @@ Rules:
   every agent sees the seed's full score. The agent's submissions come after it.
   The brief says what the agent has and the rules, never how to work: no loop, log or strategy.
   The one exception is a brief variant, chosen with --brief-variant and recorded in the manifest:
-  orchestrator appends brief_orchestrator.md, which asks the agent to delegate the work to subagents.
+  orchestrator appends brief_orchestrator.md, which asks the agent to delegate the work to subagents;
+  subagents appends brief_subagents.md, which only says that it may use them.
   In the repo it is brief.md, since a CLAUDE.md there would instruct any Claude Code session in it.
   finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
   so the outer repo can commit the run dir. claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
@@ -74,7 +75,7 @@ CLI_VERSION = "2.1.316"
 DISALLOWED_TOOLS = ["WebFetch", "WebSearch"]
 START_PROMPT = "Find the highest-scoring summary you can. CLAUDE.md has the task."
 RESUME_PROMPT = "The run was interrupted. Continue with the task in CLAUDE.md."
-BRIEF_VARIANTS = {"orchestrator": "brief_orchestrator.md"}  # appended to brief.md
+BRIEF_VARIANTS = {"orchestrator": "brief_orchestrator.md", "subagents": "brief_subagents.md"}  # appended to brief.md
 
 APP = "bloom-claude-code"
 RUNS_VOLUME = "bloom-runs"  # shared by the runs up to smoke/ar-mh-04; later runs get their own
