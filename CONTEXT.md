@@ -134,7 +134,7 @@ One way of searching for candidates. The thesis compares ShinkaEvolve (`sh`), po
 _Avoid_: approach, framework, arm, autoresearch (for `cc`)
 
 **Brief**:
-What a Claude Code run's agent is told, as its CLAUDE.md: the goal, what it has, the shared task text and the rules. It never says how to work.
+What a Claude Code run's agent is told, as its CLAUDE.md: the goal, what it has, the shared task text and the rules. It never says how to work. A brief variant appends one section and is recorded in the run's manifest: the orchestrator variant asks the agent to hand the work to subagents and spend its own turns on choosing and briefing.
 _Avoid_: program, PROGRAM.md, prompt, instructions
 
 **Watchdog**:

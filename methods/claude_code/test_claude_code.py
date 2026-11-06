@@ -177,6 +177,14 @@ def test_the_brief_is_filled_in_for_every_arm():
         assert "No score is high enough to stop at" in text and "ending your turn included" in text
 
 
+def test_a_brief_variant_appends_its_section():
+    folder = f"/data/{run.data_folder('military_history', 'train')}"
+    plain = run.brief_text("military_history", folder)
+    orchestrator = run.brief_text("military_history", folder, "orchestrator")
+    assert "## Your role" not in plain and orchestrator.startswith(plain.rstrip("\n"))
+    assert "orchestrator" in orchestrator and "--program" in orchestrator
+
+
 def test_the_agent_studies_the_partitions_it_is_scored_on():
     assert run.data_folder("military_history", "train") == "wikipedia/partitions_250kb/military_history_train"
     assert run.data_folder("wikipedia", "train") == "wikipedia/partitions_250kb/evolution_wikipedia"
