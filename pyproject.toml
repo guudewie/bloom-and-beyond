@@ -3,6 +3,7 @@ name = "bloom-and-beyond"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.3.0",
     "duckdb>=1.5.5",
     "modal>=1.6.3",
     "numpy>=2.5.3",

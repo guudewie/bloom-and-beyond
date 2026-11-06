@@ -31,11 +31,11 @@ Writes to the run dir:
   shinka/        Shinka's own output: its database, one gen_<n>/ per program, its logs
   llm_calls/     every model call, with its cost (methods/shinka/proxy.py)
   embeddings.jsonl  the cost of every embedding, which doesn't go through the proxy
-and a row in runs/README.md when the run ends. Stop a run with SIGTERM or Ctrl-C: that records it and
-ends its model calls. After `kill -9` or a crash, check for a `claude -p` left running.
+and a row in runs/README.md when the run ends. Stop a run with SIGTERM or Ctrl-C: that records it, and
+ending the process ends its model calls.
 
-Needs: GEMINI_API_KEY in the environment or .env (Shinka's novelty filter embeds with Gemini), the
-Claude login (`claude auth status`), and for Modal the deployed scorer. In a worktree, set BLOOM_DATA.
+Needs: ANTHROPIC_API_KEY for the model calls and GEMINI_API_KEY for Shinka's novelty filter, each in
+the environment or .env, and for Modal the deployed scorer. In a worktree, set BLOOM_DATA.
 
 Usage, from the repo root, in the background with a log:
   uv run python -m methods.shinka.run runs/final/sh-mh-01
@@ -164,15 +164,18 @@ def summarize(run: Path) -> dict:
         cli_cost += call["extra"].get("total_cost_usd") or 0.0
         usage = call["usage"] or {}
         tokens.setdefault(call["model"], Counter()).update(
-            {name: usage.get(name, 0) for name in ("input_tokens", "cache_creation_input_tokens",
-                                                   "cache_read_input_tokens", "output_tokens")})
+            {name: usage.get(name) or 0 for name in ("input_tokens", "cache_creation_input_tokens",
+                                                     "cache_read_input_tokens", "output_tokens")}
+            # the thinking part of output_tokens, which only the API reports
+            | {"thinking_tokens": (usage.get("output_tokens_details") or {}).get("thinking_tokens", 0)})
     cost = proxy.spent(run)
     return {"programs": len(programs), "best_fitness": max((r["fitness"] for r in results), default=None),
             "scoring_failures": failures, "cpus": dict(cpus),
             "images": sorted({r["image_id"] for r in results if r.get("image_id")}),
             "model_calls": calls, "failed_model_calls": failed_calls, "tokens": tokens,
             "cost_usd": round(cost["total_usd"], 4), "embeddings_usd": round(cost["embeddings_usd"], 4),
-            "cli_cost_usd": round(cli_cost, 4)}  # the CLI's own figure, a check on cost_usd's model calls
+            # the CLI's own figure, a check on cost_usd's model calls; runs through the API have none
+            "cli_cost_usd": round(cli_cost, 4) if cli_cost else None}
 
 
 def index_row(run: Path, manifest: dict, summary: dict) -> str:
@@ -206,11 +209,11 @@ def finish(run: Path) -> None:
 
 def check_setup(config: dict, scorer: str) -> None:
     """Stop here instead of in Shinka's retries."""
-    if not shutil.which("claude"):
-        sys.exit("the claude CLI isn't on the PATH")
-    status = subprocess.run(["claude", "auth", "status"], capture_output=True, text=True, env=proxy.clean_environment())
-    if status.returncode:
-        sys.exit("claude isn't logged in: run claude auth login")
+    # The proxy's client reads the key from the environment; Shinka loads .env only later.
+    key = os.environ.get("ANTHROPIC_API_KEY") or dotenv_values(ROOT / ".env").get("ANTHROPIC_API_KEY")
+    if not key:
+        sys.exit(f"the model calls need ANTHROPIC_API_KEY, which is neither set nor in {ROOT / '.env'}")
+    os.environ["ANTHROPIC_API_KEY"] = key
     embedding = config["evo"].get("embedding_model") or ""
     if embedding.startswith("gemini") and not (os.environ.get("GEMINI_API_KEY") or dotenv_values(ROOT / ".env").get("GEMINI_API_KEY")):
         sys.exit(f"{embedding} needs GEMINI_API_KEY, which is neither set nor in {ROOT / '.env'}")
@@ -297,7 +300,7 @@ def start(run: Path, config: dict, arm: str, seed: int, split: str, scorer: str,
         "budget_usd": budget, "models": config["models"], "config": config, "port": port, "started": now(),
         **repo_state(),
         "versions": {"shinka": version("shinka-evolve"),
-                     "claude": subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()},
+                     "anthropic": version("anthropic")},
     }
     write_shinka_config(run, config, port, manifest)
     write_manifest(run, manifest)
@@ -359,9 +362,8 @@ def main() -> None:
                       config["budget_usd"] if args.budget is None else args.budget)
 
     def stop(signum: int, frame: object) -> None:
-        """Record the run and end its model calls, which would otherwise outlive it and keep spending."""
+        """Record the run and exit, which closes the connections of its model calls and so ends them."""
         finish(run)
-        proxy.stop_calls()
         os._exit(128 + signum)
 
     signal.signal(signal.SIGTERM, stop)

@@ -1,22 +1,25 @@
-"""Tests of the ShinkaEvolve method, without Modal, a Claude login or Gemini.
+"""Tests of the ShinkaEvolve method, without Modal, an API key or Gemini.
 
-The end-to-end test runs real Shinka and the real scorer on the Military history dev sample, with a
-fake `claude` on the PATH that answers with the current program plus a comment. It takes a few minutes.
+The model calls go to a fake Messages API on 127.0.0.1 (FakeAPI), which streams like the real one and
+answers with the current program plus a comment. The end-to-end tests run real Shinka and the real
+scorer on the Military history dev sample. They take a few minutes.
 
 Run, from the repo root:
-  uv run --with pytest python -m pytest methods/shinka
-In a worktree, set BLOOM_DATA, and PYTHONPATH to a checkout with baselines/ while T6 isn't merged.
+  BLOOM_DATA=$PWD/data PYTHONPATH=. uv run --with pytest python -m pytest methods/shinka
 """
 import json
 import os
+import re
 import signal
 import sqlite3
-import stat
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -28,50 +31,113 @@ from methods.shinka import evaluate, proxy, run
 
 ROOT = Path(__file__).resolve().parents[2]
 
-FAKE_CLAUDE = r'''#!/usr/bin/env python3
-"""Answers like `claude -p --output-format json`. FAKE_CLAUDE_FAIL_FIRST is the first call's error."""
-import json, os, re, sys, uuid
-from pathlib import Path
+# What every fake answer used: 2 uncached, 100 written to the 5-minute cache, 50 read, 30 out of which
+# 10 thinking.
+FAKE_USAGE = {"input_tokens": 2, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 50,
+              "cache_creation": {"ephemeral_5m_input_tokens": 100, "ephemeral_1h_input_tokens": 0},
+              "output_tokens": 30, "output_tokens_details": {"thinking_tokens": 10}}
+FAKE_CALL_USD = (2 * 2.00 + 100 * 2.50 + 50 * 0.10 + 30 * 10.00) / 1e6
 
-if sys.argv[1:2] == ["auth"]:
-    sys.exit(0)
-if "--version" in sys.argv:
-    print("0.0.0 (fake)")
-    sys.exit(0)
-folder = Path(os.environ["FAKE_CLAUDE_DIR"])
-prompt = sys.stdin.read()
-number = len(list(folder.glob("call_*.json")))
-(folder / f"call_{number}.json").write_text(json.dumps({
-    "argv": sys.argv[1:], "prompt": prompt, "cwd": os.getcwd(),
-    "environment": {name: value for name, value in os.environ.items() if name.startswith(("CLAUDE", "ANTHROPIC"))}}))
-if number == 0 and os.environ.get("FAKE_CLAUDE_FAIL_FIRST"):
-    print(json.dumps({"is_error": True, "result": os.environ["FAKE_CLAUDE_FAIL_FIRST"]}))
-    sys.exit(1)
-program = re.search(r"```python\n(.*?)```", prompt, re.S)
-code = program[1] if program else "# EVOLVE-BLOCK-START\n# EVOLVE-BLOCK-END\n"
-code = code.replace("# EVOLVE-BLOCK-END", f"# variant {uuid.uuid4().hex}\n# EVOLVE-BLOCK-END")
-answer = f"<NAME>\nvariant\n</NAME>\n\n<DESCRIPTION>\nA comment.\n</DESCRIPTION>\n\n<CODE>\n```python\n{code}```\n</CODE>"
-print(json.dumps({"is_error": False, "subtype": "success", "num_turns": 1, "total_cost_usd": 0.01, "result": answer,
-                  "usage": {"input_tokens": 2, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 50,
-                            "output_tokens": 30}}))
-'''
+
+class FakeAPI:
+    """A Messages API that streams. `script` says how each next call goes; an empty script answers.
+    Steps: "answer", "max_tokens", ("status", code), "hang" (starts, then pings until the client
+    leaves, which sets `left`), "silent" (sends nothing)."""
+
+    def __init__(self):
+        self.requests: list[dict] = []
+        self.script: list = []
+        self.left = threading.Event()
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                fake.requests.append(body)
+                step = fake.script.pop(0) if fake.script else "answer"
+                if isinstance(step, tuple):
+                    return self.error(step[1])
+                if step == "silent":
+                    time.sleep(30)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                if step == "hang":
+                    self.event("message_start", {"type": "message_start", "message": fake.message(body)})
+                    try:
+                        while True:
+                            time.sleep(0.2)
+                            self.event("ping", {"type": "ping"})
+                    except OSError:
+                        fake.left.set()
+                    return
+                for event in fake.events(body, "end_turn" if step == "answer" else step):
+                    self.event(event["type"], event)
+
+            def event(self, name: str, data: dict) -> None:
+                self.wfile.write(f"event: {name}\ndata: {json.dumps(data)}\n\n".encode())
+                self.wfile.flush()
+
+            def error(self, status: int) -> None:
+                kind = {429: "rate_limit_error", 529: "overloaded_error", 400: "invalid_request_error"}.get(status, "api_error")
+                data = json.dumps({"type": "error", "error": {"type": kind, "message": f"fake {status}"}}).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("retry-after", "0")
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, format: str, *args) -> None:
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    @staticmethod
+    def message(body: dict) -> dict:
+        return {"id": f"msg_{uuid.uuid4().hex}", "type": "message", "role": "assistant", "model": body["model"],
+                "content": [], "stop_reason": None, "stop_sequence": None,
+                "usage": {**FAKE_USAGE, "output_tokens": 1}}
+
+    @staticmethod
+    def answer(prompt: str) -> str:
+        program = re.search(r"```python\n(.*?)```", prompt, re.S)
+        code = program[1] if program else "# EVOLVE-BLOCK-START\n# EVOLVE-BLOCK-END\n"
+        code = code.replace("# EVOLVE-BLOCK-END", f"# variant {uuid.uuid4().hex}\n# EVOLVE-BLOCK-END")
+        return f"<NAME>\nvariant\n</NAME>\n\n<DESCRIPTION>\nA comment.\n</DESCRIPTION>\n\n<CODE>\n```python\n{code}```\n</CODE>"
+
+    def events(self, body: dict, stop_reason: str) -> list[dict]:
+        return [
+            {"type": "message_start", "message": self.message(body)},
+            {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": "", "signature": ""}},
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "thinking_delta", "thinking": "Add a comment."}},
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "sig"}},
+            {"type": "content_block_stop", "index": 0},
+            {"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}},
+            {"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta",
+                                                                  "text": self.answer(body["messages"][0]["content"])}},
+            {"type": "content_block_stop", "index": 1},
+            {"type": "message_delta", "delta": {"stop_reason": stop_reason, "stop_sequence": None},
+             "usage": {"output_tokens": 30, "output_tokens_details": {"thinking_tokens": 10}}},
+            {"type": "message_stop"},
+        ]
 
 
 @pytest.fixture
-def fake_claude(tmp_path, monkeypatch):
-    folder = tmp_path / "fake_claude"
-    folder.mkdir()
-    binary = folder / "claude"
-    binary.write_text(FAKE_CLAUDE)
-    binary.chmod(binary.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setenv("FAKE_CLAUDE_DIR", str(folder))
-    return folder
+def fake_api(monkeypatch):
+    fake = FakeAPI()
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", fake.url)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake")
+    yield fake
+    fake.server.shutdown()
 
 
-MODELS = {"claude-sonnet-5-5": {"effort": "medium", "timeout": 30}}
-# The fake's usage at Sonnet's prices: 2 uncached, 100 written (1-hour), 50 read, 30 out.
-FAKE_CALL_USD = (2 * 2.00 + 100 * 4.00 + 50 * 0.10 + 30 * 10.00) / 1e6
+MODELS = {"claude-sonnet-5-5": {"effort": "medium", "max_tokens": 64000, "timeout": 30, "cache": "5m"},
+          "claude-haiku-5-5": {"effort": "low", "max_tokens": 16000, "timeout": 30, "cache": "none"}}
 
 
 def post(port: int, body: dict) -> dict:
@@ -80,14 +146,16 @@ def post(port: int, body: dict) -> dict:
         return json.loads(response.read())
 
 
-def call(port: int) -> dict:
-    return post(port, {"model": "claude-sonnet-5-5", "temperature": 0.5, "max_tokens": 10, "messages": [
+def call(port: int, model: str = "claude-sonnet-5-5") -> dict:
+    return post(port, {"model": model, "temperature": 0.5, "max_tokens": 10, "messages": [
         {"role": "system", "content": "the system message"}, {"role": "user", "content": "the prompt"}]})
 
 
-def test_a_call_runs_the_cli_as_a_plain_model_and_is_recorded(tmp_path, fake_claude, monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "must not reach the CLI")
-    monkeypatch.setenv("CLAUDECODE", "1")
+def records(folder: Path) -> list[dict]:
+    return [json.loads(path.read_text()) for path in sorted(folder.glob("*.json"))]
+
+
+def test_a_call_goes_to_the_api_with_its_settings_and_is_recorded(tmp_path, fake_api):
     port = proxy.serve(MODELS, tmp_path / "llm_calls")
     answer = call(port)
 
@@ -95,21 +163,29 @@ def test_a_call_runs_the_cli_as_a_plain_model_and_is_recorded(tmp_path, fake_cla
     assert answer["usage"] == {"prompt_tokens": 152, "completion_tokens": 30, "total_tokens": 182,
                                "cost_usd": pytest.approx(FAKE_CALL_USD)}
 
-    seen = json.loads((fake_claude / "call_0.json").read_text())
-    argv = seen["argv"]
-    assert seen["prompt"] == "the prompt"
-    assert argv[argv.index("--tools") + 1] == "" and argv[argv.index("--setting-sources") + 1] == ""
-    assert argv[argv.index("--model") + 1] == "claude-sonnet-5-5" and argv[argv.index("--effort") + 1] == "medium"
-    assert argv[argv.index("--system-prompt") + 1] == "the system message"
-    assert "--no-session-persistence" in argv and "--strict-mcp-config" in argv
-    assert not Path(seen["cwd"]).exists(), "the call's empty temp dir is gone"
-    assert "ANTHROPIC_API_KEY" not in seen["environment"] and "CLAUDECODE" not in seen["environment"]
+    sent = fake_api.requests[0]
+    assert sent["model"] == "claude-sonnet-5-5" and sent["stream"] is True
+    assert sent["max_tokens"] == 64000 and "temperature" not in sent, "Shinka's limit and temperature are ignored"
+    assert sent["thinking"]["type"] == "adaptive" and sent["output_config"] == {"effort": "medium"}
+    assert sent["system"] == [{"type": "text", "text": "the system message",
+                               "cache_control": {"type": "ephemeral", "ttl": "5m"}}]
+    assert sent["messages"] == [{"role": "user", "content": "the prompt"}]
 
-    record = json.loads(next((tmp_path / "llm_calls").glob("*.json")).read_text())
+    [record] = records(tmp_path / "llm_calls")
     assert record["system_message"] == "the system message" and record["user_message"] == "the prompt"
-    assert record["reasoning_effort"] == "medium" and record["extra"]["total_cost_usd"] == 0.01
-    assert record["usage"]["cache_creation_input_tokens"] == 100 and record["usage"]["cache_read_input_tokens"] == 50
+    assert record["reasoning_effort"] == "medium" and record["reasoning"] == "Add a comment."
+    assert record["usage"]["cache_creation"]["ephemeral_5m_input_tokens"] == 100
+    assert record["usage"]["output_tokens"] == 30 and record["usage"]["output_tokens_details"]["thinking_tokens"] == 10
+    assert record["extra"]["stop_reason"] == "end_turn" and record["extra"]["cache"] == "5m"
     assert record["cost_usd"] == pytest.approx(FAKE_CALL_USD)
+
+
+def test_a_model_without_cache_sends_a_plain_system_message(tmp_path, fake_api):
+    port = proxy.serve(MODELS, tmp_path / "llm_calls")
+    call(port, "claude-haiku-5-5")
+    sent = fake_api.requests[0]
+    assert sent["system"] == [{"type": "text", "text": "the system message"}]
+    assert sent["output_config"] == {"effort": "low"} and sent["max_tokens"] == 16000
 
 
 def test_a_call_is_priced_per_token_type_as_the_cli_prices_it():
@@ -125,53 +201,63 @@ def test_a_call_is_priced_per_token_type_as_the_cli_prices_it():
     assert call_cost("claude-opus-5-5", None) == 0.0, "a call that failed before the model answered"
 
 
-def test_the_meter_counts_calls_and_embeddings_and_resumes_from_the_files(tmp_path, fake_claude, monkeypatch):
-    monkeypatch.setenv("FAKE_CLAUDE_FAIL_FIRST", "API Error: 500")
+def test_a_cut_off_answer_is_paid_recorded_and_an_error(tmp_path, fake_api):
+    fake_api.script = ["max_tokens"]
     meter = proxy.Meter(tmp_path)
     port = proxy.serve(MODELS, tmp_path / "llm_calls", meter=meter)
-    with pytest.raises(urllib.error.HTTPError):
+    with pytest.raises(urllib.error.HTTPError, match="502"):
         call(port)
     call(port)
     meter.add_embedding(0.0002)
-    assert meter.total == pytest.approx(FAKE_CALL_USD + 0.0002), "the failed call has no usage, so cost nothing"
+
+    failed, answered = records(tmp_path / "llm_calls")
+    assert failed["response"] == "" and failed["extra"]["stop_reason"] == "max_tokens"
+    assert failed["extra"]["partial_response"].startswith("<NAME>") and failed["cost_usd"] == pytest.approx(FAKE_CALL_USD)
+    assert answered["response"].startswith("<NAME>")
+    assert meter.total == pytest.approx(2 * FAKE_CALL_USD + 0.0002), "the cut-off call was paid for"
     assert proxy.Meter(tmp_path).total == pytest.approx(meter.total)
     assert proxy.spent(tmp_path)["embeddings_usd"] == pytest.approx(0.0002)
 
 
-def test_a_call_waits_at_the_usage_limit_and_is_recorded_once(tmp_path, fake_claude, monkeypatch):
-    monkeypatch.setenv("FAKE_CLAUDE_FAIL_FIRST", "You've hit your limit")
-    monkeypatch.setattr(proxy, "LIMIT_RETRY_SECONDS", 0.01)
+@pytest.mark.parametrize("status", [429, 529, 500])
+def test_a_rate_limited_or_overloaded_call_is_tried_again_and_recorded_once(tmp_path, fake_api, monkeypatch, status):
+    fake_api.script = [("status", status), ("status", status)]
+    monkeypatch.setattr(proxy, "BACKOFF_SECONDS", (0.01,))
     port = proxy.serve(MODELS, tmp_path / "llm_calls")
     assert call(port)["choices"][0]["message"]["content"].startswith("<NAME>")
-    assert len(list(fake_claude.glob("call_*.json"))) == 2
-    assert len(list((tmp_path / "llm_calls").glob("*.json"))) == 1
+    assert len(fake_api.requests) == 3
+    assert len(records(tmp_path / "llm_calls")) == 1
 
 
-def test_a_long_wait_at_the_limit_ends_in_an_error_that_shinka_retries(tmp_path, fake_claude, monkeypatch):
-    monkeypatch.setenv("FAKE_CLAUDE_FAIL_FIRST", "You've hit your limit")
-    monkeypatch.setattr(proxy, "LIMIT_WAIT_SECONDS", 0)
+def test_a_long_rate_limit_ends_in_an_error_that_shinka_retries(tmp_path, fake_api, monkeypatch):
+    fake_api.script = [("status", 429)]
+    monkeypatch.setattr(proxy, "RETRY_SECONDS", 0)
+    monkeypatch.setattr(proxy, "BACKOFF_SECONDS", (0.01,))
     port = proxy.serve(MODELS, tmp_path / "llm_calls")
     with pytest.raises(urllib.error.HTTPError, match="502"):
         call(port)
-    record = json.loads(next((tmp_path / "llm_calls").glob("*.json")).read_text())
-    assert record["response"] == "" and "limit" in record["extra"]["error_text"]
+    [record] = records(tmp_path / "llm_calls")
+    assert record["response"] == "" and record["usage"] is None and record["cost_usd"] == 0
+    assert record["extra"]["error"]["status"] == 429
     assert call(port)["choices"][0]["message"]["content"]
 
 
-def test_any_other_error_does_not_wait(tmp_path, fake_claude):
-    (fake_claude / "claude").write_text("#!/bin/sh\necho '{\"is_error\": true, \"result\": \"API Error: 500\"}'\n")
+def test_a_bad_request_is_not_tried_again(tmp_path, fake_api):
+    fake_api.script = [("status", 400)]
     port = proxy.serve(MODELS, tmp_path / "llm_calls")
     with pytest.raises(urllib.error.HTTPError, match="502"):
         call(port)
+    assert len(fake_api.requests) == 1
 
 
-def test_a_stuck_call_times_out(tmp_path, fake_claude):
-    (fake_claude / "claude").write_text("#!/bin/sh\nsleep 30\n")
-    port = proxy.serve({"claude-sonnet-5-5": {"effort": "medium", "timeout": 1}}, tmp_path / "llm_calls")
+def test_a_stuck_call_times_out(tmp_path, fake_api):
+    fake_api.script = ["silent"]
+    port = proxy.serve({"claude-sonnet-5-5": {**MODELS["claude-sonnet-5-5"], "timeout": 1}}, tmp_path / "llm_calls")
     with pytest.raises(urllib.error.HTTPError, match="502"):
         call(port)
-    record = json.loads(next((tmp_path / "llm_calls").glob("*.json")).read_text())
+    [record] = records(tmp_path / "llm_calls")
     assert "timed out" in record["extra"]["error_text"] and record["duration_s"] < 10
+    assert len(fake_api.requests) == 1, "a timeout may have been paid for, so it isn't tried again here"
 
 
 SEED = '''"""The seed's docstring.
@@ -290,17 +376,12 @@ def test_the_index_has_one_row_per_run(tmp_path):
     assert sum("smoke/sh-mh-01" in line for line in lines) == 1
 
 
-def test_stopping_a_run_ends_its_model_call_and_records_the_run(tmp_path, fake_claude):
+def test_stopping_a_run_ends_its_model_call_and_records_the_run(tmp_path, fake_api):
     pytest.importorskip("baselines.grid_search", reason="needs T6")
     data = Path(os.environ.get("BLOOM_DATA", ROOT / "data"))
     if not (data / "wikipedia" / "queries_dev").exists():
         pytest.skip("needs the dev sample")
-    pid_file = fake_claude / "pid"
-    (fake_claude / "claude").write_text(f"""#!/bin/sh
-case "$1" in auth|--version) exit 0 ;; esac
-echo $$ > {pid_file}
-exec sleep 600
-""")
+    fake_api.script = ["hang"]
     config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
     config["evo"].update(embedding_model=None, novelty_llm_models=None, patch_types=["full"], patch_type_probs=[1.0])
     config_path = tmp_path / "config.yaml"
@@ -310,16 +391,12 @@ exec sleep 600
                                 "--split", "dev", "--scorer", "local", "--generations", "2"], cwd=ROOT)
     try:
         deadline = time.time() + 300
-        while not pid_file.exists() and time.time() < deadline:
+        while not fake_api.requests and time.time() < deadline:
             time.sleep(1)
-        assert pid_file.exists(), "the seed was scored and a proposal started"
-        claude = int(pid_file.read_text())
+        assert fake_api.requests, "the seed was scored and a proposal started"
         process.send_signal(signal.SIGTERM)
         assert process.wait(timeout=60) == 128 + signal.SIGTERM
-
-        time.sleep(1)
-        with pytest.raises(ProcessLookupError):
-            os.kill(claude, 0)
+        assert fake_api.left.wait(10), "the call's connection was closed"
         manifest = json.loads((folder / "manifest.json").read_text())
         assert manifest["ended"] and manifest["summary"]["programs"] == 1
         assert "smoke/sh-mh-04" in (tmp_path / "README.md").read_text()
@@ -327,7 +404,7 @@ exec sleep 600
         process.kill()
 
 
-def test_a_whole_run_on_the_dev_sample(tmp_path, fake_claude):
+def test_a_whole_run_on_the_dev_sample(tmp_path, fake_api):
     pytest.importorskip("baselines.grid_search", reason="needs T6")
     data = Path(os.environ.get("BLOOM_DATA", ROOT / "data"))
     if not (data / "wikipedia" / "queries_dev").exists():
@@ -338,11 +415,11 @@ def test_a_whole_run_on_the_dev_sample(tmp_path, fake_claude):
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump(config))
     folder = tmp_path / "smoke" / "sh-mh-03"
-    environment = {**os.environ, "FAKE_CLAUDE_FAIL_FIRST": "API Error: 500"}
+    fake_api.script = ["max_tokens"]  # paid for, and retried by Shinka
 
     command = [sys.executable, "-m", "methods.shinka.run", str(folder), "--config", str(config_path),
                "--split", "dev", "--scorer", "local", "--generations", "2"]
-    subprocess.run(command, cwd=ROOT, env=environment, check=True, timeout=900)
+    subprocess.run(command, cwd=ROOT, check=True, timeout=900)
 
     manifest = json.loads((folder / "manifest.json").read_text())
     summary = manifest["summary"]
@@ -363,24 +440,26 @@ def test_a_whole_run_on_the_dev_sample(tmp_path, fake_claude):
     metadata = json.loads(database.execute("SELECT metadata FROM programs WHERE generation = 1").fetchone()[0])
     database.close()
     assert metadata["api_costs"] == pytest.approx(FAKE_CALL_USD)
-    assert summary["cost_usd"] == pytest.approx(FAKE_CALL_USD, abs=1e-4) and manifest["budget_usd"] == 5.0
+    assert summary["cost_usd"] == pytest.approx(2 * FAKE_CALL_USD, abs=1e-4) and manifest["budget_usd"] == 5.0
+    assert summary["tokens"]["claude-sonnet-5-5"]["thinking_tokens"] == 20 and summary["cli_cost_usd"] is None
 
-    prompt = json.loads((fake_claude / "call_1.json").read_text())
-    assert "valid: score" in prompt["prompt"] and "6/absent" in prompt["prompt"]
-    system = prompt["argv"][prompt["argv"].index("--system-prompt") + 1]
+    sent = fake_api.requests[1]
+    prompt = sent["messages"][0]["content"]
+    assert "valid: score" in prompt and "6/absent" in prompt
+    system = sent["system"][0]["text"]
     assert "WikiProject Military history" in system and "{task}" not in system and "{" not in system.split("TASK")[0]
 
     assert "smoke/sh-mh-03" in (tmp_path / "smoke" / ".." / "README.md").resolve().read_text()
 
     # Resumed up to one more program, reusing the proxy's port.
     subprocess.run([sys.executable, "-m", "methods.shinka.run", str(folder), "--resume", "--scorer", "local",
-                    "--generations", "3"], cwd=ROOT, env=environment, check=True, timeout=900)
+                    "--generations", "3"], cwd=ROOT, check=True, timeout=900)
     manifest = json.loads((folder / "manifest.json").read_text())
     assert manifest["summary"]["programs"] == 3 and len(manifest["resumes"]) == 1
     assert (tmp_path / "README.md").read_text().count("smoke/sh-mh-03") == 1
 
 
-def test_a_run_stops_starting_proposals_at_its_budget(tmp_path, fake_claude):
+def test_a_run_stops_starting_proposals_at_its_budget(tmp_path, fake_api):
     pytest.importorskip("baselines.grid_search", reason="needs T6")
     data = Path(os.environ.get("BLOOM_DATA", ROOT / "data"))
     if not (data / "wikipedia" / "queries_dev").exists():

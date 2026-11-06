@@ -1,6 +1,7 @@
 """What a Claude call costs, per token type at API list price (ISSUES.md T10). Both methods' meters use it.
 
-`usage` is the CLI's usage block, the same in `claude -p` JSON output and in Claude Code transcripts:
+`usage` is the API's usage block, the same in Messages API responses, `claude -p` JSON output and Claude
+Code transcripts:
 uncached input, cache writes split by TTL in `cache_creation`, cache reads and output. A usage without
 the TTL split counts all its writes as 1-hour writes, the only kind any recorded call made.
 
