@@ -1,0 +1,128 @@
+{
+  "run": "smoke/cc-mh-11",
+  "method": "claude_code",
+  "arm": "military_history",
+  "split": "train",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "budget_usd": 2.0,
+  "cli_version": "2.1.316",
+  "brief_variant": "orchestrator",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/military_history_train",
+  "commit": "131e2396b5f1c77f21b0e2c762f932a82528d39a",
+  "uncommitted": [
+    "?? runs/smoke/cc-mh-10/",
+    "?? runs/smoke/cc-mh-11/"
+  ],
+  "starting_fitness": 0.4758473588630878,
+  "started": "2026-11-06T17:56:31+00:00",
+  "where": "modal",
+  "volume": "bloom-run-smoke-cc-mh-11",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      32768
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M6S02WM92GFH6TYTMB88424K"
+    ]
+  },
+  "ended": "2026-11-06T23:11:40+00:00",
+  "summary": {
+    "submissions": 25,
+    "starting_fitness": 0.4758473588630878,
+    "best_fitness": 0.5407644060255792,
+    "scoring_failures": 0,
+    "cost_usd": 2.19874,
+    "budget_usd": 2.0,
+    "over_budget_usd": 0.19874,
+    "stopped_by_budget": true,
+    "model_calls": 88,
+    "models": {
+      "claude-sonnet-5-5": {
+        "calls": 88,
+        "cost_usd": 2.19874,
+        "tokens": {
+          "input_tokens": 178,
+          "cache_write_1h": 22426,
+          "cache_write_5m": 355484,
+          "cache_read_input_tokens": 2581604,
+          "output_tokens": 96181
+        }
+      }
+    },
+    "cli_cost_usd": 6.596221,
+    "sessions": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 16,
+        "duration_ms": 3205901,
+        "total_cost_usd": 2.1987403999999997,
+        "stop_reason": "end_turn",
+        "result": "The best score is now 0.5408, up from 0.5329 and from the starting program's 0.4758. I haven't checked which agent submitted it. The `summary_b.py` and `summary_d.py` agents are still running, and I'm waiting for their reports."
+      },
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 2,
+        "duration_ms": 5615,
+        "total_cost_usd": 2.1987403999999997,
+        "stop_reason": "tool_use",
+        "result": ""
+      },
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 1,
+        "duration_ms": 7227,
+        "total_cost_usd": 2.1987403999999997,
+        "stop_reason": "end_turn",
+        "result": "The run stopped because it hit the budget: $2.19 spent against a $2.00 limit. The best submission is 0.5408, from `summary_b.py` (note: `CEN=0.7 on 15k/2k/6k`). That is up from the starting program's 0.4758.\n\n- **0.5408, `summary_b.py`:** the `CEN=0.7` setting, with 15k/2k/6k as a vocabulary split. I never opened the file, so I can't say what that split means. The submission is saved under `submissions/` but isn't committed. The last commit for it is fd63f2f, which scored 0.5063.\n- **0.5329, `summary_c.py`:** 30,000 exact-bit 4-grams chosen by highest document frequency. The other 4-grams go into a hashed region, and 4-grams in at least 99% of partitions are skipped. This is committed as 6802a82.\n- **0.5340, `summary_d.py`:** the design from `summary_c.py` retuned to 26,000 exact 4-grams plus 4,000 exact 6-grams. I never looked at its file.\n- **`summary_a.py`:** longer n-grams didn't help. Its best was 0.4758, the starting program's score.\n\nEvery submission I read was sound, with zero violations. I did not check `summary_b.py` or `summary_d.py` beyond their scores and notes. I also didn't find out what made `CEN=0.7` better than `CEN=0.6` (0.5291) or the band setting (0.5120).\n\nThe agents' own untried ideas were learned bit assignment that groups co-occurring grams, and sampled long grams for the rare and medium cells."
+      }
+    ],
+    "tool_calls": 81,
+    "tool_cpu_seconds": 14573.0,
+    "scoring_cpu_seconds": 11545.5,
+    "cpus": [
+      "{\"family\": \"25\", \"mhz\": \"2449.998\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3030.014\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3066.614\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3082.086\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3086.100\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3092.113\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3093.580\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3094.025\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3094.201\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3094.244\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3096.827\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3097.193\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3097.688\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3107.089\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3109.321\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3114.644\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3119.531\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3120.278\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3700.599\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3701.142\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3701.876\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3702.712\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3703.097\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3705.443\", \"model\": \"17\", \"region\": \"eu-north\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"6\", \"mhz\": \"2699.998\", \"model\": \"143\", \"region\": \"eu-west\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"2699.998\", \"model\": \"143\", \"region\": \"me\", \"vendor\": \"GenuineIntel\"}"
+    ],
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ]
+  }
+}
