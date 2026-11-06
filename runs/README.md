@@ -14,3 +14,5 @@ One row per run. Each run's manifest.json has the rest.
 | smoke/ar-mh-04 | autoresearch | military_history | train | 50 | 0.5364 | 2.01 | 7efc6cd | 2026-11-02 |
 | smoke/ar-mh-03 | autoresearch | military_history | train | 62 | 0.5622 | 2.00 | 7efc6cd | 2026-11-02 |
 | smoke/ar-mh-06 | autoresearch | military_history | train | 31 | 0.5367 | 0.76 | 6b95dfa | 2026-11-02 |
+| smoke/cc-mh-07 | Claude Code | military_history | train | 25 | 0.5343 | 2.01 | 5b363f6 | 2026-11-06 |
+| smoke/cc-mh-08 | Claude Code | military_history | train | 12 | 0.5246 | 2.01 | 5b363f6 | 2026-11-06 |

@@ -1,0 +1,106 @@
+{
+  "run": "smoke/cc-mh-07",
+  "method": "claude_code",
+  "arm": "military_history",
+  "split": "train",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "budget_usd": 2.0,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/military_history_train",
+  "commit": "5b363f68c0fd7c9201eecbeb19b3eb9b84976766",
+  "uncommitted": [
+    "?? .vscode/",
+    "?? runs/smoke/cc-mh-07/"
+  ],
+  "started": "2026-11-06T14:54:29+00:00",
+  "where": "modal",
+  "volume": "bloom-run-smoke-cc-mh-07",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      32768
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M6RNPNKFGNRE2SRZBJYFCYDT"
+    ]
+  },
+  "ended": "2026-11-06T15:41:58+00:00",
+  "summary": {
+    "submissions": 25,
+    "best_fitness": 0.5342508889204697,
+    "scoring_failures": 0,
+    "cost_usd": 2.013452,
+    "budget_usd": 2.0,
+    "over_budget_usd": 0.013452,
+    "stopped_by_budget": true,
+    "model_calls": 186,
+    "models": {
+      "claude-sonnet-5-5": {
+        "calls": 186,
+        "cost_usd": 2.013452,
+        "tokens": {
+          "input_tokens": 372,
+          "cache_write_1h": 83073,
+          "cache_write_5m": 0,
+          "cache_read_input_tokens": 11671358,
+          "output_tokens": 51328
+        }
+      }
+    },
+    "cli_cost_usd": 2.013452,
+    "sessions": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 186,
+        "duration_ms": 2761338,
+        "total_cost_usd": 2.0134518,
+        "stop_reason": "end_turn",
+        "result": "My best score is 0.5343 on the training partitions, against 0.476 for the starting program. I have no new variant to try, so I'm not running anything else.\n\n`summary.py` is the committed version (\"STEP 3 (0.5343)\"), and the scorer reported 0 soundness violations for it.\n\nIt is a 4-gram filter in three tiers:\n- **Ignored:** 4-grams found in at least 97% of partitions.\n- **One exact bit each:** 4-grams found in 40\u201397% of partitions.\n- **Hashed:** the rarer 4-grams share the remaining bits."
+      }
+    ],
+    "tool_calls": 36,
+    "tool_cpu_seconds": 50.0,
+    "scoring_cpu_seconds": 6445.7,
+    "cpus": [
+      "{\"family\": \"23\", \"mhz\": \"3310.971\", \"model\": \"49\", \"region\": \"ca\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2449.996\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2449.998\", \"model\": \"1\", \"region\": \"eu-south\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2449.998\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2984.287\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3006.284\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3037.368\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3046.610\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3049.257\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3060.648\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3063.259\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3074.326\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3081.674\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3081.786\", \"model\": \"1\", \"region\": \"uk\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3082.523\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3092.044\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3096.182\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3098.812\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3099.484\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3104.353\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3131.317\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3145.672\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3699.814\", \"model\": \"17\", \"region\": \"ap\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"6\", \"mhz\": \"3500.000\", \"model\": \"106\", \"region\": \"ap-southeast\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3600.007\", \"model\": \"85\", \"region\": \"us-east\", \"vendor\": \"GenuineIntel\"}"
+    ],
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ]
+  }
+}

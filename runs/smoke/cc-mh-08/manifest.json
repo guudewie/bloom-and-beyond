@@ -1,0 +1,94 @@
+{
+  "run": "smoke/cc-mh-08",
+  "method": "claude_code",
+  "arm": "military_history",
+  "split": "train",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "budget_usd": 2.0,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/military_history_train",
+  "commit": "5b363f68c0fd7c9201eecbeb19b3eb9b84976766",
+  "uncommitted": [
+    "?? .vscode/",
+    "?? runs/smoke/cc-mh-07/",
+    "?? runs/smoke/cc-mh-08/"
+  ],
+  "started": "2026-11-06T14:55:18+00:00",
+  "where": "modal",
+  "volume": "bloom-run-smoke-cc-mh-08",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      32768
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M6RNPWN0Y74ACWDEZQ0CXJ2J"
+    ]
+  },
+  "ended": "2026-11-06T15:45:53+00:00",
+  "summary": {
+    "submissions": 12,
+    "best_fitness": 0.5246490350972549,
+    "scoring_failures": 0,
+    "cost_usd": 2.011043,
+    "budget_usd": 2.0,
+    "over_budget_usd": 0.011043,
+    "stopped_by_budget": true,
+    "model_calls": 156,
+    "models": {
+      "claude-sonnet-5-5": {
+        "calls": 156,
+        "cost_usd": 2.011043,
+        "tokens": {
+          "input_tokens": 312,
+          "cache_write_1h": 83416,
+          "cache_write_5m": 0,
+          "cache_read_input_tokens": 11216050,
+          "output_tokens": 55515
+        }
+      }
+    },
+    "cli_cost_usd": 2.011043,
+    "sessions": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 156,
+        "duration_ms": 2897489,
+        "total_cost_usd": 2.011043,
+        "stop_reason": "end_turn",
+        "result": "The result is unchanged. The best program is `cand9.py`, committed, at **0.5246** on the real scorer, against 0.476 for the starting program. I have no experiments left to run."
+      }
+    ],
+    "tool_calls": 44,
+    "tool_cpu_seconds": 1116.8,
+    "scoring_cpu_seconds": 3109.7,
+    "cpus": [
+      "{\"family\": \"25\", \"mhz\": \"3043.740\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3050.746\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3081.983\", \"model\": \"1\", \"region\": \"ap-northeast\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3088.614\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3091.624\", \"model\": \"1\", \"region\": \"uk\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3095.302\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3096.980\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3100.686\", \"model\": \"1\", \"region\": \"ap-northeast\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3104.685\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3107.041\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3109.711\", \"model\": \"1\", \"region\": \"uk\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"6\", \"mhz\": \"2699.998\", \"model\": \"143\", \"region\": \"sa\", \"vendor\": \"GenuineIntel\"}"
+    ],
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ]
+  }
+}
