@@ -1,0 +1,72 @@
+{
+  "id": "43a3eef2783f48418ef06ec00e408823",
+  "timestamp": "2026-11-01T17:36:09.215113+00:00",
+  "model": "claude-haiku-5-5",
+  "reasoning_effort": "low",
+  "duration_s": 3.24,
+  "system_message": "You are an expert code reviewer tasked with determining if two code snippets are meaningfully different from each other.\n\nYour job is to analyze both programs and determine if the proposed code introduces meaningful changes compared to the existing code. Consider:\n\n1. **Algorithmic differences**: Different approaches, logic, or strategies\n2. **Structural changes**: Different data structures, control flow, or organization\n3. **Functional improvements**: New features, optimizations, or capabilities\n4. **Implementation variations**: Different ways of achieving the same goal that could lead to different performance characteristics\n5. **Hyperparameter changes**: Different hyperparameters that could lead to different performance characteristics\n\nIgnore trivial differences like:\n- Variable name changes\n- Minor formatting or style changes\n- Comments or documentation changes\n- Insignificant refactoring that doesn't change the core logic\n\nRespond with:\n- **NOVEL**: If the codes are meaningfully different\n- **NOT_NOVEL**: If the codes are essentially the same with only trivial differences\n\nAfter your decision, provide a brief explanation of your reasoning.",
+  "user_message": "Please analyze these two code snippets:\n\n**EXISTING CODE:**\n```python\n# EVOLVE-BLOCK-START\nimport math\n\nimport numpy as np\n\nBUDGET_BYTES = 6_250\nPARTITIONS = 6926\nSTEP = 2\nN = 4\nTHRESHOLD = 0.82\nVOCAB = 24000\nHC = 0x9E3779B97F4A7C15\nM64 = (1 << 64) - 1\n\n\ndef codes_of(data: bytes) -> np.ndarray:\n    buf = np.frombuffer(data, dtype=np.uint8)\n    windows = max(len(buf) - N + 1, 0)\n    codes = np.zeros(windows, dtype=np.uint64)\n    for j in range(N):\n        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)\n    return codes\n\n\ndef _merge(g, c, pend):\n    pg = np.concatenate(pend)\n    pu, pc = np.unique(pg, return_counts=True)\n    allg = np.concatenate([g, pu])\n    allc = np.concatenate([c, pc.astype(np.int64)])\n    u, inv = np.unique(allg, return_inverse=True)\n    cnt = np.bincount(inv.ravel(), weights=allc).astype(np.int64)\n    return u, cnt\n\n\ndef train(partitions) -> bytes:\n    g = np.zeros(0, dtype=np.uint64)\n    c = np.zeros(0, dtype=np.int64)\n    pend = []\n    nsamp = 0\n    for i, text in enumerate(partitions):\n        if i % STEP != 0:\n            continue\n        u = np.unique(codes_of(text))\n        if len(u) == 0:\n            continue\n        nsamp += 1\n        pend.append(u)\n        if len(pend) >= 40:\n            g, c = _merge(g, c, pend)\n            pend = []\n    if pend:\n        g, c = _merge(g, c, pend)\n    if nsamp == 0:\n        return b\"\"\n    cut = math.ceil(THRESHOLD * nsamp)\n    stop_mask = c >= cut\n    stop = g[stop_mask]\n    rg = g[~stop_mask]\n    rc = c[~stop_mask]\n    d = rc / float(nsamp)\n    score = d * (1.0 - d)\n    order = np.argsort(-score, kind=\"stable\")[:VOCAB]\n    vocab = np.sort(rg[order])\n    head = np.array([len(stop)], dtype=\"<u4\").tobytes()\n    return head + stop.astype(\"<u4\").tobytes() + vocab.astype(\"<u4\").tobytes()\n\n\ndef parse(shared: bytes):\n    if len(shared) < 4:\n        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)\n    ns = int(np.frombuffer(shared[:4], dtype=\"<u4\")[0])\n    arr = np.frombuffer(shared[4:], dtype=\"<u4\").astype(np.uint64)\n    return arr[:ns], arr[ns:]\n\n\ndef layout(shared: bytes, nvocab: int):\n    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8\n    return size, size - nvocab\n\n\ndef build(text: bytes, shared: bytes = b\"\") -> bytes:\n    stop, vocab = parse(shared)\n    size, rest = layout(shared, len(vocab))\n    codes = np.unique(codes_of(text))\n    bits = np.zeros(size, dtype=bool)\n    if len(codes):\n        if len(stop):\n            at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)\n            codes = codes[stop[at] != codes]\n        if len(vocab) and len(codes):\n            at = np.minimum(np.searchsorted(vocab, codes), len(vocab) - 1)\n            inv = vocab[at] == codes\n            bits[at[inv]] = True\n            codes = codes[~inv]\n        if len(codes):\n            pos = ((codes * np.uint64(HC)) >> np.uint64(32)) % np.uint64(rest)\n            bits[len(vocab) + pos.astype(np.int64)] = True\n    return np.packbits(bits, bitorder=\"little\").tobytes()\n\n\n_CACHE = {}\n\n\ndef may_contain(summary: bytes, query: bytes, shared: bytes = b\"\") -> bool:\n    if len(query) < N:\n        return True\n    if shared not in _CACHE:\n        _CACHE.clear()\n        stop, vocab = parse(shared)\n        sset = frozenset(stop.tolist())\n        vmap = {c: i for i, c in enumerate(vocab.tolist())}\n        size, rest = layout(shared, len(vocab))\n        _CACHE[shared] = (sset, vmap, len(vocab), rest)\n    sset, vmap, nv, rest = _CACHE[shared]\n    for i in range(len(query) - N + 1):\n        code = int.from_bytes(query[i:i + N], \"little\")\n        if code in sset:\n            continue\n        idx = vmap.get(code)\n        if idx is None:\n            idx = nv + ((((code * HC) & M64) >> 32) % rest)\n        if not (summary[idx >> 3] >> (idx & 7)) & 1:\n            return False\n    return True\n# EVOLVE-BLOCK-END\n\n```\n\n**PROPOSED CODE:**\n```python\n# EVOLVE-BLOCK-START\nimport math\n\nimport numpy as np\n\nBUDGET_BYTES = 6_250\nPARTITIONS = 6926\nSTEP = 5\nN = 4\nTHRESHOLD = 0.85\nVOCAB = 20000\nHC = 0x9E3779B97F4A7C15\nM64 = (1 << 64) - 1\n\n\ndef codes_of(data: bytes) -> np.ndarray:\n    buf = np.frombuffer(data, dtype=np.uint8)\n    windows = max(len(buf) - N + 1, 0)\n    codes = np.zeros(windows, dtype=np.uint64)\n    for j in range(N):\n        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)\n    return codes\n\n\ndef _merge(g, c, pend):\n    pg = np.concatenate(pend)\n    pu, pc = np.unique(pg, return_counts=True)\n    allg = np.concatenate([g, pu])\n    allc = np.concatenate([c, pc.astype(np.int64)])\n    u, inv = np.unique(allg, return_inverse=True)\n    cnt = np.bincount(inv.ravel(), weights=allc).astype(np.int64)\n    return u, cnt\n\n\ndef train(partitions) -> bytes:\n    g = np.zeros(0, dtype=np.uint64)\n    c = np.zeros(0, dtype=np.int64)\n    pend = []\n    nsamp = 0\n    for i, text in enumerate(partitions):\n        if i % STEP != 0:\n            continue\n        u = np.unique(codes_of(text))\n        if len(u) == 0:\n            continue\n        nsamp += 1\n        pend.append(u)\n        if len(pend) >= 40:\n            g, c = _merge(g, c, pend)\n            pend = []\n    if pend:\n        g, c = _merge(g, c, pend)\n    if nsamp == 0:\n        return b\"\"\n    cut = math.ceil(THRESHOLD * nsamp)\n    stop_mask = c >= cut\n    stop = g[stop_mask]\n    rg = g[~stop_mask]\n    rc = c[~stop_mask]\n    d = rc / float(nsamp)\n    score = d * (1.0 - d)\n    order = np.argsort(-score, kind=\"stable\")[:VOCAB]\n    vocab = np.sort(rg[order])\n    head = np.array([len(stop)], dtype=\"<u4\").tobytes()\n    return head + stop.astype(\"<u4\").tobytes() + vocab.astype(\"<u4\").tobytes()\n\n\ndef parse(shared: bytes):\n    if len(shared) < 4:\n        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)\n    ns = int(np.frombuffer(shared[:4], dtype=\"<u4\")[0])\n    arr = np.frombuffer(shared[4:], dtype=\"<u4\").astype(np.uint64)\n    return arr[:ns], arr[ns:]\n\n\ndef layout(shared: bytes, nvocab: int):\n    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8\n    return size, size - nvocab\n\n\ndef build(text: bytes, shared: bytes = b\"\") -> bytes:\n    stop, vocab = parse(shared)\n    size, rest = layout(shared, len(vocab))\n    codes = np.unique(codes_of(text))\n    bits = np.zeros(size, dtype=bool)\n    if len(codes):\n        if len(stop):\n            at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)\n            codes = codes[stop[at] != codes]\n        if len(vocab) and len(codes):\n            at = np.minimum(np.searchsorted(vocab, codes), len(vocab) - 1)\n            inv = vocab[at] == codes\n            bits[at[inv]] = True\n            codes = codes[~inv]\n        if len(codes):\n            pos = ((codes * np.uint64(HC)) >> np.uint64(32)) % np.uint64(rest)\n            bits[len(vocab) + pos.astype(np.int64)] = True\n    return np.packbits(bits, bitorder=\"little\").tobytes()\n\n\n_CACHE = {}\n\n\ndef may_contain(summary: bytes, query: bytes, shared: bytes = b\"\") -> bool:\n    if len(query) < N:\n        return True\n    if shared not in _CACHE:\n        _CACHE.clear()\n        stop, vocab = parse(shared)\n        sset = frozenset(stop.tolist())\n        vmap = {c: i for i, c in enumerate(vocab.tolist())}\n        size, rest = layout(shared, len(vocab))\n        _CACHE[shared] = (sset, vmap, len(vocab), rest)\n    sset, vmap, nv, rest = _CACHE[shared]\n    for i in range(len(query) - N + 1):\n        code = int.from_bytes(query[i:i + N], \"little\")\n        if code in sset:\n            continue\n        idx = vmap.get(code)\n        if idx is None:\n            idx = nv + ((((code * HC) & M64) >> 32) % rest)\n        if not (summary[idx >> 3] >> (idx & 7)) & 1:\n            return False\n    return True\n# EVOLVE-BLOCK-END\n```\n\nAre these codes meaningfully different? Respond with NOVEL or NOT_NOVEL followed by your explanation.",
+  "reasoning": "",
+  "response": "**NOVEL**\n\nThe proposed code changes several hyperparameters that directly affect the output of the algorithm:\n\n- **`STEP`: 2 → 5.** Training samples only every 5th partition instead of every 2nd, so the statistics used to choose stop-grams and vocabulary come from roughly 40% of the data rather than 50%.\n- **`THRESHOLD`: 0.82 → 0.85.** The cutoff for classifying an n-gram as a \"stop\" gram (present in at least 85% of samples instead of 82%) changes which n-grams are stored explicitly versus hashed.\n- **`VOCAB`: 24000 → 20000.** The vocabulary of explicitly stored n-grams is smaller, so more n-grams fall through to the hashed Bloom-style region.\n\nThe algorithm, data structures, and control flow are identical, so this is not a structural or algorithmic change. However, the task explicitly counts hyperparameter changes as meaningful, and these three alter the resulting summary's composition and false-positive/size tradeoffs. That makes the codes meaningfully different.",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 4620,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 362,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 4620,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 362,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 4620,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4620
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "extra": {
+    "exit_code": 0,
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 1,
+    "total_cost_usd": 0.0011052,
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 362,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 4620,
+        "webSearchRequests": 0,
+        "costUSD": 0.0011052,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 4620,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "api_error_status": null
+  }
+}

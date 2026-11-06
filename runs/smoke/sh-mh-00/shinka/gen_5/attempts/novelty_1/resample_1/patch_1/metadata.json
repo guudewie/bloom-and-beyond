@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_common_packed_midgram_bloom_crossover",
+  "patch_description": "This crossover keeps the current program's strength on common queries and adds the inspiration program's signature-packed 4-grams, which help it prune absent and rare queries. I have not run this program, so the bit allocation below comes from reasoning, not measurement.\n\n**Kept from the current program**\n- The exact-bit tier for 6-, 10- and 16-grams with df >= 20%, which accounts for its large gain on common queries.\n- The medium tier, the tau-based windowed packing and the hashed Bloom filter for the remaining 4-grams.\n\n**Taken from the inspiration program: a packed 4-gram tier (F)**\n- In the current program, 4-grams above the Bloom cutoff are stop-listed and rule nothing out.\n- Those mid-df 4-grams (10-90%) now compete for 6,000 packed bits, ranked by `df * (1 - df)`.\n- Overlapping 4-grams from the same word appear in nearly the same partitions. For example, \"Germ\", \"erma\" and \"rman\" should share a bit at little extra fill, so each bit should cover several grams.\n- A rough cost estimate puts a single unshared exact bit near break-even around df 0.5, so this sharing is what should make the tier worthwhile.\n- 4-grams assigned to F also leave the Bloom filter, so the stop-list cutoff is recalculated on the remaining 4-grams.\n\n**Bit allocation**\n- Exact tier: 15,000 bits, down from 16,000.\n- Medium tier: 5,500 bits, down from 6,000.\n- Packed 4-gram tier: 6,000 bits.\n- Bloom filter: whatever remains, about 22,000 bits.\n\n**Using the whole budget**\n- The current program reserved budget for its shared cap and left 53 bytes per summary unused.\n- Each summary size now comes from the actual shared length, and the Bloom filter takes every remaining bit.\n- The header stores the final Bloom size. `build` and `may_contain` read it from there, so both use the same layout.\n\n**Soundness**\nEach bit still depends only on one gram and the shared tables, so any gram in a query sets the same bit in a partition that contains it. Queries shorter than 4 bytes produce no bits and always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:38:02.271331",
+  "llm_cost": 0.63134,
+  "llm_model": "claude-opus-5-5"
+}

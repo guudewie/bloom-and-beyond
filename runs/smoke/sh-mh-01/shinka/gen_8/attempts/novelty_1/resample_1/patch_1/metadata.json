@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "global_bloom_plus_exact_vocab",
+  "patch_description": "The new design uses a large shared summary, which costs only about 180 bytes per partition, and spends it in two places.\n\n1. **Global 4-gram Bloom filter (about 1 MB, shared).** train() sees every partition, so it records every 4-gram that occurs anywhere. If a query contains a 4-gram that is not in this filter, no partition contains it. Every partition can then be skipped, which is optimal for absent queries. The filter has no false negatives, so this is sound. The answer is cached per query, so it is computed once rather than once per partition.\n\n2. **Exact vocabulary instead of a hashed Bloom filter.** train() samples every 5th partition and counts the document frequency of each 4-gram. It keeps the 48,400 grams with the highest d(1-d), meaning the most informative ones (frequent grams that nearly every partition has carry no information). These go into a sorted vocabulary in the shared summary. Each partition's summary is an exact bitmap over that vocabulary: bit i is set if the partition contains vocabulary gram i. Queries are checked with no hash collisions and no filter saturation, and no budget is spent on near-universal grams or on grams too rare to matter. Grams outside the vocabulary are ignored, which is always sound.\n\nThe summary is 6,050 bytes, within the 6,070 allowed after the shared charge.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:16:16.085446",
+  "llm_cost": 0.09244200000000001,
+  "llm_model": "claude-sonnet-5-5"
+}

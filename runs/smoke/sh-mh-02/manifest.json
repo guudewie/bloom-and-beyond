@@ -1,0 +1,109 @@
+{
+  "run": "sh-mh-02",
+  "method": "shinka",
+  "arm": "military_history",
+  "seed": 2,
+  "split": "dev",
+  "scorer": "modal",
+  "budget_usd": 0.25,
+  "models": {
+    "claude-sonnet-5-5": {
+      "effort": "medium",
+      "timeout": 900
+    },
+    "claude-haiku-5-5": {
+      "effort": "low",
+      "timeout": 300
+    }
+  },
+  "config": {
+    "budget_usd": 5.0,
+    "generations": 500,
+    "models": {
+      "claude-sonnet-5-5": {
+        "effort": "medium",
+        "timeout": 900
+      },
+      "claude-haiku-5-5": {
+        "effort": "low",
+        "timeout": 300
+      }
+    },
+    "evo": {
+      "llm_models": [
+        "claude-sonnet-5-5"
+      ],
+      "llm_dynamic_selection": "fixed",
+      "patch_types": [
+        "diff",
+        "full",
+        "cross"
+      ],
+      "patch_type_probs": [
+        0.3,
+        0.5,
+        0.2
+      ],
+      "novelty_llm_models": [
+        "claude-haiku-5-5"
+      ],
+      "embedding_model": "gemini-embedding-2",
+      "use_text_feedback": true
+    },
+    "db": {
+      "num_islands": 2,
+      "archive_size": 40
+    }
+  },
+  "port": 63378,
+  "started": "2026-11-02T11:13:58+00:00",
+  "commit": "a3530278b00d7b04be111bfeda5cc52adcdfb42e",
+  "uncommitted": [
+    "M AGENTS.md",
+    " M README.md",
+    " M methods/shinka/config.yaml",
+    " M methods/shinka/proxy.py",
+    " M methods/shinka/run.py",
+    " M methods/shinka/test_shinka.py",
+    "?? .vscode/",
+    "?? methods/cost.py",
+    "?? runs/README.md",
+    "?? runs/smoke/"
+  ],
+  "versions": {
+    "shinka": "0.0.7",
+    "claude": "2.1.316 (Claude Code)"
+  },
+  "ended": "2026-11-02T11:19:15+00:00",
+  "summary": {
+    "programs": 7,
+    "best_fitness": 0.48936092241786844,
+    "scoring_failures": 0,
+    "cpus": {
+      "AuthenticAMD 25/1": 7
+    },
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ],
+    "model_calls": 10,
+    "failed_model_calls": 0,
+    "tokens": {
+      "claude-haiku-5-5": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 12829,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 2030
+      },
+      "claude-sonnet-5-5": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 29044,
+        "cache_read_input_tokens": 6585,
+        "output_tokens": 15782
+      }
+    },
+    "cost_usd": 0.2795,
+    "embeddings_usd": 0.0013,
+    "cli_cost_usd": 0.2783,
+    "over_budget_usd": 0.0295
+  }
+}

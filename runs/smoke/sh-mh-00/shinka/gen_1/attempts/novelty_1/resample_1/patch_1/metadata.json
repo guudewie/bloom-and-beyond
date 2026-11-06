@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "learned_gram_ladder_correlated_bitmap",
+  "patch_description": "This replaces the single hashed 4-gram Bloom filter with a learned dictionary of variable-length grams and a bitmap whose bit assignments are chosen in training. I haven't run this code, so its score, timing and memory use are unmeasured, and the tuning constants are reasoned estimates rather than fitted values.\n\n**Training (a one-pass staged pipeline)**\n- **Apriori ladder:** the stream is split into stages for gram lengths 4, 5, 6, 8, 10, 13 and 16. A longer gram is counted only if both of its shorter sub-grams were frequent, which limits memory use and counting noise.\n- **Gram selection:** each gram is scored by novelty, meaning how much rarer it is than its rarest sub-gram. Redundant long grams are dropped, and very frequent grams (document frequency, or DF, of at least 90%) are not recorded.\n- **Correlation-aware bit packing:** the last stage records each candidate's presence across 256 sampled partitions.\n  - Candidates are sorted by that signature and packed into shared bits until a bit's measured fill reaches the target. Grams that occur together, such as overlapping pieces of one word, cost little extra fill.\n  - A bisection finds how many top-priority grams fit in the bitmap.\n- **Compact shared summary:** it stores delta-coded 32-bit fingerprints and bit numbers, compressed with zlib and capped at about 1.73 MB, which costs 250 bytes per partition.\n\n**Summary layout**\n- **Learned region:** grams that often occur in partitions get their learned bits, which should help most on the medium and common cells.\n- **Hashed region:** 4-grams not in the dictionary (rare ones) go into a separate hashed region, sized from measured counts. They no longer compete with frequent grams, which should protect absent and rare pruning.\n\n**Soundness and speed**\n- **Soundness:** `build` and query compilation call the same `_positions` function, and the bit for each gram depends only on that gram and the shared summary. A query that occurs in the text therefore only tests bits the text has set. Queries under 4 bytes return True.\n- **Query plans:** each query is compiled once into `(byte, mask)` checks, ordered from lowest-fill learned bits to highest, then the hashed region. This cache depends only on the query and the shared summary, so no partition data carries over.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:00:52.920212",
+  "llm_cost": 0.8862960000000001,
+  "llm_model": "claude-opus-5-5"
+}

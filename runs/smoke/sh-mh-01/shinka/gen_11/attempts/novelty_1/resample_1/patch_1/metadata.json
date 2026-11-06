@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_bloom_tuned",
+  "patch_description": "This keeps the best-scoring design from the earlier runs: a one-hash Bloom filter over 4-grams, with a learned stop-list of very common 4-grams.\n\nThe 1 MiB global Bloom plus exact-bitmap design scored lower (0.43). The 180 bytes per partition it charged for the shared summary, and the weaker rejection of absent queries, outweighed its gains.\n\nThis version changes three things:\n- The stop-list is learned from every 5th partition, a larger sample than before, and kept at a 0.85 document-frequency threshold between the two earlier settings (0.7 and 0.9). It is stored as 4-byte codes, which cuts the per-partition charge.\n- The Bloom size is derived from the shared length, so the budget is respected exactly.\n- Queries shorter than 4 bytes always return True, which keeps the program sound for all lengths.\n\nI have not run this program, so the 0.85 threshold is an untested guess.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:21:42.246920",
+  "llm_cost": 0.043207999999999996,
+  "llm_model": "claude-sonnet-5-5"
+}

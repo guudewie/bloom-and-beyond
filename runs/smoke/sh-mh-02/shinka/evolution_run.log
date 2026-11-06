@@ -1,0 +1,666 @@
+
+░██████╗██╗░░██╗██╗███╗░░██╗██╗░░██╗░█████╗░   ░█████╗░██╗░░░░░██╗
+██╔════╝██║░░██║██║████╗░██║██║░██╔╝██╔══██╗   ██╔══██╗██║░░░░░██║
+╚█████╗░███████║██║██╔██╗██║█████═╝░███████║   ██║░░╚═╝██║░░░░░██║
+░╚═══██╗██╔══██║██║██║╚████║██╔═██╗░██╔══██║   ██║░░██╗██║░░░░░██║
+██████╔╝██║░░██║██║██║░╚███║██║░╚██╗██║░░██║   ╚█████╔╝███████╗██║
+╚═════╝░╚═╝░░╚═╝╚═╝╚═╝░░╚══╝╚═╝░░╚═╝╚═╝░░╚═╝   ░╚════╝░╚══════╝╚═╝
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Saved init_program_str to /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/init_program.py
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Saved evaluate_str to /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - 🖥️  System resources detected:
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO -    • CPU cores: 10
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO -    • Memory: 16.0 GB
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - 🔧 Concurrency settings:
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO -    • Evaluation jobs: 1
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO -    • Proposal jobs: 2
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO -    • DB workers: 1
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO -    • Total threads: 4
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Configured local numeric thread cap per eval process: 10
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - ================================================================================
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - ASYNC EVOLUTION RUN STARTED
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - ================================================================================
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Max evaluation jobs: 1
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Max proposal jobs: 2
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Target generations: 500
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Language: python
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Results directory: /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Log file: /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evolution_run.log
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Max API costs: $0.25
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - ================================================================================
+2026-11-02 12:13:59 - shinka.database.async_dbase - INFO - 🔧 AsyncDB initialized with 1 workers, 1 concurrent DB ops (WAL mode)
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Copying initial program from /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/init_program.py
+2026-11-02 12:13:59 - shinka.core.async_runner - INFO - Starting initial program evaluation: /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_0/main.py
+2026-11-02 12:13:59 - shinka.launch.local - INFO - Submitted local process with PID: 96429
+2026-11-02 12:13:59 - shinka.launch.local - INFO - Launched local command: /Users/philippthiessen/Developer/University/bloom-and-beyond/.venv/bin/python3 /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py --program_path /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_0/main.py --results_dir /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_0/results --arm military_history --split dev --scorer modal
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Initial program evaluation completed in 22.20s
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Initial program embedding computed (cost: $0.0002)
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Initial program evaluated - correct: True, combined_score: 0.46926110649268454
+2026-11-02 12:14:22 - shinka.database.dbase - INFO - Program 76749333-611b-4bb6-b073-267af8b0e0a2 added to DB - score: 0.46926110649268454.
+2026-11-02 12:14:22 - shinka.database.dbase - INFO - New best program: 76749333-611b-4bb6-b073-267af8b0e0a2 (gen: 0, score: 0.4693, initialized island: 0).
+                                 Program Evaluation Summary - Gen 0 | Total Cost: $0.00                                 
+╭─────────────┬─────────┬───────────────┬─────────┬─────────────────────────────────┬────────┬────────┬─────────┬──────╮
+│  GenID: 0   │ Island  │    Status     │   Score │ Patch Name                      │ Type   │ Compl… │    Cost │ Time │
+├─────────────┼─────────┼───────────────┼─────────┼─────────────────────────────────┼────────┼────────┼─────────┼──────┤
+│ Best: 0.469 │   I-0   │   ✓ Correct   │   0.469 │ initial_program                 │ init   │    1.0 │  $0.000 │ 22.… │
+╰─────────────┴─────────┴───────────────┴─────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────╯
+2026-11-02 12:14:22 - shinka.database.dbase - INFO - Creating copies of initial program 76749333-611b-4bb6-b073-267af8b0e0a2 for all islands
+2026-11-02 12:14:22 - shinka.database.islands - INFO - Created copy 14d7c5c9... of program 76749333... for island 1
+2026-11-02 12:14:22 - shinka.database.islands - INFO - Created 1 copies of program 76749333... for islands 1-1
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Setup initial program: 76749333-611b-4bb6-b073-267af8b0e0a2
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Generation 0 completed during setup
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Verifying database is ready for sampling...
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Database ready - 2 program(s) available for sampling
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Database verification completed - ready for proposal generation
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - 🔄 Job monitor task started
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Proposal target=1 (sampling_ewma=0.00s, evaluation_ewma=0.00s, timing_samples=0, active_proposals=0, running_jobs=0)
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Starting 1 new proposals. Pipeline: 0/1 (running_jobs=0, active_proposals=0/2), Remaining completed work: 499 (completed=1/500, next_generation=1)
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Started proposal task for generation 1 (cost: $0.0002, 0.1%)
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Generating proposal for generation 1
+2026-11-02 12:14:22 - shinka.database.parents - INFO - Island 0 => Probabilities: [1.0]
+2026-11-02 12:14:22 - shinka.database.parents - INFO - Island 0 => Scores: [0.46926110649268454]
+2026-11-02 12:14:22 - shinka.database.parents - INFO - Sampled parent 76749333-611b-4bb6-b073-267af8b0e0a2 (Gen: 0, Score: 0.4693, Children: 0, Island: 0)
+              Parent & Context Sampling Summary - Gen 1 | Total Cost: $0.00 (Novelty: 1/3, Resample: 1/3)               
+┏━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━┓
+┃ Role        ┃ Gen  ┃ Island  ┃  ✓/✗  ┃    Score ┃ Patch Name                      ┃ Type   ┃ Compl… ┃    Cost ┃ Time ┃
+┡━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━┩
+│ PARENT      │  0   │   I-0   │   ✓   │    0.469 │ initial_program                 │ init   │    1.0 │  $0.000 │ 22.… │
+└─────────────┴──────┴─────────┴───────┴──────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────┘
+2026-11-02 12:14:22 - shinka.core.async_runner - INFO - Generated patch type: diff
+2026-11-02 12:14:22 - shinka.llm.llm - INFO - ==> SAMPLING:
+  local/claude-sonnet-5-5@http://127.0.0.1:63378/v1   1.0000
+2026-11-02 12:14:22 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-sonnet-5-5@http://127.0.0.1:63378/v1', '1.0', '16384']
+2026-11-02 12:14:37 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:14:37 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0337
+2026-11-02 12:14:37 - shinka.core.async_runner - INFO - Applying patch with language: python
+2026-11-02 12:14:37 - shinka.core.async_runner - INFO - Patch type for application: diff
+                         Patch Metadata - Gen 1/500 - Novelty: 1/3 - Resample: 1/3 - Patch: 1/1                         
+╭──────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────╮
+│ Field                    │ Value                                                                                     │
+├──────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────┤
+│ patch_type               │ diff                                                                                      │
+│ patch_name               │ compact_stoplist_u32                                                                      │
+│ patch_description        │ A 4-gram fits in 32 bits, but the stop-list stores each one as 8 bytes. Storing them as   │
+│                          │ uint32 halves the shared-summary cost, which lowers the per-partition charge and leaves   │
+│                          │ room for a larger Bloom filter or a longer stop-list. I use that room to lower the        │
+│                          │ stop-list threshold from 0.9 to 0.75. A larger stop-list removes more near-ubiquitous     │
+│                          │ 4-grams from the saturated filters, which should reduce false positives. Soundness is     │
+│                          │ unchanged: build and may_contain skip exactly the same grams. The build code needs `stop` │
+│                          │ converted back to uint64 so that the searchsorted comparison and the dtype stay           │
+│                          │ consistent.                                                                               │
+│ num_applied              │ 4                                                                                         │
+│ api_costs                │ $0.0337                                                                                   │
+│ error_attempt            │ None                                                                                      │
+│ system_prompt_id         │ None                                                                                      │
+│ model_name               │ local/claude-sonnet-5-5@http://127.0.0.1:63378/v1                                         │
+│ temperature              │ 0.5                                                                                       │
+│ max_tokens               │ 16384                                                                                     │
+│ diff_summary             │ added: 0; deleted: 0; modified: 4;                                                        │
+╰──────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────╯
+2026-11-02 12:14:37 - shinka.core.async_runner - INFO - Getting code embedding for generation 1...
+2026-11-02 12:14:38 - shinka.core.async_runner - INFO - Code embedding completed for generation 1 (cost: $0.0002)
+2026-11-02 12:14:38 - shinka.core.async_novelty_judge - INFO - Top-5 similarity scores: ['0.99']
+2026-11-02 12:14:38 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-haiku-5-5@http://127.0.0.1:63378/v1', '0.75', '4096']
+2026-11-02 12:14:43 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:14:43 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0009
+2026-11-02 12:14:43 - shinka.core.async_novelty_judge - INFO - NOVELTY CHECK: Accepting program despite high similarity (0.993 > 0.99) due to LLM novelty check (cost: 0.0009).
+2026-11-02 12:14:43 - shinka.launch.local - INFO - Submitted local process with PID: 96809
+2026-11-02 12:14:43 - shinka.launch.local - INFO - Launched local command: /Users/philippthiessen/Developer/University/bloom-and-beyond/.venv/bin/python3 /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py --program_path /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_1/main.py --results_dir /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_1/results --arm military_history --split dev --scorer modal
+2026-11-02 12:14:43 - shinka.core.async_runner - INFO - Proposal → Eval: gen 1 submitted for eval (cost: $0.0347, total: $0.0349 (14.0%)). Running jobs: 1/1, Proposals: 1/2
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - ✅ Job ProcessWithLogging(PID: 96809) completed (gen 1) after 35.9s
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - 🔄 Processing 1 completed jobs: gens [1] (cost: $0.0349, 14.0%)
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - 🔄 SAFE PROCESSING: Starting job ProcessWithLogging(PID: 96809) (gen 1)
+2026-11-02 12:14:58 - shinka.launch.local - INFO - Monitoring local process with PID: 96809...
+2026-11-02 12:14:58 - shinka.launch.local - INFO - Process 96809 completed with return code: 0
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - 📂 RESULTS: Got results for ProcessWithLogging(PID: 96809): True
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - ✅ VALID RESULTS: ProcessWithLogging(PID: 96809) has valid results - correct=True, score=0.46292432845096787
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - 💾 DB ADD: Adding program to database for ProcessWithLogging(PID: 96809) (gen 1)...
+2026-11-02 12:14:58 - shinka.database.dbase - INFO - Program 5373bc9a-e6c9-4598-9d6f-9d72d2ddeb41 added to DB - score: 0.46292432845096787.
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - ✅ DB SUCCESS: Program 5373bc9a-e6c9-4598-9d6f-9d72d2ddeb41 successfully added to database for ProcessWithLogging(PID: 96809) (gen 1)
+                                 Program Evaluation Summary - Gen 1 | Total Cost: $0.04                                 
+╭─────────────┬─────────┬───────────────┬─────────┬─────────────────────────────────┬────────┬────────┬─────────┬──────╮
+│  GenID: 1   │ Island  │    Status     │   Score │ Patch Name                      │ Type   │ Compl… │    Cost │ Time │
+├─────────────┼─────────┼───────────────┼─────────┼─────────────────────────────────┼────────┼────────┼─────────┼──────┤
+│ Best: 0.469 │   I-0   │   ✓ Correct   │   0.463 │ compact_stoplist_u32            │ diff   │    1.0 │  $0.035 │ 15.… │
+╰─────────────┴─────────┴───────────────┴─────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────╯
+                                            FixedSampler (fixed prior probs)                                            
+╭──────────────────────────────────────────────────────────┬──────┬────────────────────┬───────────────┬───────────────╮
+│ arm                                                      │    n │           tot_cost │          base │          prob │
+├──────────────────────────────────────────────────────────┼──────┼────────────────────┼───────────────┼───────────────┤
+│ local/claude-sonnet-5-5                                  │    1 │             0.0337 │        0.4693 │        1.0000 │
+╰──────────────────────────────────────────────────────────┴──────┴────────────────────┴───────────────┴───────────────╯
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - New best program found: gen 0, id 767493... Copied to /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/best
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - ✅ JOB COMPLETE: Finished processing ProcessWithLogging(PID: 96809) - program 5373bc9a-e6c9-4598-9d6f-9d72d2ddeb41 added (gen 1)
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - ✅ Successfully processed 1/1 jobs
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - ✅ Completed generations updated: 1 -> 2 (cost: $0.0349/$0.25, 14.0%)
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - Proposal target=1 (sampling_ewma=20.83s, evaluation_ewma=15.03s, timing_samples=1, active_proposals=0, running_jobs=0)
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - Starting 1 new proposals. Pipeline: 0/1 (running_jobs=0, active_proposals=0/2), Remaining completed work: 498 (completed=2/500, next_generation=2)
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - Started proposal task for generation 2 (cost: $0.0349, 14.0%)
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - Generating proposal for generation 2
+2026-11-02 12:14:58 - shinka.database.parents - INFO - Island 0 => Probabilities: [0.9999092083843409, 9.07916156590139e-05]
+2026-11-02 12:14:58 - shinka.database.parents - INFO - Island 0 => Scores: [0.46926110649268454, 0.46292432845096787]
+2026-11-02 12:14:58 - shinka.database.parents - INFO - Sampled parent 76749333-611b-4bb6-b073-267af8b0e0a2 (Gen: 0, Score: 0.4693, Children: 1, Island: 0)
+2026-11-02 12:14:58 - shinka.database.inspirations - INFO - Sampled 1 archive inspirations: ['5373bc9a-e6c9-4598-9d6f-9d72d2ddeb41 (Gen: 1, Score: 0.4629, Island: 0)']
+              Parent & Context Sampling Summary - Gen 2 | Total Cost: $0.04 (Novelty: 1/3, Resample: 1/3)               
+┏━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━┓
+┃ Role        ┃ Gen  ┃ Island  ┃  ✓/✗  ┃    Score ┃ Patch Name                      ┃ Type   ┃ Compl… ┃    Cost ┃ Time ┃
+┡━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━┩
+│ PARENT      │  0   │   I-0   │   ✓   │    0.469 │ initial_program                 │ init   │    1.0 │  $0.000 │ 22.… │
+│ Archive-1   │  1   │   I-0   │   ✓   │    0.463 │ compact_stoplist_u32            │ diff   │    1.0 │  $0.035 │ 15.… │
+└─────────────┴──────┴─────────┴───────┴──────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────┘
+2026-11-02 12:14:58 - shinka.database.inspirations - INFO - Built context: 1 programs (ascending, scores: ['0.4629'])
+2026-11-02 12:14:58 - shinka.core.async_runner - INFO - Generated patch type: full
+2026-11-02 12:14:58 - shinka.llm.llm - INFO - ==> SAMPLING:
+  local/claude-sonnet-5-5@http://127.0.0.1:63378/v1   1.0000
+2026-11-02 12:14:58 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-sonnet-5-5@http://127.0.0.1:63378/v1', '1.0', '16384']
+2026-11-02 12:15:31 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:15:31 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0548
+2026-11-02 12:15:31 - shinka.core.async_runner - INFO - Applying patch with language: python
+2026-11-02 12:15:31 - shinka.core.async_runner - INFO - Patch type for application: full
+                         Patch Metadata - Gen 2/500 - Novelty: 1/3 - Resample: 1/3 - Patch: 1/1                         
+╭──────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────╮
+│ Field                    │ Value                                                                                     │
+├──────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────┤
+│ patch_type               │ full                                                                                      │
+│ patch_name               │ bloom_4gram_stoplist_u4_lower_threshold                                                   │
+│ patch_description        │ This keeps the Bloom filter over 4-grams with one hash function and a learned stop-list.  │
+│                          │ Two things change.                                                                        │
+│                          │                                                                                           │
+│                          │ 1. The stop-list is stored as 4-byte codes instead of 8-byte ones. A 4-gram fits in 32    │
+│                          │ bits, so the 8-byte entries only wasted the shared-summary budget. The previous run       │
+│                          │ charged 12 bytes per partition for that.                                                  │
+│                          │ 2. The stop-list threshold drops from 0.9 to 0.6. That removes more of the very common    │
+│                          │ 4-grams, which are the ones that cannot rule anything out. Each partition's filter then   │
+│                          │ has fewer set bits, so absent and rare queries produce fewer false positives. The cost is │
+│                          │ a larger stop-list, which should now be affordable at 4 bytes per entry.                  │
+│                          │                                                                                           │
+│                          │ The lower threshold is an untuned guess. The two earlier results (0.75 scored 0.463, 0.9  │
+│                          │ scored 0.469) do not show which direction is better.                                      │
+│                          │                                                                                           │
+│                          │ Soundness is unchanged. `build` and `may_contain` apply the same stop-list and the same   │
+│                          │ hash, and a stopped 4-gram is skipped in both. A query shorter than 4 bytes has no        │
+│                          │ 4-grams, so it returns True.                                                              │
+│ num_applied              │ 1                                                                                         │
+│ api_costs                │ $0.0548                                                                                   │
+│ error_attempt            │ None                                                                                      │
+│ system_prompt_id         │ None                                                                                      │
+│ model_name               │ local/claude-sonnet-5-5@http://127.0.0.1:63378/v1                                         │
+│ temperature              │ 1.0                                                                                       │
+│ max_tokens               │ 16384                                                                                     │
+│ diff_summary             │ added: 0; deleted: 0; modified: 5;                                                        │
+╰──────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────╯
+2026-11-02 12:15:31 - shinka.core.async_runner - INFO - Getting code embedding for generation 2...
+2026-11-02 12:15:31 - shinka.core.async_runner - INFO - Code embedding completed for generation 2 (cost: $0.0002)
+2026-11-02 12:15:31 - shinka.core.async_novelty_judge - INFO - Top-5 similarity scores: ['0.99', '0.99']
+2026-11-02 12:15:31 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-haiku-5-5@http://127.0.0.1:63378/v1', '0.75', '4096']
+2026-11-02 12:15:36 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:15:36 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0009
+2026-11-02 12:15:36 - shinka.core.async_novelty_judge - INFO - NOVELTY CHECK: Accepting program despite high similarity (0.994 > 0.99) due to LLM novelty check (cost: 0.0009).
+2026-11-02 12:15:36 - shinka.launch.local - INFO - Submitted local process with PID: 97315
+2026-11-02 12:15:36 - shinka.launch.local - INFO - Launched local command: /Users/philippthiessen/Developer/University/bloom-and-beyond/.venv/bin/python3 /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py --program_path /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_2/main.py --results_dir /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_2/results --arm military_history --split dev --scorer modal
+2026-11-02 12:15:36 - shinka.core.async_runner - INFO - Proposal → Eval: gen 2 submitted for eval (cost: $0.0559, total: $0.0908 (36.3%)). Running jobs: 1/1, Proposals: 1/2
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - ✅ Job ProcessWithLogging(PID: 97315) completed (gen 2) after 52.3s
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - 🔄 Processing 1 completed jobs: gens [2] (cost: $0.0908, 36.3%)
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - 🔄 SAFE PROCESSING: Starting job ProcessWithLogging(PID: 97315) (gen 2)
+2026-11-02 12:15:51 - shinka.launch.local - INFO - Monitoring local process with PID: 97315...
+2026-11-02 12:15:51 - shinka.launch.local - INFO - Process 97315 completed with return code: 0
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - 📂 RESULTS: Got results for ProcessWithLogging(PID: 97315): True
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - ✅ VALID RESULTS: ProcessWithLogging(PID: 97315) has valid results - correct=True, score=0.4484312467682677
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - 💾 DB ADD: Adding program to database for ProcessWithLogging(PID: 97315) (gen 2)...
+2026-11-02 12:15:51 - shinka.database.dbase - INFO - Program 82e9d818-35d1-473e-b037-27d6b80d025b added to DB - score: 0.4484312467682677.
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - ✅ DB SUCCESS: Program 82e9d818-35d1-473e-b037-27d6b80d025b successfully added to database for ProcessWithLogging(PID: 97315) (gen 2)
+                                 Program Evaluation Summary - Gen 2 | Total Cost: $0.09                                 
+╭─────────────┬─────────┬───────────────┬─────────┬─────────────────────────────────┬────────┬────────┬─────────┬──────╮
+│  GenID: 2   │ Island  │    Status     │   Score │ Patch Name                      │ Type   │ Compl… │    Cost │ Time │
+├─────────────┼─────────┼───────────────┼─────────┼─────────────────────────────────┼────────┼────────┼─────────┼──────┤
+│ Best: 0.469 │   I-0   │   ✓ Correct   │   0.448 │ bloom_4gram_stoplist_u4_lower_  │ full   │    1.0 │  $0.056 │ 14.… │
+╰─────────────┴─────────┴───────────────┴─────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────╯
+                                            FixedSampler (fixed prior probs)                                            
+╭──────────────────────────────────────────────────────────┬──────┬────────────────────┬───────────────┬───────────────╮
+│ arm                                                      │    n │           tot_cost │          base │          prob │
+├──────────────────────────────────────────────────────────┼──────┼────────────────────┼───────────────┼───────────────┤
+│ local/claude-sonnet-5-5                                  │    2 │             0.0885 │        0.4693 │        1.0000 │
+╰──────────────────────────────────────────────────────────┴──────┴────────────────────┴───────────────┴───────────────╯
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - ✅ JOB COMPLETE: Finished processing ProcessWithLogging(PID: 97315) - program 82e9d818-35d1-473e-b037-27d6b80d025b added (gen 2)
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - ✅ Successfully processed 1/1 jobs
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - ✅ Completed generations updated: 2 -> 3 (cost: $0.0908/$0.25, 36.3%)
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - Proposal target=1 (sampling_ewma=25.93s, evaluation_ewma=14.86s, timing_samples=2, active_proposals=0, running_jobs=0)
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - Starting 1 new proposals. Pipeline: 0/1 (running_jobs=0, active_proposals=0/2), Remaining completed work: 497 (completed=3/500, next_generation=3)
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - Started proposal task for generation 3 (cost: $0.0908, 36.3%)
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - Generating proposal for generation 3
+2026-11-02 12:15:51 - shinka.database.parents - INFO - Island 0 => Probabilities: [0.39998910425763723, 0.6000108956023145, 1.4004830780497398e-10]
+2026-11-02 12:15:51 - shinka.database.parents - INFO - Island 0 => Scores: [0.46926110649268454, 0.46292432845096787, 0.4484312467682677]
+2026-11-02 12:15:51 - shinka.database.parents - INFO - Sampled parent 76749333-611b-4bb6-b073-267af8b0e0a2 (Gen: 0, Score: 0.4693, Children: 2, Island: 0)
+2026-11-02 12:15:51 - shinka.database.inspirations - INFO - Sampled 1 archive inspirations: ['5373bc9a-e6c9-4598-9d6f-9d72d2ddeb41 (Gen: 1, Score: 0.4629, Island: 0)']
+2026-11-02 12:15:51 - shinka.database.inspirations - INFO - Selected 1 top-k inspirations from archive on island 0: ['82e9d818-35d1-473e-b037-27d6b80d025b (Gen: 2, Score: 0.4484, Island: 0)']
+              Parent & Context Sampling Summary - Gen 3 | Total Cost: $0.09 (Novelty: 1/3, Resample: 1/3)               
+┏━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━┓
+┃ Role        ┃ Gen  ┃ Island  ┃  ✓/✗  ┃    Score ┃ Patch Name                      ┃ Type   ┃ Compl… ┃    Cost ┃ Time ┃
+┡━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━┩
+│ PARENT      │  0   │   I-0   │   ✓   │    0.469 │ initial_program                 │ init   │    1.0 │  $0.000 │ 22.… │
+│ Archive-1   │  1   │   I-0   │   ✓   │    0.463 │ compact_stoplist_u32            │ diff   │    1.0 │  $0.035 │ 15.… │
+│ TopK-1      │  2   │   I-0   │   ✓   │    0.448 │ bloom_4gram_stoplist_u4_lower_  │ full   │    1.0 │  $0.056 │ 14.… │
+└─────────────┴──────┴─────────┴───────┴──────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────┘
+2026-11-02 12:15:51 - shinka.database.inspirations - INFO - Built context: 2 programs (ascending, scores: ['0.4484', '0.4629'])
+2026-11-02 12:15:51 - shinka.core.async_runner - INFO - Generated patch type: diff
+2026-11-02 12:15:51 - shinka.llm.llm - INFO - ==> SAMPLING:
+  local/claude-sonnet-5-5@http://127.0.0.1:63378/v1   1.0000
+2026-11-02 12:15:51 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-sonnet-5-5@http://127.0.0.1:63378/v1', '1.0', '16384']
+2026-11-02 12:16:09 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:16:09 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0389
+2026-11-02 12:16:09 - shinka.core.async_runner - INFO - Applying patch with language: python
+2026-11-02 12:16:09 - shinka.core.async_runner - INFO - Patch type for application: diff
+                         Patch Metadata - Gen 3/500 - Novelty: 1/3 - Resample: 1/3 - Patch: 1/1                         
+╭──────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────╮
+│ Field                    │ Value                                                                                     │
+├──────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────┤
+│ patch_type               │ diff                                                                                      │
+│ patch_name               │ stoplist_u4_storage                                                                       │
+│ patch_description        │ A 4-gram code always fits in 32 bits, but the current program stores the stop-list as     │
+│                          │ 8-byte integers. That doubles the shared summary (79,840 bytes) and charges 12 bytes per  │
+│                          │ partition. Storing it as uint32 halves the shared summary and charges only about 6 bytes, │
+│                          │ so each Bloom filter can be 6 bytes larger. The stop-list content is unchanged, so        │
+│                          │ soundness is unaffected and the filters get slightly less loaded. The 0.9 threshold       │
+│                          │ stays, since it scored best. This is a small but safe gain.                               │
+│ num_applied              │ 3                                                                                         │
+│ api_costs                │ $0.0389                                                                                   │
+│ error_attempt            │ None                                                                                      │
+│ system_prompt_id         │ None                                                                                      │
+│ model_name               │ local/claude-sonnet-5-5@http://127.0.0.1:63378/v1                                         │
+│ temperature              │ 0.5                                                                                       │
+│ max_tokens               │ 16384                                                                                     │
+│ diff_summary             │ added: 0; deleted: 0; modified: 4;                                                        │
+╰──────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────╯
+2026-11-02 12:16:09 - shinka.core.async_runner - INFO - Getting code embedding for generation 3...
+2026-11-02 12:16:10 - shinka.core.async_runner - INFO - Code embedding completed for generation 3 (cost: $0.0002)
+2026-11-02 12:16:10 - shinka.core.async_novelty_judge - INFO - Top-5 similarity scores: ['0.99', '0.99', '0.99']
+2026-11-02 12:16:10 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-haiku-5-5@http://127.0.0.1:63378/v1', '0.75', '4096']
+2026-11-02 12:16:14 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:16:14 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0009
+2026-11-02 12:16:14 - shinka.core.async_novelty_judge - INFO - NOVELTY CHECK: Accepting program despite high similarity (0.995 > 0.99) due to LLM novelty check (cost: 0.0009).
+2026-11-02 12:16:14 - shinka.launch.local - INFO - Submitted local process with PID: 97605
+2026-11-02 12:16:14 - shinka.launch.local - INFO - Launched local command: /Users/philippthiessen/Developer/University/bloom-and-beyond/.venv/bin/python3 /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py --program_path /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_3/main.py --results_dir /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_3/results --arm military_history --split dev --scorer modal
+2026-11-02 12:16:14 - shinka.core.async_runner - INFO - Proposal → Eval: gen 3 submitted for eval (cost: $0.0399, total: $0.1307 (52.3%)). Running jobs: 1/1, Proposals: 1/2
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - ✅ Job ProcessWithLogging(PID: 97605) completed (gen 3) after 42.6s
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - 🔄 Processing 1 completed jobs: gens [3] (cost: $0.1307, 52.3%)
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - 🔄 SAFE PROCESSING: Starting job ProcessWithLogging(PID: 97605) (gen 3)
+2026-11-02 12:16:33 - shinka.launch.local - INFO - Monitoring local process with PID: 97605...
+2026-11-02 12:16:33 - shinka.launch.local - INFO - Process 97605 completed with return code: 0
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - 📂 RESULTS: Got results for ProcessWithLogging(PID: 97605): True
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - ✅ VALID RESULTS: ProcessWithLogging(PID: 97605) has valid results - correct=True, score=0.4707105344107813
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - 💾 DB ADD: Adding program to database for ProcessWithLogging(PID: 97605) (gen 3)...
+2026-11-02 12:16:33 - shinka.database.dbase - INFO - Program 50e50a08-73a6-4724-9704-91f29ca4baa2 added to DB - score: 0.4707105344107813.
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - ✅ DB SUCCESS: Program 50e50a08-73a6-4724-9704-91f29ca4baa2 successfully added to database for ProcessWithLogging(PID: 97605) (gen 3)
+2026-11-02 12:16:33 - shinka.database.dbase - INFO - New best program: 50e50a08-73a6-4724-9704-91f29ca4baa2 (gen: 0 → 3, score: 0.4693 → 0.4707, island: 0 → 0)
+                                 Program Evaluation Summary - Gen 3 | Total Cost: $0.13                                 
+╭─────────────┬─────────┬───────────────┬─────────┬─────────────────────────────────┬────────┬────────┬─────────┬──────╮
+│  GenID: 3   │ Island  │    Status     │   Score │ Patch Name                      │ Type   │ Compl… │    Cost │ Time │
+├─────────────┼─────────┼───────────────┼─────────┼─────────────────────────────────┼────────┼────────┼─────────┼──────┤
+│ Best: 0.471 │   I-0   │   ✓ Correct   │   0.471 │ stoplist_u4_storage             │ diff   │    1.0 │  $0.040 │ 19.… │
+╰─────────────┴─────────┴───────────────┴─────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────╯
+                                            FixedSampler (fixed prior probs)                                            
+╭──────────────────────────────────────────────────────────┬──────┬────────────────────┬───────────────┬───────────────╮
+│ arm                                                      │    n │           tot_cost │          base │          prob │
+├──────────────────────────────────────────────────────────┼──────┼────────────────────┼───────────────┼───────────────┤
+│ local/claude-sonnet-5-5                                  │    3 │             0.1274 │        0.4693 │        1.0000 │
+╰──────────────────────────────────────────────────────────┴──────┴────────────────────┴───────────────┴───────────────╯
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - New best program found: gen 3, id 50e50a... Copied to /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/best
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - ✅ JOB COMPLETE: Finished processing ProcessWithLogging(PID: 97605) - program 50e50a08-73a6-4724-9704-91f29ca4baa2 added (gen 3)
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - ✅ Successfully processed 1/1 jobs
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - ✅ Completed generations updated: 3 -> 4 (cost: $0.1307/$0.25, 52.3%)
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - Proposal target=1 (sampling_ewma=25.19s, evaluation_ewma=16.14s, timing_samples=3, active_proposals=0, running_jobs=0)
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - Starting 1 new proposals. Pipeline: 0/1 (running_jobs=0, active_proposals=0/2), Remaining completed work: 496 (completed=4/500, next_generation=4)
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - Started proposal task for generation 4 (cost: $0.1307, 52.3%)
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - Generating proposal for generation 4
+2026-11-02 12:16:33 - shinka.database.parents - INFO - Island 0 => Probabilities: [0.19990770492864735, 0.00023355986011401784, 1.5877820453410362e-20, 0.7998587352112386]
+2026-11-02 12:16:33 - shinka.database.parents - INFO - Island 0 => Scores: [0.46926110649268454, 0.46292432845096787, 0.4484312467682677, 0.4707105344107813]
+2026-11-02 12:16:33 - shinka.database.parents - INFO - Sampled parent 50e50a08-73a6-4724-9704-91f29ca4baa2 (Gen: 3, Score: 0.4707, Children: 0, Island: 0)
+2026-11-02 12:16:33 - shinka.database.inspirations - INFO - Sampled 1 archive inspirations: ['82e9d818-35d1-473e-b037-27d6b80d025b (Gen: 2, Score: 0.4484, Island: 0)']
+2026-11-02 12:16:33 - shinka.database.inspirations - INFO - Selected 1 top-k inspirations from archive on island 0: ['76749333-611b-4bb6-b073-267af8b0e0a2 (Gen: 0, Score: 0.4693, Island: 0)']
+              Parent & Context Sampling Summary - Gen 4 | Total Cost: $0.13 (Novelty: 1/3, Resample: 1/3)               
+┏━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━┓
+┃ Role        ┃ Gen  ┃ Island  ┃  ✓/✗  ┃    Score ┃ Patch Name                      ┃ Type   ┃ Compl… ┃    Cost ┃ Time ┃
+┡━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━┩
+│ PARENT      │  3   │   I-0   │   ✓   │    0.471 │ stoplist_u4_storage             │ diff   │    1.0 │  $0.040 │ 19.… │
+│ Archive-1   │  2   │   I-0   │   ✓   │    0.448 │ bloom_4gram_stoplist_u4_lower_  │ full   │    1.0 │  $0.056 │ 14.… │
+│ TopK-1      │  0   │   I-0   │   ✓   │    0.469 │ initial_program                 │ init   │    1.0 │  $0.000 │ 22.… │
+└─────────────┴──────┴─────────┴───────┴──────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────┘
+2026-11-02 12:16:33 - shinka.database.inspirations - INFO - Built context: 2 programs (ascending, scores: ['0.4484', '0.4693'])
+2026-11-02 12:16:33 - shinka.core.async_runner - INFO - Generated patch type: diff
+2026-11-02 12:16:33 - shinka.llm.llm - INFO - ==> SAMPLING:
+  local/claude-sonnet-5-5@http://127.0.0.1:63378/v1   1.0000
+2026-11-02 12:16:33 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-sonnet-5-5@http://127.0.0.1:63378/v1', '0.5', '16384']
+2026-11-02 12:16:54 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:16:54 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0395
+2026-11-02 12:16:54 - shinka.core.async_runner - INFO - Applying patch with language: python
+2026-11-02 12:16:54 - shinka.core.async_runner - INFO - Patch type for application: diff
+                         Patch Metadata - Gen 4/500 - Novelty: 1/3 - Resample: 1/3 - Patch: 1/1                         
+╭──────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────╮
+│ Field                    │ Value                                                                                     │
+├──────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────┤
+│ patch_type               │ diff                                                                                      │
+│ patch_name               │ hash_sampled_ngrams                                                                       │
+│ patch_description        │ The 4-gram Bloom filter is badly saturated: a partition has roughly 100K distinct 4-grams │
+│                          │ after the stop-list, but only about 50K bits. Each check therefore has a high             │
+│                          │ false-positive rate. I insert only a hash-selected half of the 4-grams (the selection     │
+│                          │ depends only on the n-gram's value, so build and query agree). The query checks only the  │
+│                          │ n-grams in that sampled class. This roughly halves the fill, so each check becomes much   │
+│                          │ more selective. Longer queries still have several sampled n-grams to check, which should  │
+│                          │ improve pruning at lengths 10 and 16. Short queries lose some checks, but the lower fill  │
+│                          │ compensates. A query with no sampled n-gram falls through to True, which keeps the answer │
+│                          │ sound. Sampling is applied to every n-gram, including stop-listed ones, and the stop-list │
+│                          │ is applied independently, so soundness is preserved.                                      │
+│ num_applied              │ 3                                                                                         │
+│ api_costs                │ $0.0395                                                                                   │
+│ error_attempt            │ None                                                                                      │
+│ system_prompt_id         │ None                                                                                      │
+│ model_name               │ local/claude-sonnet-5-5@http://127.0.0.1:63378/v1                                         │
+│ temperature              │ 0.0                                                                                       │
+│ max_tokens               │ 16384                                                                                     │
+│ diff_summary             │ added: 7; deleted: 0; modified: 0;                                                        │
+╰──────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────╯
+2026-11-02 12:16:54 - shinka.core.async_runner - INFO - Getting code embedding for generation 4...
+2026-11-02 12:16:55 - shinka.core.async_runner - INFO - Code embedding completed for generation 4 (cost: $0.0002)
+2026-11-02 12:16:55 - shinka.core.async_novelty_judge - INFO - Top-5 similarity scores: ['0.99', '0.99', '0.99', '0.99']
+2026-11-02 12:16:55 - shinka.core.async_novelty_judge - INFO - NOVELTY CHECK: Accepting program due to low similarity (0.990 <= 0.99)
+2026-11-02 12:16:55 - shinka.launch.local - INFO - Submitted local process with PID: 97633
+2026-11-02 12:16:55 - shinka.launch.local - INFO - Launched local command: /Users/philippthiessen/Developer/University/bloom-and-beyond/.venv/bin/python3 /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py --program_path /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_4/main.py --results_dir /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_4/results --arm military_history --split dev --scorer modal
+2026-11-02 12:16:55 - shinka.core.async_runner - INFO - Proposal → Eval: gen 4 submitted for eval (cost: $0.0397, total: $0.1704 (68.2%)). Running jobs: 1/1, Proposals: 1/2
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - ✅ Job ProcessWithLogging(PID: 97633) completed (gen 4) after 41.2s
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - 🔄 Processing 1 completed jobs: gens [4] (cost: $0.1704, 68.2%)
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - 🔄 SAFE PROCESSING: Starting job ProcessWithLogging(PID: 97633) (gen 4)
+2026-11-02 12:17:14 - shinka.launch.local - INFO - Monitoring local process with PID: 97633...
+2026-11-02 12:17:14 - shinka.launch.local - INFO - Process 97633 completed with return code: 0
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - 📂 RESULTS: Got results for ProcessWithLogging(PID: 97633): True
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - ✅ VALID RESULTS: ProcessWithLogging(PID: 97633) has valid results - correct=True, score=0.39353679772652234
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - 💾 DB ADD: Adding program to database for ProcessWithLogging(PID: 97633) (gen 4)...
+2026-11-02 12:17:14 - shinka.database.dbase - INFO - Program 1999048d-eb3e-4324-80d1-dabde62fd6ca added to DB - score: 0.39353679772652234.
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - ✅ DB SUCCESS: Program 1999048d-eb3e-4324-80d1-dabde62fd6ca successfully added to database for ProcessWithLogging(PID: 97633) (gen 4)
+                                 Program Evaluation Summary - Gen 4 | Total Cost: $0.17                                 
+╭─────────────┬─────────┬───────────────┬─────────┬─────────────────────────────────┬────────┬────────┬─────────┬──────╮
+│  GenID: 4   │ Island  │    Status     │   Score │ Patch Name                      │ Type   │ Compl… │    Cost │ Time │
+├─────────────┼─────────┼───────────────┼─────────┼─────────────────────────────────┼────────┼────────┼─────────┼──────┤
+│ Best: 0.471 │   I-0   │   ✓ Correct   │   0.394 │ hash_sampled_ngrams             │ diff   │    1.0 │  $0.040 │ 19.… │
+╰─────────────┴─────────┴───────────────┴─────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────╯
+                                            FixedSampler (fixed prior probs)                                            
+╭──────────────────────────────────────────────────────────┬──────┬────────────────────┬───────────────┬───────────────╮
+│ arm                                                      │    n │           tot_cost │          base │          prob │
+├──────────────────────────────────────────────────────────┼──────┼────────────────────┼───────────────┼───────────────┤
+│ local/claude-sonnet-5-5                                  │    4 │             0.1669 │        0.4693 │        1.0000 │
+╰──────────────────────────────────────────────────────────┴──────┴────────────────────┴───────────────┴───────────────╯
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - ✅ JOB COMPLETE: Finished processing ProcessWithLogging(PID: 97633) - program 1999048d-eb3e-4324-80d1-dabde62fd6ca added (gen 4)
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - ✅ Successfully processed 1/1 jobs
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - ✅ Completed generations updated: 4 -> 5 (cost: $0.1704/$0.25, 68.2%)
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - Proposal target=1 (sampling_ewma=24.15s, evaluation_ewma=17.15s, timing_samples=4, active_proposals=0, running_jobs=0)
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - Starting 1 new proposals. Pipeline: 0/1 (running_jobs=0, active_proposals=0/2), Remaining completed work: 495 (completed=5/500, next_generation=5)
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - Started proposal task for generation 5 (cost: $0.1704, 68.2%)
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - Generating proposal for generation 5
+2026-11-02 12:17:14 - shinka.database.parents - INFO - Island 1 => Probabilities: [1.0]
+2026-11-02 12:17:14 - shinka.database.parents - INFO - Island 1 => Scores: [0.46926110649268454]
+2026-11-02 12:17:14 - shinka.database.parents - INFO - Sampled parent 14d7c5c9-3a25-46f1-af5d-a03037be01f6 (Gen: 0, Score: 0.4693, Children: 0, Island: 1)
+              Parent & Context Sampling Summary - Gen 5 | Total Cost: $0.17 (Novelty: 1/3, Resample: 1/3)               
+┏━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━┓
+┃ Role        ┃ Gen  ┃ Island  ┃  ✓/✗  ┃    Score ┃ Patch Name                      ┃ Type   ┃ Compl… ┃    Cost ┃ Time ┃
+┡━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━┩
+│ PARENT      │  0   │   I-1   │   ✓   │    0.469 │ initial_program                 │ init   │    1.0 │  $0.000 │ 22.… │
+└─────────────┴──────┴─────────┴───────┴──────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────┘
+2026-11-02 12:17:14 - shinka.core.async_runner - INFO - Generated patch type: full
+2026-11-02 12:17:14 - shinka.llm.llm - INFO - ==> SAMPLING:
+  local/claude-sonnet-5-5@http://127.0.0.1:63378/v1   1.0000
+2026-11-02 12:17:14 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-sonnet-5-5@http://127.0.0.1:63378/v1', '0.5', '16384']
+2026-11-02 12:17:42 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:17:42 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0432
+2026-11-02 12:17:42 - shinka.core.async_runner - INFO - Applying patch with language: python
+2026-11-02 12:17:42 - shinka.core.async_runner - INFO - Patch type for application: full
+                         Patch Metadata - Gen 5/500 - Novelty: 1/3 - Resample: 1/3 - Patch: 1/1                         
+╭──────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────╮
+│ Field                    │ Value                                                                                     │
+├──────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────┤
+│ patch_type               │ full                                                                                      │
+│ patch_name               │ compact_stoplist_4gram_bloom                                                              │
+│ patch_description        │ Same design as the baseline (a single-hash Bloom filter over 4-grams plus a trained       │
+│                          │ stop-list), with three changes:                                                           │
+│                          │ - The stop-list is stored as 4-byte codes instead of 8-byte ones, since a 4-gram fits in  │
+│                          │ 32 bits. This halves its cost against the per-partition budget, so a larger stop-list is  │
+│                          │ affordable.                                                                               │
+│                          │ - The stop threshold drops from 0.9 to 0.4. 4-grams present in at least 40% of partitions │
+│                          │ are no longer inserted. That empties a large part of each 50,000-bit filter and lowers    │
+│                          │ its fill and false-positive rate for the discriminative 4-grams.                          │
+│                          │ - Training samples every 8th partition and keeps the sets in uint32 to bound memory.      │
+│                          │                                                                                           │
+│                          │ Soundness is unchanged. Stop-listed 4-grams are skipped at query time, queries shorter    │
+│                          │ than 4 bytes return True, and build and query use the same hash.                          │
+│ num_applied              │ 1                                                                                         │
+│ api_costs                │ $0.0432                                                                                   │
+│ error_attempt            │ None                                                                                      │
+│ system_prompt_id         │ None                                                                                      │
+│ model_name               │ local/claude-sonnet-5-5@http://127.0.0.1:63378/v1                                         │
+│ temperature              │ 1.0                                                                                       │
+│ max_tokens               │ 16384                                                                                     │
+│ diff_summary             │ added: 1; deleted: 0; modified: 6;                                                        │
+╰──────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────╯
+2026-11-02 12:17:42 - shinka.core.async_runner - INFO - Getting code embedding for generation 5...
+2026-11-02 12:17:43 - shinka.core.async_runner - INFO - Code embedding completed for generation 5 (cost: $0.0002)
+2026-11-02 12:17:43 - shinka.core.async_novelty_judge - INFO - Top-5 similarity scores: ['0.99']
+2026-11-02 12:17:43 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-haiku-5-5@http://127.0.0.1:63378/v1', '0.75', '4096']
+2026-11-02 12:17:48 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:17:48 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0009
+2026-11-02 12:17:48 - shinka.core.async_novelty_judge - INFO - NOVELTY CHECK: Accepting program despite high similarity (0.994 > 0.99) due to LLM novelty check (cost: 0.0009).
+2026-11-02 12:17:48 - shinka.launch.local - INFO - Submitted local process with PID: 97951
+2026-11-02 12:17:48 - shinka.launch.local - INFO - Launched local command: /Users/philippthiessen/Developer/University/bloom-and-beyond/.venv/bin/python3 /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py --program_path /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_5/main.py --results_dir /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_5/results --arm military_history --split dev --scorer modal
+2026-11-02 12:17:48 - shinka.core.async_runner - INFO - Proposal → Eval: gen 5 submitted for eval (cost: $0.0443, total: $0.2147 (85.9%)). Running jobs: 1/1, Proposals: 1/2
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - ✅ Job ProcessWithLogging(PID: 97951) completed (gen 5) after 50.6s
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - 🔄 Processing 1 completed jobs: gens [5] (cost: $0.2147, 85.9%)
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - 🔄 SAFE PROCESSING: Starting job ProcessWithLogging(PID: 97951) (gen 5)
+2026-11-02 12:18:05 - shinka.launch.local - INFO - Monitoring local process with PID: 97951...
+2026-11-02 12:18:05 - shinka.launch.local - INFO - Process 97951 completed with return code: 0
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - 📂 RESULTS: Got results for ProcessWithLogging(PID: 97951): True
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - ✅ VALID RESULTS: ProcessWithLogging(PID: 97951) has valid results - correct=True, score=0.4303079963466285
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - 💾 DB ADD: Adding program to database for ProcessWithLogging(PID: 97951) (gen 5)...
+2026-11-02 12:18:05 - shinka.database.dbase - INFO - Program b0542137-1207-4ddc-9a25-b1c28241c570 added to DB - score: 0.4303079963466285.
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - ✅ DB SUCCESS: Program b0542137-1207-4ddc-9a25-b1c28241c570 successfully added to database for ProcessWithLogging(PID: 97951) (gen 5)
+                                 Program Evaluation Summary - Gen 5 | Total Cost: $0.21                                 
+╭─────────────┬─────────┬───────────────┬─────────┬─────────────────────────────────┬────────┬────────┬─────────┬──────╮
+│  GenID: 5   │ Island  │    Status     │   Score │ Patch Name                      │ Type   │ Compl… │    Cost │ Time │
+├─────────────┼─────────┼───────────────┼─────────┼─────────────────────────────────┼────────┼────────┼─────────┼──────┤
+│ Best: 0.471 │   I-1   │   ✓ Correct   │   0.430 │ compact_stoplist_4gram_bloom    │ full   │    1.0 │  $0.044 │ 17.… │
+╰─────────────┴─────────┴───────────────┴─────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────╯
+                                            FixedSampler (fixed prior probs)                                            
+╭──────────────────────────────────────────────────────────┬──────┬────────────────────┬───────────────┬───────────────╮
+│ arm                                                      │    n │           tot_cost │          base │          prob │
+├──────────────────────────────────────────────────────────┼──────┼────────────────────┼───────────────┼───────────────┤
+│ local/claude-sonnet-5-5                                  │    5 │             0.2101 │        0.4693 │        1.0000 │
+╰──────────────────────────────────────────────────────────┴──────┴────────────────────┴───────────────┴───────────────╯
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - ✅ JOB COMPLETE: Finished processing ProcessWithLogging(PID: 97951) - program b0542137-1207-4ddc-9a25-b1c28241c570 added (gen 5)
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - ✅ Successfully processed 1/1 jobs
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - ✅ Completed generations updated: 5 -> 6 (cost: $0.2147/$0.25, 85.9%)
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - Proposal target=1 (sampling_ewma=26.92s, evaluation_ewma=17.17s, timing_samples=5, active_proposals=0, running_jobs=0)
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - Starting 1 new proposals. Pipeline: 0/1 (running_jobs=0, active_proposals=0/2), Remaining completed work: 494 (completed=6/500, next_generation=6)
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - Started proposal task for generation 6 (cost: $0.2147, 85.9%)
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - Generating proposal for generation 6
+2026-11-02 12:18:05 - shinka.database.parents - INFO - Island 1 => Probabilities: [0.9999092083843409, 9.079161565902182e-05]
+2026-11-02 12:18:05 - shinka.database.parents - INFO - Island 1 => Scores: [0.46926110649268454, 0.4303079963466285]
+2026-11-02 12:18:05 - shinka.database.parents - INFO - Sampled parent 14d7c5c9-3a25-46f1-af5d-a03037be01f6 (Gen: 0, Score: 0.4693, Children: 1, Island: 1)
+2026-11-02 12:18:05 - shinka.database.inspirations - INFO - Sampled 1 archive inspirations: ['b0542137-1207-4ddc-9a25-b1c28241c570 (Gen: 5, Score: 0.4303, Island: 1)']
+              Parent & Context Sampling Summary - Gen 6 | Total Cost: $0.21 (Novelty: 1/3, Resample: 1/3)               
+┏━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━━┳━━━━━━┓
+┃ Role        ┃ Gen  ┃ Island  ┃  ✓/✗  ┃    Score ┃ Patch Name                      ┃ Type   ┃ Compl… ┃    Cost ┃ Time ┃
+┡━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━╇━━━━━━┩
+│ PARENT      │  0   │   I-1   │   ✓   │    0.469 │ initial_program                 │ init   │    1.0 │  $0.000 │ 22.… │
+│ Archive-1   │  5   │   I-1   │   ✓   │    0.430 │ compact_stoplist_4gram_bloom    │ full   │    1.0 │  $0.044 │ 17.… │
+└─────────────┴──────┴─────────┴───────┴──────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────┘
+2026-11-02 12:18:05 - shinka.database.inspirations - INFO - Built context: 1 programs (ascending, scores: ['0.4303'])
+2026-11-02 12:18:05 - shinka.core.async_runner - INFO - Generated patch type: diff
+2026-11-02 12:18:05 - shinka.llm.llm - INFO - ==> SAMPLING:
+  local/claude-sonnet-5-5@http://127.0.0.1:63378/v1   1.0000
+2026-11-02 12:18:05 - shinka.llm.llm - INFO - ==> QUERYING: ['local/claude-sonnet-5-5@http://127.0.0.1:63378/v1', '0.5', '16384']
+2026-11-02 12:18:48 - httpx2 - INFO - HTTP Request: POST http://127.0.0.1:63378/v1/chat/completions "HTTP/1.0 200 OK"
+2026-11-02 12:18:48 - shinka.llm.llm - INFO - ==> QUERY: API cost: $0.0646
+2026-11-02 12:18:48 - shinka.core.async_runner - INFO - Applying patch with language: python
+2026-11-02 12:18:48 - shinka.core.async_runner - INFO - Patch type for application: diff
+                         Patch Metadata - Gen 6/500 - Novelty: 1/3 - Resample: 1/3 - Patch: 1/1                         
+╭──────────────────────────┬───────────────────────────────────────────────────────────────────────────────────────────╮
+│ Field                    │ Value                                                                                     │
+├──────────────────────────┼───────────────────────────────────────────────────────────────────────────────────────────┤
+│ patch_type               │ diff                                                                                      │
+│ patch_name               │ stop_gram_6gram_sampled                                                                   │
+│ patch_description        │ The stop-listed 4-grams (those in at least 90% of partitions) are skipped by the filter,  │
+│                          │ so a query made only of such grams can never be pruned. That is the main reason common    │
+│                          │ and medium queries score so low. I add a second kind of feature to the same Bloom filter: │
+│                          │ 6-grams whose three constituent 4-grams are all on the stop-list. These capture the order │
+│                          │ and co-occurrence information that the 4-gram bag misses.                                 │
+│                          │                                                                                           │
+│                          │ To keep the extra load on the filter small, only a hash-selected 1/SAMP of these 6-grams  │
+│                          │ is inserted. A query checks a 6-gram only if it is all-stop and falls in the sampled      │
+│                          │ class. The check is sound: whenever the partition contains such a 6-gram, build inserted  │
+│                          │ it, because stop status depends only on the gram's code and the sampling depends only on  │
+│                          │ the 6-gram's bytes. Queries with no sampled 6-gram simply fall through to True, as        │
+│                          │ before. The 6-gram positions come from an independent multiplicative hash.                │
+│ num_applied              │ 3                                                                                         │
+│ api_costs                │ $0.0646                                                                                   │
+│ error_attempt            │ None                                                                                      │
+│ system_prompt_id         │ None                                                                                      │
+│ model_name               │ local/claude-sonnet-5-5@http://127.0.0.1:63378/v1                                         │
+│ temperature              │ 0.0                                                                                       │
+│ max_tokens               │ 16384                                                                                     │
+│ diff_summary             │ added: 27; deleted: 0; modified: 4;                                                       │
+╰──────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────╯
+2026-11-02 12:18:48 - shinka.core.async_runner - INFO - Getting code embedding for generation 6...
+2026-11-02 12:18:48 - shinka.core.async_runner - INFO - API cost budget reached: actual=$0.2147 + in-flight=$0.0646 = $0.2793 >= $0.25. Stopping evolution...
+2026-11-02 12:18:48 - shinka.core.async_runner - INFO - ⏳ Waiting for 0 running jobs and 1 active proposals to complete...
+2026-11-02 12:18:48 - shinka.core.async_runner - INFO - Code embedding completed for generation 6 (cost: $0.0003)
+2026-11-02 12:18:48 - shinka.core.async_novelty_judge - INFO - Top-5 similarity scores: ['0.98', '0.98']
+2026-11-02 12:18:48 - shinka.core.async_novelty_judge - INFO - NOVELTY CHECK: Accepting program due to low similarity (0.982 <= 0.99)
+2026-11-02 12:18:49 - shinka.launch.local - INFO - Submitted local process with PID: 98138
+2026-11-02 12:18:49 - shinka.launch.local - INFO - Launched local command: /Users/philippthiessen/Developer/University/bloom-and-beyond/.venv/bin/python3 /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/evaluate.py --program_path /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_6/main.py --results_dir /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/gen_6/results --arm military_history --split dev --scorer modal
+2026-11-02 12:18:49 - shinka.core.async_runner - INFO - Proposal → Eval: gen 6 submitted for eval (cost: $0.0648, total: $0.2795 (111.8%)). Running jobs: 1/1, Proposals: 1/2
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ✅ Job ProcessWithLogging(PID: 98138) completed (gen 6) after 67.9s
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - 🔄 Processing 1 completed jobs: gens [6] (cost: $0.2795, 111.8%)
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - 🔄 SAFE PROCESSING: Starting job ProcessWithLogging(PID: 98138) (gen 6)
+2026-11-02 12:19:13 - shinka.launch.local - INFO - Monitoring local process with PID: 98138...
+2026-11-02 12:19:13 - shinka.launch.local - INFO - Process 98138 completed with return code: 0
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - 📂 RESULTS: Got results for ProcessWithLogging(PID: 98138): True
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ✅ VALID RESULTS: ProcessWithLogging(PID: 98138) has valid results - correct=True, score=0.48936092241786844
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - 💾 DB ADD: Adding program to database for ProcessWithLogging(PID: 98138) (gen 6)...
+2026-11-02 12:19:13 - shinka.database.dbase - INFO - Program 41fe6508-9672-4a61-9ec8-1566e8362d63 added to DB - score: 0.48936092241786844.
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ✅ DB SUCCESS: Program 41fe6508-9672-4a61-9ec8-1566e8362d63 successfully added to database for ProcessWithLogging(PID: 98138) (gen 6)
+2026-11-02 12:19:13 - shinka.database.dbase - INFO - New best program: 41fe6508-9672-4a61-9ec8-1566e8362d63 (gen: 3 → 6, score: 0.4707 → 0.4894, island: 0 → 1)
+                                 Program Evaluation Summary - Gen 6 | Total Cost: $0.28                                 
+╭─────────────┬─────────┬───────────────┬─────────┬─────────────────────────────────┬────────┬────────┬─────────┬──────╮
+│  GenID: 6   │ Island  │    Status     │   Score │ Patch Name                      │ Type   │ Compl… │    Cost │ Time │
+├─────────────┼─────────┼───────────────┼─────────┼─────────────────────────────────┼────────┼────────┼─────────┼──────┤
+│ Best: 0.489 │   I-1   │   ✓ Correct   │   0.489 │ stop_gram_6gram_sampled         │ diff   │    1.0 │  $0.065 │ 24.… │
+╰─────────────┴─────────┴───────────────┴─────────┴─────────────────────────────────┴────────┴────────┴─────────┴──────╯
+                                            FixedSampler (fixed prior probs)                                            
+╭──────────────────────────────────────────────────────────┬──────┬────────────────────┬───────────────┬───────────────╮
+│ arm                                                      │    n │           tot_cost │          base │          prob │
+├──────────────────────────────────────────────────────────┼──────┼────────────────────┼───────────────┼───────────────┤
+│ local/claude-sonnet-5-5                                  │    6 │             0.2747 │        0.4693 │        1.0000 │
+╰──────────────────────────────────────────────────────────┴──────┴────────────────────┴───────────────┴───────────────╯
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - New best program found: gen 6, id 41fe65... Copied to /Users/philippthiessen/Developer/University/bloom-and-beyond/runs/smoke/sh-mh-02/shinka/best
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ✅ JOB COMPLETE: Finished processing ProcessWithLogging(PID: 98138) - program 41fe6508-9672-4a61-9ec8-1566e8362d63 added (gen 6)
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ✅ Successfully processed 1/1 jobs
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ✅ Completed generations updated: 6 -> 7 (cost: $0.2795/$0.25, 111.8%)
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ✅ All running jobs completed. Total programs in database: 0 submitted, 0 still running.
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - 🛑 Job monitor setting should_stop signal (cost limit reached, all jobs processed)
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - 🏁 Job monitor setting finalization_complete signal
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - Job monitor task exited
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - 🔄 Performing final embedding recomputation and meta summary...
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - Starting final PCA/embedding recomputation...
+2026-11-02 12:19:13 - shinka.core.async_runner - INFO - ⚠️  This may take a while for large datasets...
+2026-11-02 12:19:13 - shinka.database.async_dbase - INFO - Forcing final embedding and cluster recomputation...
+2026-11-02 12:19:13 - shinka.database.async_dbase - INFO - Scheduled embedding recomputation after 10 program additions
+2026-11-02 12:19:13 - shinka.database.dbase - INFO - Recomputing PCA-reduced embedding features for 8 programs.
+2026-11-02 12:19:13 - shinka.database.dbase - INFO - Computing 2D PCA reduction...
+2026-11-02 12:19:14 - shinka.database.dbase - INFO - 2D PCA reduction completed
+2026-11-02 12:19:14 - shinka.database.dbase - INFO - Computing 3D PCA reduction...
+2026-11-02 12:19:14 - shinka.database.dbase - INFO - 3D PCA reduction completed
+2026-11-02 12:19:14 - shinka.database.dbase - INFO - Computing GMM clustering with 4 clusters...
+2026-11-02 12:19:14 - shinka.database.dbase - INFO - GMM clustering completed
+2026-11-02 12:19:14 - shinka.database.dbase - INFO - Successfully updated embedding features for 8 programs.
+2026-11-02 12:19:14 - shinka.database.async_dbase - INFO - Background embedding recomputation completed
+2026-11-02 12:19:14 - shinka.database.async_dbase - INFO - Final embedding and cluster recomputation complete.
+2026-11-02 12:19:14 - shinka.core.async_runner - INFO - Final PCA/embedding recomputation completed successfully
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - 🏁 All final operations completed, proceeding to cleanup...
+2026-11-02 12:19:15 - shinka.database.async_dbase - INFO - 🔧 Closing async database with monitoring...
+2026-11-02 12:19:15 - shinka.database.async_dbase - INFO - Async database closed
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - ================================================================================
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - ASYNC EVOLUTION COMPLETED
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - ================================================================================
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Target generations: 500
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Stored programs: 7
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Generations without program (proposal generation exhausted retries): 0
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Generation IDs without program after proposal retries: []
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Total proposals generated: 6
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Total API cost: $0.2795
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - API cost budget usage: 111.8% ($0.2795 / $0.25)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Total runtime: 315.25 seconds
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Average time per proposal: 52.54 seconds
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - ----------------------------------------
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - FINAL OPERATIONS STATUS:
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - PCA/Embedding recomputation: COMPLETED
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Meta summary generation: SKIPPED (no meta summarizer)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - ----------------------------------------
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - ----------------------------------------
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - TIMING BOTTLENECK SUMMARY:
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Programs analyzed: 6 (generation > 0 with persisted metadata)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Sampling: mean=30.10s median=28.42s p90=43.39s max=43.39s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Evaluation: mean=18.32s median=18.17s p90=24.56s max=24.56s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Eval->Postprocess Wait: mean=0.00s median=0.00s p90=0.00s max=0.00s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Postprocess Hot Path: mean=0.01s median=0.01s p90=0.01s max=0.01s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Postprocess->Apply Wait: mean=0.00s median=0.00s p90=0.00s max=0.00s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Side-Effect Apply: mean=0.01s median=0.01s p90=0.01s max=0.01s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Pipeline Unaccounted: mean=0.00s median=0.00s p90=0.00s max=0.00s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - End-to-End w/ Side Effects: mean=48.44s median=46.61s p90=67.97s max=67.97s (n=6)
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Top Eval->Postprocess Waits: gen 1=0.0s, gen 5=0.0s, gen 6=0.0s, gen 3=0.0s, gen 4=0.0s
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Top Postprocess->Apply Waits: gen 1=0.0s, gen 5=0.0s, gen 6=0.0s, gen 2=0.0s, gen 3=0.0s
+2026-11-02 12:19:15 - shinka.core.async_runner - INFO - Top Side-Effect Apply Durations: gen 6=0.0s, gen 1=0.0s, gen 3=0.0s, gen 5=0.0s, gen 4=0.0s
+        Program Database Summary                       Best Program              
+╭──────────────────────┬───────────────╮ ╭────────────────┬─────────────────────╮
+│ Metric               │ Value         │ │ Attribute      │ Value               │
+├──────────────────────┼───────────────┤ ├────────────────┼─────────────────────┤
+│ Overall Best Score   │ 0.49          │ │ ID             │ 41fe6508...         │
+│ Total Programs       │ 8 / 500       │ │ Generation     │ 6                   │
+│ Correct Programs     │ 8 / 8 (100%)  │ │ Complexity     │ 1.00                │
+│ Archived Programs    │ 8 / 40 (20%)  │ │ Embedding[0]   │ -0.00               │
+│ Island Populations   │ I0: 5 | I1: 3 │ │ Metric: Score  │ 0.49                │
+│ Migration Policy     │ 10G, 0%(E)    │ │ Timestamp      │ 2026-11-02 12:19:13 │
+╰──────────────────────┴───────────────╯ ╰────────────────┴─────────────────────╯
+          Cost & Stats Summary                                                   
+╭─────────────────────────┬────────────╮                                         
+│ Metric                  │ Value      │                                         
+├─────────────────────────┼────────────┤                                         
+│ Total API Cost          │ $0.27      │                                         
+│ Total Embedding Cost    │ $0.00      │                                         
+│ Total Novelty Cost      │ $0.00      │                                         
+│ Total Meta Cost         │ $0.00      │                                         
+│ Total Combined Cost     │ $0.28      │                                         
+│ Total Compute           │ 0h 2m 34s  │                                         
+╰─────────────────────────┴────────────╯                                         
+                                            Top 10 Best Performing Programs                                             
+╭──────┬──────┬────┬────────┬──────────┬────────────────────────────────┬────────┬────────┬────────┬───────────────────╮
+│ Rank │ Gen  │ ✓… │  Score │ Complex… │ Patch Name                     │ Type   │ Island │ Child… │ Timestamp         │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #1  │  6   │ ✓  │  0.489 │      1.0 │ stop_gram_6gram_sampled        │ diff   │   I1   │      0 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:19:13          │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #2  │  3   │ ✓  │  0.471 │      1.0 │ stoplist_u4_storage            │ diff   │   I0   │      1 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:16:33          │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #3  │  0   │ ✓  │  0.469 │      1.0 │ initial_program                │ init   │   I0   │      3 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:14:22          │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #4  │  0   │ ✓  │  0.469 │      1.0 │ initial_program                │ init   │   I1   │      2 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:14:22          │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #5  │  1   │ ✓  │  0.463 │      1.0 │ compact_stoplist_u32           │ diff   │   I0   │      0 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:14:58          │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #6  │  2   │ ✓  │  0.448 │      1.0 │ bloom_4gram_stoplist_u4_lower_ │ full   │   I0   │      0 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:15:51          │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #7  │  5   │ ✓  │  0.430 │      1.0 │ compact_stoplist_4gram_bloom   │ full   │   I1   │      0 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:18:05          │
+├──────┼──────┼────┼────────┼──────────┼────────────────────────────────┼────────┼────────┼────────┼───────────────────┤
+│  #8  │  4   │ ✓  │  0.394 │      1.0 │ hash_sampled_ngrams            │ diff   │   I0   │      0 │ 2026-11-02        │
+│      │      │    │        │          │                                │        │        │        │ 12:17:14          │
+╰──────┴──────┴────┴────────┴──────────┴────────────────────────────────┴────────┴────────┴────────┴───────────────────╯

@@ -1,0 +1,41 @@
+<NAME>
+hash_sampled_ngrams
+</NAME>
+
+<DESCRIPTION>
+The 4-gram Bloom filter is badly saturated: a partition has roughly 100K distinct 4-grams after the stop-list, but only about 50K bits. Each check therefore has a high false-positive rate. I insert only a hash-selected half of the 4-grams (the selection depends only on the n-gram's value, so build and query agree). The query checks only the n-grams in that sampled class. This roughly halves the fill, so each check becomes much more selective. Longer queries still have several sampled n-grams to check, which should improve pruning at lengths 10 and 16. Short queries lose some checks, but the lower fill compensates. A query with no sampled n-gram falls through to True, which keeps the answer sound. Sampling is applied to every n-gram, including stop-listed ones, and the stop-list is applied independently, so soundness is preserved.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+CONSTANTS
+=======
+THRESHOLD = 0.9
+SAMPLE = 128  # out of 256: share of n-grams that are recorded
+SMULT = 0xD6E8FEB86659FD93
+CONSTANTS
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+        codes = codes[stop[at] != codes]
+    if len(codes):
+        sel = ((codes * np.uint64(SMULT)) >> np.uint64(56)) < np.uint64(SAMPLE)
+        codes = codes[sel]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+=======
+        if code in stop:
+            continue
+        if (((code * SMULT) % (1 << 64)) >> 56) >= SAMPLE:
+            continue
+        for constant in CONSTANTS:
+>>>>>>> REPLACE
+
+</DIFF>

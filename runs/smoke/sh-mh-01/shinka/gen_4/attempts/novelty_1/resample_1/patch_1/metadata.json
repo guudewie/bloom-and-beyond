@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom4_u4_stoplist_tuned",
+  "patch_description": "This is a small, safe refinement of the starting design, not a new algorithm. I had no way to evaluate bigger changes, so I kept the structure and changed how the stop-list is stored and learned.\n\n- **Stop-list storage:** a 4-gram fits in 32 bits, so the stop-list is stored as `<u4` instead of `<u8`. This halves the per-partition charge for the same number of stop-listed grams. The cheaper list lets me use a lower stop-list threshold (0.8) without paying more per partition. A lower threshold removes more of the near-universal grams from each summary, which lowers the Bloom fill and so the false positives for the grams that can still rule a partition out.\n- **Stop-list learning:** training samples every 4th partition, which gives steadier document-frequency estimates than the starting program's every 10th.\n- **Soundness:** unchanged. A stop-listed query gram is skipped, and the query is rejected only if a non-stop gram's bit is unset. Queries shorter than 4 bytes have no grams and return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:09:49.067205",
+  "llm_cost": 0.049288,
+  "llm_model": "claude-sonnet-5-5"
+}

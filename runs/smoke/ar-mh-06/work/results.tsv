@@ -1,0 +1,31 @@
+commit	score	pruned	violations	status	description
+af19371	0.4758	0.4561	0	keep	starting program
+cbaf059	0.5006	0.4729	0	keep	exact-bit vocab 36000 top-df grams + 1500B bloom
+b4e7c94	0.4596	0.4447	0	discard	stop threshold 0.6 with vocab
+1d79a75	0.5126	0.4704	0	keep	stop threshold 0.99 with vocab
+bc23172	0.0000	0.0000	0	crash	no stop list; empty-array bug
+bc23172	0.4997	0.4527	0	discard	no stop list, guarded
+bc23172	0.4392	0.3969	0	discard	stop 0.99, V=44000 (bloom too small)
+7914839	0.5367	0.4944	0	keep	stop 0.99, V=28000
+7d44f50	0.5305	0.4894	0	discard	stop 0.99, V=20000
+bea0ef5	0.5337	0.4922	0	discard	stop 0.99, V=24000
+ed58f17	0.4823	0.4527	0	discard	vocab by df*(1-df)
+4179f37	0.5367	0.4944	0	discard	clipped df vocab (identical)
+bd44fc9	0.5364	0.4941	0	discard	STEP=1 no gain
+8fa09c3	0.5252	0.4699	0	discard	20000 4g + 8000 5g vocab
+3467b7e	0.5110	0.4690	0	discard	bloom k=2
+446e0bd	0.5360	0.4921	0	discard	stop 0.995
+03dabe9	0.5252	0.4829	0	discard	V=32000
+f25a7f1	0.5337	0.4919	0	discard	V=26000
+9f09676	0.4990	0.4649	0	discard	case-folded grams
+afec64f	0.3720	0.3572	0	discard	N=3
+3619e94	0.0984	0.0885	0	discard	N=5 (shared stored as u32, truncation bug)
+3619e94	0.4186	0.3516	0	discard	N=5 u64 shared
+d18a4f2	0.4912	0.4494	0	discard	bloom + 5-grams (overfills bloom)
+d658032	0.5355	0.4938	0	discard	ignore next 10000 grams
+285f661	0.5265	0.4856	0	discard	ignore next 40000 grams
+cacc2f6	0.5338	0.4955	0	discard	stop 0.97 V=28000
+4ca81d9	0.4995	0.4663	0	discard	vocab rank p*(1-p^2)
+e18a9a2	0.5325	0.4903	0	discard	hash multiplier noise check (~0.004 noise)
+5a3ce3d	0.5230	0.4843	0	discard	learned bucket sharing 40000 grams/28000 bits
+8be144e	0.5277	0.4901	0	discard	fold digits

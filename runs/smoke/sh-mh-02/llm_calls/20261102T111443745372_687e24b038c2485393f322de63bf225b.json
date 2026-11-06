@@ -1,0 +1,73 @@
+{
+  "id": "687e24b038c2485393f322de63bf225b",
+  "timestamp": "2026-11-02T11:14:43.745372+00:00",
+  "model": "claude-haiku-5-5",
+  "reasoning_effort": "low",
+  "duration_s": 5.35,
+  "system_message": "You are an expert code reviewer tasked with determining if two code snippets are meaningfully different from each other.\n\nYour job is to analyze both programs and determine if the proposed code introduces meaningful changes compared to the existing code. Consider:\n\n1. **Algorithmic differences**: Different approaches, logic, or strategies\n2. **Structural changes**: Different data structures, control flow, or organization\n3. **Functional improvements**: New features, optimizations, or capabilities\n4. **Implementation variations**: Different ways of achieving the same goal that could lead to different performance characteristics\n5. **Hyperparameter changes**: Different hyperparameters that could lead to different performance characteristics\n\nIgnore trivial differences like:\n- Variable name changes\n- Minor formatting or style changes\n- Comments or documentation changes\n- Insignificant refactoring that doesn't change the core logic\n\nRespond with:\n- **NOVEL**: If the codes are meaningfully different\n- **NOT_NOVEL**: If the codes are essentially the same with only trivial differences\n\nAfter your decision, provide a brief explanation of your reasoning.",
+  "user_message": "Please analyze these two code snippets:\n\n**EXISTING CODE:**\n```python\n# EVOLVE-BLOCK-START\nimport math\n\nimport numpy as np\n\nBUDGET_BYTES = 6_250\n# Every partition pays ceil(len(shared) / PARTITIONS) bytes, for the arm's training partitions.\nPARTITIONS = 6926\nSTEP = 10\nN = 4\nK = 1\nTHRESHOLD = 0.9\nCONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]\n\n\ndef codes_of(data: bytes) -> np.ndarray:\n    \"\"\"Every n-gram of the data, as a little-endian integer.\"\"\"\n    buf = np.frombuffer(data, dtype=np.uint8)\n    windows = max(len(buf) - N + 1, 0)\n    codes = np.zeros(windows, dtype=np.uint64)\n    for j in range(N):\n        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)\n    return codes\n\n\ndef train(partitions) -> bytes:\n    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]\n    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)\n    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype(\"<u8\").tobytes()\n\n\ndef build(text: bytes, shared: bytes) -> bytes:\n    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8\n    codes = codes_of(text)\n    stop = np.frombuffer(shared, dtype=\"<u8\")\n    if len(stop):\n        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)\n        codes = codes[stop[at] != codes]\n    bits = np.zeros(size, dtype=bool)\n    for constant in CONSTANTS:\n        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)\n        bits[positions.astype(np.int64)] = True\n    return np.packbits(bits, bitorder=\"little\").tobytes()\n\n\n_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process\n\n\ndef may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:\n    if shared not in _STOP_SETS:\n        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype=\"<u8\").tolist())\n    stop = _STOP_SETS[shared]\n    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8\n    for i in range(len(query) - N + 1):\n        code = int.from_bytes(query[i:i + N], \"little\")\n        if code in stop:\n            continue\n        for constant in CONSTANTS:\n            position = (((code * constant) % (1 << 64)) >> 32) % size\n            if not (summary[position >> 3] >> (position & 7)) & 1:\n                return False\n    return True\n# EVOLVE-BLOCK-END\n\n```\n\n**PROPOSED CODE:**\n```python\n# EVOLVE-BLOCK-START\nimport math\n\nimport numpy as np\n\nBUDGET_BYTES = 6_250\n# Every partition pays ceil(len(shared) / PARTITIONS) bytes, for the arm's training partitions.\nPARTITIONS = 6926\nSTEP = 10\nN = 4\nK = 1\nTHRESHOLD = 0.75\nCONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]\n\n\ndef codes_of(data: bytes) -> np.ndarray:\n    \"\"\"Every n-gram of the data, as a little-endian integer.\"\"\"\n    buf = np.frombuffer(data, dtype=np.uint8)\n    windows = max(len(buf) - N + 1, 0)\n    codes = np.zeros(windows, dtype=np.uint64)\n    for j in range(N):\n        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)\n    return codes\n\n\ndef train(partitions) -> bytes:\n    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]\n    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)\n    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype(\"<u4\").tobytes()\n\n\ndef build(text: bytes, shared: bytes) -> bytes:\n    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8\n    codes = codes_of(text)\n    stop = np.frombuffer(shared, dtype=\"<u4\").astype(np.uint64)\n    if len(stop):\n        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)\n        codes = codes[stop[at] != codes]\n    bits = np.zeros(size, dtype=bool)\n    for constant in CONSTANTS:\n        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)\n        bits[positions.astype(np.int64)] = True\n    return np.packbits(bits, bitorder=\"little\").tobytes()\n\n\n_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process\n\n\ndef may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:\n    if shared not in _STOP_SETS:\n        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype=\"<u4\").tolist())\n    stop = _STOP_SETS[shared]\n    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8\n    for i in range(len(query) - N + 1):\n        code = int.from_bytes(query[i:i + N], \"little\")\n        if code in stop:\n            continue\n        for constant in CONSTANTS:\n            position = (((code * constant) % (1 << 64)) >> 32) % size\n            if not (summary[position >> 3] >> (position & 7)) & 1:\n                return False\n    return True\n# EVOLVE-BLOCK-END\n```\n\nAre these codes meaningfully different? Respond with NOVEL or NOT_NOVEL followed by your explanation.",
+  "reasoning": "",
+  "response": "**NOVEL**\n\nThe two snippets differ in three meaningful ways:\n\n1. **Threshold hyperparameter**: `THRESHOLD` changes from `0.9` to `0.75`. In `train`, this controls how many sampled partitions a n-gram must appear in to be kept as a stop-list entry, so it directly changes which n-grams are filtered out and therefore the resulting summary contents and false-positive behavior.\n\n2. **Stop-list encoding width**: The stop-list is serialized and parsed as `<u8` (64-bit) in the original, but as `<u4` (32-bit) in the proposed version. In `train`, the output is cast to `<u4`, which truncates the 64-bit n-gram codes. Since `N = 4` means codes are at most 32 bits, nothing is lost in practice, but the stop-list byte layout, its size in the output, and the comparisons in `build` and `may_contain` all change.\n\n3. **Stop-list conversion in `build`**: The proposed code adds `.astype(np.uint64)` after reading the stop-list as `<u4`, so that the `searchsorted` and equality comparisons against `codes` (which are `uint64`) remain type-consistent. The original reads `<u8` directly and needs no conversion.\n\nThese are not cosmetic changes: they alter the stop-list serialization format, the threshold that determines its contents, and the data types used in the lookup path, all of which can affect both the summary size budget and the accuracy of the membership test.",
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 3199,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 489,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 3199,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 489,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 3199,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3199
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "cost_usd": 0.0008845000000000001,
+  "extra": {
+    "exit_code": 0,
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 1,
+    "total_cost_usd": 0.0008845000000000001,
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 489,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 3199,
+        "webSearchRequests": 0,
+        "costUSD": 0.0008845000000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 3199,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "api_error_status": null
+  }
+}

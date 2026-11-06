@@ -1,0 +1,101 @@
+{
+  "run": "smoke/ar-mh-02",
+  "method": "autoresearch",
+  "arm": "military_history",
+  "split": "dev",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "budget_usd": 0.05,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch",
+    "Agent",
+    "Task"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/dev_military_history",
+  "commit": "a3530278b00d7b04be111bfeda5cc52adcdfb42e",
+  "uncommitted": [
+    "M cloud/upload.py",
+    "?? methods/autoresearch/PROGRAM.md",
+    "?? methods/autoresearch/hooks.py",
+    "?? methods/autoresearch/meter.py",
+    "?? methods/autoresearch/run.py",
+    "?? methods/autoresearch/submit.py",
+    "?? methods/autoresearch/test_autoresearch.py",
+    "?? methods/cost.py"
+  ],
+  "started": "2026-11-02T11:20:21+00:00",
+  "where": "modal",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      16384
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M6DZTDK0AS86JNV4CVCMNW2R"
+    ]
+  },
+  "ended": "2026-11-02T11:29:06+00:00",
+  "summary": {
+    "submissions": 13,
+    "best_fitness": 0.47334950343265575,
+    "scoring_failures": 0,
+    "cost_usd": 0.050461,
+    "budget_usd": 0.05,
+    "over_budget_usd": 0.000461,
+    "stopped_by_budget": true,
+    "model_calls": 60,
+    "models": {
+      "claude-haiku-5-5": {
+        "calls": 60,
+        "cost_usd": 0.050461,
+        "tokens": {
+          "input_tokens": 120,
+          "cache_write_1h": 52886,
+          "cache_write_5m": 0,
+          "cache_read_input_tokens": 2725490,
+          "output_tokens": 25234
+        }
+      }
+    },
+    "cli_cost_usd": 0.050461,
+    "sessions": [
+      {
+        "subtype": "error_max_budget_usd",
+        "is_error": true,
+        "num_turns": 61,
+        "duration_ms": 498960,
+        "total_cost_usd": 0.05046110000000001,
+        "stop_reason": "end_turn",
+        "result": null
+      }
+    ],
+    "tool_calls": 27,
+    "tool_cpu_seconds": 27.2,
+    "scoring_cpu_seconds": 357.2,
+    "cpus": [
+      "{\"family\": \"25\", \"mhz\": \"2449.996\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2449.998\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3049.998\", \"model\": \"1\", \"region\": \"us-central\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3081.138\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3092.943\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3093.494\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3093.545\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3095.605\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3095.907\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3100.607\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3140.619\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3145.151\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"6\", \"mhz\": \"2699.998\", \"model\": \"143\", \"region\": \"sa\", \"vendor\": \"GenuineIntel\"}"
+    ],
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ]
+  }
+}

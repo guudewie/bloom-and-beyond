@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 2,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_threshold_u32_stoplist",
+  "patch_description": "The crossover partner adds hash-based 4-gram sampling. Its score (0.38) is below the current program's (0.48), because unselected query grams give no pruning evidence. Short 6-byte queries have only 3 grams, so sampling hurts them the most. I did not take that part.\n\nI kept the idea behind both programs, which is to remove load from the Bloom filter. The bit array is heavily loaded, with tens of thousands of distinct 4-grams in 50k bits. I do this without losing any query evidence in three ways:\n- The stop-list is stored as uint32 instead of uint64, since a 4-gram fits in 4 bytes. This halves its per-partition cost.\n- The stop threshold drops from 0.9 to 0.4. Grams present in at least 40% of partitions are weak filters anyway, and removing them frees many Bloom bits for discriminative grams.\n- K stays at 1, as in both programs.\n\nSoundness is preserved. A gram on the stop-list is skipped in both build and query, and any other gram must have its bit set. The stop-list is deterministic and shared.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:11:39.479350",
+  "llm_cost": 0.037276000000000004,
+  "llm_model": "claude-sonnet-5-5"
+}

@@ -1,0 +1,14 @@
+commit	score	pruned	violations	status	description
+a2efe5d	0.4693	0.4493	0	keep	starting program unchanged
+51f9572	0.4375	0.4106	0	discard	5-grams instead of 4-grams
+1026d53	0.3308	0.3238	0	discard	3-grams instead of 4-grams
+9006562	0.4600	0.4418	0	discard	two hash functions over 4-grams
+7354415	0.3502	0.3344	0	discard	split budget: 4-gram (stop-listed) + 8-gram filter
+c39c101	0.4431	0.4343	0	discard	stop-list threshold 0.6 instead of 0.9
+8d434cc	0.4732	0.4503	0	keep	stop-list threshold 0.97 instead of 0.9
+d0c20a6	0.4642	0.4403	0	discard	stop-list threshold 0.99
+ac479c7	0.4688	0.4489	0	discard	stop-list threshold 0.95
+56f4214	0.4732	0.4503	0	discard	stop-list threshold 0.965 (ties 0.97, same stop-list)
+8f507bb	0.4462	0.4257	0	discard	two hash functions with stop-list threshold 0.97
+b1df1d1	0.4733	0.4502	0	keep	stop-list learned from all training partitions (STEP=1)
+c0327b6	0.4674	0.4440	0	discard	stop-list threshold 0.975 with STEP=1

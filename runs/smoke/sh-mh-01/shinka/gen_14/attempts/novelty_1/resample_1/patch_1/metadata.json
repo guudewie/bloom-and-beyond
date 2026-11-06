@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "vocab_direct_bitmap_stoplist",
+  "patch_description": "I kept the best-scoring architecture from the prior runs (0.514). It has three parts:\n- A stop-list of near-universal 4-grams, which are skipped on both the build and query side.\n- A collision-free direct-indexed bitmap for the most frequent remaining 4-grams, so they cost no false positives.\n- A hashed Bloom region for all other 4-grams.\n\nI made small changes to the tuning:\n- The stop threshold is lowered to 0.8, so more near-universal grams stop consuming bits.\n- Training samples every 4th partition, which gives better frequency estimates.\n- The vocabulary is raised to 24,000 grams, which costs about 14 bytes of shared charge per partition.\n\nSoundness is unchanged:\n- Stop-listed grams are skipped by both build and query.\n- Vocabulary grams are always set at their exact slot.\n- All other grams are hashed identically in build and query.\n- Queries shorter than 4 bytes return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:26:45.427782",
+  "llm_cost": 0.048666,
+  "llm_model": "claude-sonnet-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "denser_sampling_vocab_tuning",
+  "patch_description": "Same structure as the current program: a stop-list of very common 4-grams, an exact-bit vocabulary of mid-frequency 4-grams, and a hashed single-hash filter for the remaining 4-grams. Changes:\n- train() now samples every 2nd partition instead of every 5th, which gives better document-frequency estimates for choosing the stop-list and vocabulary.\n- Counts are merged in batches, so memory stays bounded.\n- The vocabulary is ranked by d(1-d), the information carried by an exact bit, rather than by raw frequency. This favours 4-grams that split partitions roughly in half.\n- Slightly retuned constants: stop threshold 0.82 and vocabulary of 24,000 grams.\n\nbuild and may_contain are unchanged in logic, so soundness is preserved. Stop-list, vocabulary and hash use are identical in both, and the vocabulary and stop-list are disjoint.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:33:55.892085",
+  "llm_cost": 0.049234,
+  "llm_model": "claude-sonnet-5-5"
+}

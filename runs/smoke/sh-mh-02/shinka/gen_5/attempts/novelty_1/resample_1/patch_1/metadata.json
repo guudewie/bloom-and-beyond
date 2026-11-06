@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compact_stoplist_4gram_bloom",
+  "patch_description": "Same design as the baseline (a single-hash Bloom filter over 4-grams plus a trained stop-list), with three changes:\n- The stop-list is stored as 4-byte codes instead of 8-byte ones, since a 4-gram fits in 32 bits. This halves its cost against the per-partition budget, so a larger stop-list is affordable.\n- The stop threshold drops from 0.9 to 0.4. 4-grams present in at least 40% of partitions are no longer inserted. That empties a large part of each 50,000-bit filter and lowers its fill and false-positive rate for the discriminative 4-grams.\n- Training samples every 8th partition and keeps the sets in uint32 to bound memory.\n\nSoundness is unchanged. Stop-listed 4-grams are skipped at query time, queries shorter than 4 bytes return True, and build and query use the same hash.",
+  "error_msg": null,
+  "timestamp": "2026-11-02T12:17:42.427854",
+  "llm_cost": 0.043192,
+  "llm_model": "claude-sonnet-5-5"
+}

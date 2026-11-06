@@ -1,0 +1,17 @@
+valid: score 0.4664, pruning 45.2% of partitions
+budget: shared summary 52,200 bytes, charging 8 bytes per partition, so each summary may be 6,242 bytes; largest summary 6,242 bytes
+time: answering 29.2 of 150 core-seconds; training 34.4 of 600 seconds
+score per query length (bytes) and selectivity group:
+length/group    score  pruned%  potential%
+6/absent        0.805     80.5       100.0
+6/rare          0.678     67.6        99.6
+6/medium        0.401     37.0        91.8
+6/common        0.109      6.4        35.0
+10/absent       0.885     88.5       100.0
+10/rare         0.610     60.9        99.8
+10/medium       0.291     27.6        94.1
+10/common       0.082      4.8        47.3
+16/absent       0.895     89.5       100.0
+16/rare         0.509     50.8        99.8
+16/medium       0.228     21.7        94.8
+16/common       0.102      6.8        58.8

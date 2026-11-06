@@ -1,0 +1,15 @@
+train 17.6s shared 784815
+build 120.8s per500 87s  max size 6136 lim 6136
+(6, 'absent') 0.597
+(6, 'common') 0.460
+(6, 'medium') 0.501
+(6, 'rare') 0.646
+(10, 'absent') 0.691
+(10, 'common') 0.292
+(10, 'medium') 0.306
+(10, 'rare') 0.694
+(16, 'absent') 0.778
+(16, 'common') 0.584
+(16, 'medium') 0.368
+(16, 'rare') 0.589
+SCORE 0.5420 violations 0 query time per call 3.5us (x8.3M = 29s)

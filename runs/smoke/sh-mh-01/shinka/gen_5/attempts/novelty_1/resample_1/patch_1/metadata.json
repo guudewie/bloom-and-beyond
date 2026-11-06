@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_4gram_u4_stoplist",
+  "patch_description": "The Bloom filter over 4-grams with one hash function stays. The change is how the stop-list is stored. The 4-gram codes fit in 32 bits, but the current program stores them as 8-byte integers, so the shared summary is charged twice what it needs to be (14 bytes per partition). Storing them as 4-byte integers halves that charge. The saved budget pays for a lower stop-list threshold (0.75, where the current program uses 0.85). More very common 4-grams are then left out of every partition's filter, which lowers saturation and false positives for the discriminating 4-grams. Training samples every 4th partition (STEP 4), so the document-frequency estimate is more stable. Soundness is unchanged: a stop-listed 4-gram is skipped in both build and query, and queries under 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:11:11.630675",
+  "llm_cost": 0.039144,
+  "llm_model": "claude-sonnet-5-5"
+}

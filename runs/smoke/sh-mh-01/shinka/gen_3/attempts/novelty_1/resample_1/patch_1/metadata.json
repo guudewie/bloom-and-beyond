@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "compact_stoplist_lower_threshold",
+  "patch_description": "Each 4-gram code fits in 32 bits, so the stop-list can be stored as uint32 instead of uint64. That halves its charge against the per-partition budget. The cheaper stop-list lets the threshold drop from 0.9 to 0.7. More frequent 4-grams are then excluded from every Bloom filter. Those grams give almost no pruning power but fill many bits, so removing them lowers the false-positive rate for the discriminating grams. This should help most for medium, rare and absent queries. Soundness is unchanged: a query gram that is in the stop-list is skipped in may_contain, and the same gram is skipped in build.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:08:23.175498",
+  "llm_cost": 0.02682,
+  "llm_model": "claude-sonnet-5-5"
+}

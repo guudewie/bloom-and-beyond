@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stop_gram_6gram_sampled",
+  "patch_description": "The stop-listed 4-grams (those in at least 90% of partitions) are skipped by the filter, so a query made only of such grams can never be pruned. That is the main reason common and medium queries score so low. I add a second kind of feature to the same Bloom filter: 6-grams whose three constituent 4-grams are all on the stop-list. These capture the order and co-occurrence information that the 4-gram bag misses.\n\nTo keep the extra load on the filter small, only a hash-selected 1/SAMP of these 6-grams is inserted. A query checks a 6-gram only if it is all-stop and falls in the sampled class. The check is sound: whenever the partition contains such a 6-gram, build inserted it, because stop status depends only on the gram's code and the sampling depends only on the 6-gram's bytes. Queries with no sampled 6-gram simply fall through to True, as before. The 6-gram positions come from an independent multiplicative hash.",
+  "error_msg": null,
+  "timestamp": "2026-11-02T12:18:48.209840",
+  "llm_cost": 0.0645755,
+  "llm_model": "claude-sonnet-5-5"
+}

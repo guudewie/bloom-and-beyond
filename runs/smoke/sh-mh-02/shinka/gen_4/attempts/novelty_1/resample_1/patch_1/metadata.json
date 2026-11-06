@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "hash_sampled_ngrams",
+  "patch_description": "The 4-gram Bloom filter is badly saturated: a partition has roughly 100K distinct 4-grams after the stop-list, but only about 50K bits. Each check therefore has a high false-positive rate. I insert only a hash-selected half of the 4-grams (the selection depends only on the n-gram's value, so build and query agree). The query checks only the n-grams in that sampled class. This roughly halves the fill, so each check becomes much more selective. Longer queries still have several sampled n-grams to check, which should improve pruning at lengths 10 and 16. Short queries lose some checks, but the lower fill compensates. A query with no sampled n-gram falls through to True, which keeps the answer sound. Sampling is applied to every n-gram, including stop-listed ones, and the stop-list is applied independently, so soundness is preserved.",
+  "error_msg": null,
+  "timestamp": "2026-11-02T12:16:54.806400",
+  "llm_cost": 0.0395055,
+  "llm_model": "claude-sonnet-5-5"
+}

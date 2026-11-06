@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "compact_stoplist_u32",
+  "patch_description": "A 4-gram fits in 32 bits, but the stop-list stores each one as 8 bytes. Storing them as uint32 halves the shared-summary cost, which lowers the per-partition charge and leaves room for a larger Bloom filter or a longer stop-list. I use that room to lower the stop-list threshold from 0.9 to 0.75. A larger stop-list removes more near-ubiquitous 4-grams from the saturated filters, which should reduce false positives. Soundness is unchanged: build and may_contain skip exactly the same grams. The build code needs `stop` converted back to uint64 so that the searchsorted comparison and the dtype stay consistent.",
+  "error_msg": null,
+  "timestamp": "2026-11-02T12:14:37.639505",
+  "llm_cost": 0.033686,
+  "llm_model": "claude-sonnet-5-5"
+}

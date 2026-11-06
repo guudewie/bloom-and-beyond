@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_u4_t90",
+  "patch_description": "This crossover keeps the design shared by both parents: a one-hash Bloom filter over 4-grams with a learned stop-list. It takes the best parts of each:\n- From the second parent, it stores the stop-list as 4-byte entries (`<u4`). A 4-gram is exactly 32 bits, so 8-byte entries only wasted shared budget. Halving the shared size gives each partition more Bloom bits.\n- From the earlier higher-scoring program, it uses a stricter stop-list threshold of 0.9, which scored better than 0.8 or 0.85. The stop-list stays small and the Bloom filter holds fewer entries.\n- The training sample step is 5, which is more accurate than 10 and still cheap.\n\nSoundness is unchanged. Build and query skip exactly the same stop-listed grams. Queries shorter than 4 bytes loop zero times and return True. The bit position is computed identically in `build` and `may_contain`.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:14:10.411192",
+  "llm_cost": 0.034334,
+  "llm_model": "claude-sonnet-5-5"
+}

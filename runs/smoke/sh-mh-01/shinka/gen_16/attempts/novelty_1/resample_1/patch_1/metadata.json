@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_bloom_crossover_sparse_step",
+  "patch_description": "Crossover of the two stop-list Bloom filter variants. The better parent uses THRESHOLD 0.9 with STEP 10 (a smaller stop list, 77 KB shared, costing 12 bytes per partition) and scored 0.4758, while the STEP 5 / THRESHOLD 0.85 variant has a larger stop list (92 KB) and scored lower. I keep the 0.9 threshold and the sampling step of 10 to reduce the charged shared size, and store the stop list as sorted uint32 (4-grams fit in 32 bits), as in the first prior program. That halves the shared size relative to uint64, cutting the per-partition charge to about 6 bytes, so the Bloom filter gets more bits. A threshold of 0.9 retains the stop-list effect on the highest-frequency 4-grams. The code stays sound: stop-list membership is handled identically in build and may_contain, queries shorter than 4 bytes have no n-grams and return True, and a bit is only checked for 4-grams not in the stop list, which build never inserted.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:29:48.488387",
+  "llm_cost": 0.031149999999999997,
+  "llm_model": "claude-sonnet-5-5"
+}

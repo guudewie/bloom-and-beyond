@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_bloom_crossover_t90",
+  "patch_description": "Crossover of the two programs: the best-scoring variant uses a stop-list threshold of 0.9 (score 0.476), while the current one uses 0.4 (0.42), which makes a large shared stop-list and prunes common queries poorly. I keep the robust guards from the current program (empty-codes check in build) and use the 0.9 threshold. I store the stop-list as 4-byte values, since 4-grams fit in 32 bits, which halves the shared size (about 39 KB instead of 78 KB) and so gives a slightly larger per-partition budget. The remaining logic is unchanged and sound: the same hashing is used in build and may_contain, and stop-listed grams are skipped on both sides. Queries shorter than 4 bytes have no n-grams and return True, which is sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:20:22.847994",
+  "llm_cost": 0.031143999999999998,
+  "llm_model": "claude-sonnet-5-5"
+}

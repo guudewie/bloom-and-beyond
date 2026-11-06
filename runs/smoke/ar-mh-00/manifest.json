@@ -1,0 +1,63 @@
+{
+  "run": "smoke/ar-mh-00",
+  "method": "autoresearch",
+  "arm": "military_history",
+  "split": "dev",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "budget_usd": 0.05,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch",
+    "Agent",
+    "Task"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/dev_military_history",
+  "commit": "a3530278b00d7b04be111bfeda5cc52adcdfb42e",
+  "uncommitted": [
+    "M cloud/upload.py",
+    "?? methods/autoresearch/PROGRAM.md",
+    "?? methods/autoresearch/hooks.py",
+    "?? methods/autoresearch/meter.py",
+    "?? methods/autoresearch/run.py",
+    "?? methods/autoresearch/submit.py",
+    "?? methods/autoresearch/test_autoresearch.py",
+    "?? methods/cost.py"
+  ],
+  "started": "2026-11-02T11:06:23+00:00",
+  "where": "modal",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      16384
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M6DZ0VY5E6JS72BAG614YNEF"
+    ]
+  },
+  "ended": "2026-11-02T11:06:49+00:00",
+  "summary": {
+    "submissions": 0,
+    "best_fitness": null,
+    "scoring_failures": 0,
+    "cost_usd": 0,
+    "budget_usd": 0.05,
+    "over_budget_usd": 0.0,
+    "stopped_by_budget": false,
+    "model_calls": 0,
+    "models": {},
+    "cli_cost_usd": 0,
+    "sessions": [],
+    "tool_calls": 0,
+    "tool_cpu_seconds": 0,
+    "scoring_cpu_seconds": 0,
+    "cpus": [],
+    "images": []
+  }
+}

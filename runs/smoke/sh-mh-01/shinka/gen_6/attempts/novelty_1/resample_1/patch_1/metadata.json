@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_vocab_bitmap_entropy_select",
+  "patch_description": "This replaces the hashed Bloom filter with an exact presence bitmap over a trained vocabulary of 4-grams.\n\n- **train** samples every 10th partition and computes each 4-gram's document frequency p. It keeps the 49,000 4-grams with the highest p(1-p). These are the grams that split partitions most evenly, so each bit is as informative as possible. Very common grams (p near 1) and very rare grams (p near 0) are dropped. The vocabulary is stored sorted as uint32.\n- **build** sets bit i of the summary if vocabulary gram i occurs in the partition. There are no hash collisions, so there are no false positives from bit sharing. A partition's summary is 6,125 bytes.\n- **may_contain** looks up each 4-gram of the query in the vocabulary. If a gram is in the vocabulary and its bit is 0, the partition cannot contain the query, so it returns False. Grams outside the vocabulary are ignored, and queries shorter than 4 bytes return True. This keeps the filter sound.\n\nThe Bloom filter spent bits on rare grams, which have collisions and little pruning power. This design spends every bit on a gram chosen for discriminating power. It should prune far more of the medium and common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:12:56.861060",
+  "llm_cost": 0.042242,
+  "llm_model": "claude-sonnet-5-5"
+}

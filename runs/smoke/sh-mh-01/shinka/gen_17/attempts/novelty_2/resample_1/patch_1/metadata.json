@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 2,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_bloom_step5_u4",
+  "patch_description": "Crossover of the two programs: both are a stop-listed 4-gram Bloom filter with one hash function. The best-scoring parent uses threshold 0.9 with a sampling step of 10, so its stop list is larger (77,760 bytes, 8-byte entries). The current program uses a step of 5 and 4-byte entries, which gives a smaller stop list (38,996 bytes) and a lower score. This version keeps threshold 0.9 and the 4-byte entries, which are safe because the codes are 4 bytes wide. It goes back to a step of 10 so the stop-list is estimated from the same sample as the best parent, and it makes the hash more robust: the high bits of the product are mixed before the modulo. Soundness is preserved because build and may_contain compute the same hash. Storing 4-byte entries halves the shared size, so each summary gets slightly more budget. Stop-list membership uses the same logic in build and query.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:32:41.780674",
+  "llm_cost": 0.030789999999999998,
+  "llm_model": "claude-sonnet-5-5"
+}

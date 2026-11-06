@@ -1,0 +1,33 @@
+<NAME>
+compact_u4_stoplist_lower_threshold
+</NAME>
+
+<DESCRIPTION>
+The 4-gram codes fit in 32 bits, but the stop-list is stored as 8-byte integers, so every stop-listed gram costs twice what it needs to. Storing it as little-endian u4 halves the shared cost. The same budget then holds a larger stop-list, which I get by lowering the threshold from 0.9 to 0.7. Dropping moderately frequent grams from every partition's Bloom filter lowers its fill ratio, so the grams that can actually rule a partition out suffer fewer false positives. This should help most on absent and rare queries. Soundness is unchanged: a stop-listed gram is skipped identically in build and may_contain, and the byte budget still follows len(shared).
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.7
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+=======
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+=======
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    if len(stop):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+=======
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u4").tolist())
+>>>>>>> REPLACE
+
+</DIFF>

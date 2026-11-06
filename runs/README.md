@@ -1,0 +1,16 @@
+# Runs
+
+One row per run. Each run's manifest.json has the rest.
+
+| Run | Method | Arm | Split | Programs | Best fitness | Cost (USD) | Commit | Ended |
+|---|---|---|---|---:|---:|---:|---|---|
+| smoke/sh-mh-01 | ShinkaEvolve | military_history | train | 20 | 0.5144 | 1.18 | a353027 | 2026-11-01 |
+| smoke/sh-mh-00 | ShinkaEvolve | military_history | train | 8 | 0.5844 | 6.38 | a353027 | 2026-11-02 |
+| smoke/ar-mh-00 | autoresearch | military_history | dev | 0 |  | 0.00 | a353027 | 2026-11-02 |
+| smoke/ar-mh-01 | autoresearch | military_history | dev | 8 | 0.4730 | 0.05 | a353027 | 2026-11-02 |
+| smoke/sh-mh-02 | ShinkaEvolve | military_history | dev | 7 | 0.4894 | 0.28 | a353027 | 2026-11-02 |
+| smoke/ar-mh-02 | autoresearch | military_history | dev | 13 | 0.4733 | 0.05 | a353027 | 2026-11-02 |
+| smoke/ar-mh-05 | autoresearch | military_history | train | 3 | 0.5892 | 2.04 | 7efc6cd | 2026-11-02 |
+| smoke/ar-mh-04 | autoresearch | military_history | train | 50 | 0.5364 | 2.01 | 7efc6cd | 2026-11-02 |
+| smoke/ar-mh-03 | autoresearch | military_history | train | 62 | 0.5622 | 2.00 | 7efc6cd | 2026-11-02 |
+| smoke/ar-mh-06 | autoresearch | military_history | train | 31 | 0.5367 | 0.76 | 6b95dfa | 2026-11-02 |

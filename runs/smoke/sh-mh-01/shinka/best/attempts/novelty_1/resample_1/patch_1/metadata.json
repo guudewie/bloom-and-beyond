@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_vocab_bitmap_plus_bloom",
+  "patch_description": "The summary is split into two regions.\n\n- **Exact bitmap region.** train() learns a shared vocabulary of the most widespread, non-stopped 4-grams, i.e. those that occur in many partitions but fewer than 85% of them. Each vocabulary 4-gram gets its own bit in every partition's summary, so there are no hash collisions for the grams that carry most of the pruning power for medium and common queries.\n- **Hashed region.** The remaining bits form a one-hash Bloom filter over all other, rarer 4-grams. These grams are the main source of pruning for absent and rare queries.\n\nStop-list grams are ignored in both regions. A query gram that is in the stop-list is skipped. A query gram that is in the vocabulary is checked at its exact bit. Any other query gram is checked in the Bloom region. This is sound because a partition always sets the bit for every non-stop 4-gram it contains. Queries shorter than 4 bytes always return True.\n\nThe shared data holds a stop count header, the stop-list, and the sorted vocabulary. This costs only about 15 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:23:56.810575",
+  "llm_cost": 0.0486,
+  "llm_model": "claude-sonnet-5-5"
+}

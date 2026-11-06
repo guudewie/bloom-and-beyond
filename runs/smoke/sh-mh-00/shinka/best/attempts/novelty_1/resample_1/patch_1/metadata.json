@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "ribbon_retrieval_tail",
+  "patch_description": "**Idea:** replace the one-hash Bloom tail and the OR-packed medium bits with one homogeneous ribbon retrieval filter. The signature-packed exact bits for frequent grams stay as they are.\n\n**Why it should help**\n- A one-hash Bloom filter at about 0.9 keys per bit has a false-positive rate of about 0.59 per gram. A ribbon filter spends about 1 bit per key for a rate of about 0.5, because it solves a sparse GF(2) linear system instead of setting bits.\n- A multi-gram query multiplies these per-gram rates, so a small gain per gram compounds.\n- The medium dictionary grams (6, 10 and 16 bytes, df 1-20%) now go into the ribbon as ordinary keys:\n  - **Cost:** each costs about one equation only in partitions that contain it, so about 7,000 expected bits buy a much larger dictionary (up to the existing 200k candidate cap) than the old 5,500 OR-packed bits.\n  - **Independence:** each dictionary gram in a query gets its own test. Correlated grams no longer share a single bit, which should mainly help the rare and medium cells.\n\n**How the ribbon works**\n- Each key gets a start position, a 64-bit odd coefficient and a target parity of 0.\n- `build` does on-the-fly elimination in start order, then back-substitutes, filling free variables with random bits.\n- The system is homogeneous, so construction can't fail. Every inserted key satisfies its equation, and a redundant row is implied by the others.\n- A key that wasn't inserted usually has odd parity half the time, which lets `may_contain` reject it.\n\n**Per-partition load control**\n- Ribbon false positives degrade sharply once a region is overloaded, so each summary starts with a 2-byte `level`.\n- Each key has a priority `u` from its hash, with a primary equation at `need = u` and a second at `need = 256 + u`. Only equations with `need < level` are inserted and tested.\n- Crowded partitions shed keys uniformly, leaving those grams untested. Sparse partitions use spare capacity on second equations, which lowers the false-positive rate to 0.25 for those keys.\n- `level` is chosen to fill 96% of the ribbon. The stop-list cutoff targets an average load of 92%.\n\n**Soundness:** a query's grams hash the same way as the same grams in the text, so they get the same dictionary class, equations and `need`. Any gram tested was therefore inserted, and its parity is 0.\n\n**Speed:** query plans are cached and sorted by `need`, so the loop can stop at the first inactive equation.\n\n**Not tested:** I haven't run this program, so the gains above are estimates from the rates, not measured scores.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:56:49.363588",
+  "llm_cost": 0.8775799999999999,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,33 @@
+<NAME>
+compact_stoplist_lower_threshold
+</NAME>
+
+<DESCRIPTION>
+Each 4-gram code fits in 32 bits, so the stop-list can be stored as uint32 instead of uint64. That halves its charge against the per-partition budget. The cheaper stop-list lets the threshold drop from 0.9 to 0.7. More frequent 4-grams are then excluded from every Bloom filter. Those grams give almost no pruning power but fill many bits, so removing them lowers the false-positive rate for the discriminating grams. This should help most for medium, rare and absent queries. Soundness is unchanged: a query gram that is in the stop-list is skipped in may_contain, and the same gram is skipped in build.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.7
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+=======
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+=======
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    if len(stop):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+=======
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u4").tolist())
+>>>>>>> REPLACE
+
+</DIFF>

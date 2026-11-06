@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_u4_t90_step10",
+  "patch_description": "This crossover takes the best-scoring settings from the inspiration program (stop-list threshold 0.9, sampling every 10th partition) and keeps the compact 4-byte stop-list encoding from the current program. A 4-gram fits in 32 bits, so storing the stop-list as `<u4` halves the shared summary. That frees a few more bytes per partition for the Bloom filter. Soundness is unchanged. Stop-listed n-grams are skipped identically in `build` and `may_contain`. Queries shorter than 4 bytes always return True. The Bloom filter has no false negatives.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:19:02.960953",
+  "llm_cost": 0.032852,
+  "llm_model": "claude-sonnet-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "minimizer_windowed_bloom",
+  "patch_description": "The program keeps the stop-list of very common 4-grams from the starting program, but it no longer inserts every 4-gram into the Bloom filter. Each 4-gram gets a pseudo-random 64-bit priority, and stop-list grams get the maximum priority so they are never chosen. The summary stores only the minimum-priority gram of each window of 3 consecutive 4-grams (winnowing). That roughly halves the number of inserted items, so the fixed-size filter is much less saturated and the false-positive rate drops.\n\nThe query side stays sound. Any query of 6 or more bytes has at least one window of 3 consecutive 4-grams. The window minimum computed from the query equals the minimum of the same window in the partition's text, so that value must have been stored. A query window whose grams are all stop-list grams is skipped. Queries shorter than 6 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:25:23.737420",
+  "llm_cost": 0.04672,
+  "llm_model": "claude-sonnet-5-5"
+}

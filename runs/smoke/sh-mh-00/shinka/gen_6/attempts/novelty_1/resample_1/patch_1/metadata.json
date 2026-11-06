@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "homogeneous_ribbon_priority_fill",
+  "patch_description": "**Main change:** I replaced the Bloom part of the summary with a homogeneous ribbon filter, which is a set of linear equations over GF(2). The exact one-gram-one-bit flags and the greedy gram selection stay.\n\n**Why it should help**\n- **Capacity:** A 1-hash Bloom filter reaches a false-positive rate of 0.5 at about 0.7 items per bit. A ribbon filter gives 0.5 per equation at about 0.965 equations per bit, so the same bits hold about 38% more items. That should recover some of the absent and rare pruning the current program lost, while keeping the flags that help common queries.\n- **How it works:** Each gram contributes equations of the form `row \u00b7 z = 0`, each with a 64-bit row at a hashed start position. `build` solves for `z`, using random values for the free columns. A gram that is absent passes each equation with probability 1/2.\n- **Soundness:** All right-hand sides are zero, so the system is always consistent. Construction can't fail, and every stored gram always passes its stored equations.\n\n**Rate-adaptive filling**\n- Every equation has a priority level, and a one-byte header `H` records that only levels below `H` are stored.\n- `build` fills each partition's ribbon up to the target load, and `may_contain` skips any equation at level `H` or above, so skipped equations can't cause a wrong skip.\n- First equations for all grams come first, then second equations for low-frequency 4-grams, then third equations for those grams and second equations for mid-frequency and listed grams.\n- A hash slice divides each priority tier, so an over-full partition drops part of a tier instead of failing, and an under-full one uses its spare space for extra equations.\n\n**Smaller changes**\n- **Key storage:** Shared keys are now 28-bit and delta-coded as u16, about 2 bytes each instead of 4.\n- **Mid list:** A new shared list marks 4-grams with df from 5% up to the stop-list cut. These get fewer equations than rarer grams.\n- **3-grams:** These are now candidates for selection, since one absent 3-gram rules out every query containing it. That is cheap and should help short queries.\n- **Selection threshold:** The lower df limit for candidate grams drops from 2% to 1.5%.\n- **Exact flags:** Their share drops from 45% to 40% of the bits, so the ribbon gets more room.\n\n**Not tested:** I had no way to run this here, so the settings (`EXACT_FRAC`, `BLOOM_N4`, `FILL`, `LOAD`) are reasoned estimates. Answering will also be slower per test than the current bit lookups, because each test reads a 64-bit window and computes its parity. I estimate about 40-60 of the 150 core-seconds.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:46:55.750427",
+  "llm_cost": 0.8128960000000001,
+  "llm_model": "claude-opus-5-5"
+}

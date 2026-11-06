@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "frequency_weighted_ribbon_retrieval",
+  "patch_description": "**Approach:** this is a crossover that keeps the frequent-gram dictionary from the current program and the idea of recording every useful 4-gram from the baseline. It replaces the Bloom-style bit array with a ribbon retrieval structure, a compact linear system over GF(2).\n\n**From the current program:**\n- The Apriori counting stages, novelty filter and 32-bit fingerprint dictionary over lengths 4-16.\n- The single hashing path shared by training, build and queries. Every recorded equation depends only on one gram and the shared tables, which is what keeps answers sound.\n\n**From the baseline:**\n- Moderately frequent 4-grams stay eligible. The current program drops them first, which likely explains why it does worse than the baseline on common queries and on 16-byte rare queries.\n- A stop-list emerges naturally, because grams with df \u2265 0.9 get zero weight.\n\n**New elements:**\n1. **Ribbon filter:** a Bloom bit array with one hash spends about 1.44 bits per item for a 50% false-pass rate. Ribbon retrieval spends about 1.07 bits per equation for the same rate.\n2. **Frequency-weighted equations:** each gram gets a number of 1-bit equations chosen by water-filling, `k = log2(W(1-df)/n) - mu`. Here `W` is a hand-set estimate of how often a class decides a query, and `n` is the class's measured rows per partition. Rare grams get several equations, frequent ones a fraction (chosen deterministically by a hash), and stop grams none.\n3. **Per-partition level:** a one-byte header adjusts `mu` so each partition fills its own capacity.\n4. **Failure handling:** an equation that cannot be satisfied is stored as a 16-bit tag in a small overflow area. If there are too many, build retries once with fewer equations. If that also fails, the partition is flagged as always-pass, which stays sound.\n5. **Full budget use:** the summary size now comes from the actual shared length, rather than a reserved cap that wasted about 59 bytes per partition.\n\n**Query speed:** plans are cached per query and level, test the rarest grams first, and stop at 32 tests to bound CPU time.\n\n**Not yet tested:** I haven't run this program, so its score, its timing and the failure rate at 93% load are all unmeasured. My rough estimate for build is 0.2-0.3 s per partition against a 0.6 s limit, the tightest constraint. The class weights are also estimates rather than values fitted to the data.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:11:28.858167",
+  "llm_cost": 0.946,
+  "llm_model": "claude-opus-5-5"
+}

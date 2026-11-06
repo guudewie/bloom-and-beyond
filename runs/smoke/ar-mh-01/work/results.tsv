@@ -1,0 +1,9 @@
+commit	score	pruned	violations	status	description
+423c879	0.4693	0.4493	0	keep	starting program unchanged
+423c879	0.4687	0.4489	0	discard	stop-list learned from all partitions (STEP=1) instead of every 10th
+7dab2d6	0.4688	0.4489	0	discard	stop-list threshold 0.95 instead of 0.9
+7d09b8b	0.4654	0.4480	0	discard	stop-list threshold 0.85 instead of 0.9
+5e57631	0.4721	0.4529	0	keep	hash constant 2 instead of 1 (K=1)
+1f4604a	0.4729	0.4533	0	keep	hash constant 3 (K=1)
+e76ae04	0.4730	0.4529	0	keep	hash constant 0xFF51AFD7ED558CCD (K=1)
+fbe29c2	0.4723	0.4523	0	discard	hash constant 0xC4CEB9FE1A85EC53 (K=1)

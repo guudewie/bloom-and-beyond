@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "hash_sampled_ngram_filter",
+  "patch_description": "The current filter is fairly saturated: about 50K bits hold the roughly 40-60K unique non-stop 4-grams of a partition. I add deterministic hash-based sampling: only 4-grams whose hash selection bit is set are inserted, and only those 4-grams are checked at query time.\n\nThis is sound. A query that occurs in a partition has all its 4-grams in that partition, so every selected 4-gram of the query was inserted. Queries with no selected 4-gram return True. Halving the load cuts the per-gram false-positive rate, which should help the long queries (10 and 16 bytes) and the rare and medium groups most, because they have many gram checks and each check is now cleaner. Short queries lose some constraints, so the sampling rate is a single constant (SAMPLE_BIT) that is easy to tune.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:07:22.981966",
+  "llm_cost": 0.031486,
+  "llm_model": "claude-sonnet-5-5"
+}

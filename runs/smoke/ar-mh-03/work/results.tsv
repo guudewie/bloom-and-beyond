@@ -1,0 +1,63 @@
+commit	score	pruned	violations	status	description
+27acd33	0.4758	0.4561	0	keep	starting program
+c1	0.5235	0.4964	0	keep	hybrid exact bits top-20k + bloom rest
+f65c15e	0.3834	0.3690	0	discard	hash-sample half
+f65c15e	0.3612	0.3340	0	discard	exact bitmap only top-44k
+f10e3c5	0.5066	0.4814	0	discard	hybrid NG=10000
+8a24521	0.5147	0.4871	0	discard	hybrid NG=30000
+1ffa01c	0.4816	0.4667	0	discard	stop threshold 0.6
+31fbb71	0.5315	0.4935	0	keep	stop threshold 0.97
+ad0ee05	0.0000	0.0000	0	crash	no stop-list, empty array bug
+aa44e8f	0.5290	0.4867	0	discard	stop threshold 0.997
+366d35e	0.5003	0.4714	0	discard	exact set df closest 50%
+06d0570	0.5309	0.4924	0	discard	NG=24000 thr 0.97
+e9c7493	0.3688	0.3250	0	discard	bloom over 5-grams
+a00ab95	0.5161	0.4782	0	discard	bloom part k=2
+1a7ef29	0.5319	0.4943	0	keep	train on every 3rd partition
+54075cd	0.5333	0.4699	0	keep	exact mix 14k 4-grams + 8k 6-grams
+8becb84	0.5335	0.4806	0	keep	17k 4-grams + 3.5k 6-grams
+83ab5d5	0.5418	0.4871	0	keep	16k 4-grams + 6k 8-grams exact
+eb3e190	0.5383	0.4776	0	discard	12k 4g + 10k 8g
+d03beb5	0.5393	0.4895	0	discard	18k 4g + 4k 8g
+305bfe8	0.5320	0.4726	0	discard	15k 4g+3k 6g+4k 8g
+3b10782	0.5296	0.4811	0	discard	16k 4g + 6k 7g
+4f6c79b	0.5411	0.4864	0	discard	STEP6=14
+121be7e	0.5227	0.4844	0	discard	8g capped df<=30%
+4d607bd	0.5379	0.4810	0	discard	14k 4g + 8k 8g
+21a72bb	0.5375	0.4877	0	discard	thr 0.94
+02102a2	0.5343	0.4784	0	discard	thr 0.985
+88e8518	0.5383	0.4862	0	discard	17k 4g + 5k 8g
+e340c5f	0.5375	0.4830	0	discard	u32 shared storage (same design, hash-noise)
+b266aaa	0.5359	0.4815	0	discard	same design other hash multiplier (noise ~0.004)
+7c991d4	0.5376	0.4835	0	discard	+1.5k hashed 12-gram tier (noise-level)
+1e90b06	0.5085	0.4646	0	discard	case-folded grams
+f57bbda	0.5272	0.4754	0	discard	16k 4g + 6k 5g
+322415c	0.5594	0.4929	0	keep	16k 4g + 6k hashed 10-grams
+1e43774	0.5472	0.4941	0	discard	hashed 12-gram tier
+aab0b42	0.5516	0.4910	0	discard	hashed 9-gram tier
+83d8963	0.5549	0.4846	0	discard	13k 4g + 9k 10g
+54504ae	0.5541	0.4850	0	discard	+2k 16-gram tier
+0cb3f98	0.5573	0.4951	0	discard	17.5k 4g + 4.5k 10g
+6208f4b	0.5598	0.4933	0	keep	STEP6=12
+3c27dd3	0.5549	0.4922	0	discard	thr 0.95
+ddd1d16	0.5544	0.4875	0	discard	thr 0.98
+7bff781	0.5458	0.4947	0	discard	hashed 11-gram tier
+c5aee03	0.5585	0.4902	0	discard	15k 4g + 7k 10g
+0f87981	0.5554	0.4892	0	discard	u32 shared lists with 10g tier
+8c7516e	0.0000	0.0000	0	crash	index error CONSTANTS[2] with K=1
+8107626	0.5617	0.4951	0	keep	other bloom multiplier (hash luck, ~noise)
+4473059	0.4293	0.3827	0	discard	base 3-grams
+bb521ba	0.4386	0.3603	0	discard	base 5-grams
+f67ea04	0.5597	0.4927	0	discard	20k 4g + 6k 10g
+c1f1ae1	0.5592	0.4992	0	discard	10g tier excludes df>0.9
+17967b8	0.5622	0.4955	0	keep	other 10-gram hash multiplier (noise-level)
+bc328fa	0.5571	0.5038	0	discard	10g candidates at word starts only
+b361cb0	0.5563	0.4915	0	discard	thr 0.96
+6b93c76	0.5593	0.4948	0	discard	16.5k 4g + 5.5k 10g
+4948fc6	0.5577	0.4912	0	discard	another bloom multiplier
+d9ca41d	0.5618	0.4952	0	discard	STEP=5 (equal within noise)
+297516d	0.5568	0.4893	0	discard	15k 4g + 6.5k 10g STEP6=20
+53a5b9b	0.5612	0.4947	0	discard	STEP6=10
+eefa2c6	0.5535	0.4901	0	discard	18k 4g + 5k 10g
+bf60aae	0.5580	0.4889	0	discard	16k 4g + 7k 10g
+52a09e1	0.5612	0.4942	0	discard	thr 0.975

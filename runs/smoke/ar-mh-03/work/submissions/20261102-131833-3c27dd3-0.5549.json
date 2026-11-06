@@ -1,0 +1,117 @@
+{
+ "note": "thr 0.95 with 10g tier",
+ "commit": "3c27dd3",
+ "arm": "military_history",
+ "split": "train",
+ "partition_set": "military_history_train",
+ "partitions": 6926,
+ "fitness": 0.5549171304286125,
+ "sound": true,
+ "error": null,
+ "potential_share": 0.5549171304286125,
+ "pruning_ratio": 0.49215384060063533,
+ "violations": 0,
+ "probe_violations": 0,
+ "probe_partitions": 300,
+ "probe_queries": 2459,
+ "over_budget": false,
+ "over_answer_limit": false,
+ "program_bytes": 3488,
+ "shared_summary_bytes": 236504,
+ "shared_sha256": "d3964e85e00f91e7e183a3c8e7c7957fe78c6fa7bf2c678b0fd01b93218c38f1",
+ "shared_charge_bytes": 35,
+ "summary_budget_bytes": 6215,
+ "largest_summary_bytes": 6215,
+ "checks": 8311200,
+ "answer_cpu_seconds": 44.7,
+ "train_seconds": 87.5,
+ "cpu_seconds": {
+  "train": 90.8,
+  "build": 519.1,
+  "answer": 44.7,
+  "probe": 4.0
+ },
+ "cells": {
+  "6/absent": {
+   "queries": 100,
+   "pruning_ratio": 0.7447574357493504,
+   "potential_share": 0.7447574357493504,
+   "pruning_potential": 1.0
+  },
+  "6/rare": {
+   "queries": 100,
+   "pruning_ratio": 0.6595971700837425,
+   "potential_share": 0.6620018618678243,
+   "pruning_potential": 0.9960698816055441
+  },
+  "6/medium": {
+   "queries": 100,
+   "pruning_ratio": 0.388570603522957,
+   "potential_share": 0.41935080124059565,
+   "pruning_potential": 0.917520935604967
+  },
+  "6/common": {
+   "queries": 100,
+   "pruning_ratio": 0.10644672249494658,
+   "potential_share": 0.24743175628783337,
+   "pruning_potential": 0.35008229858504186
+  },
+  "10/absent": {
+   "queries": 100,
+   "pruning_ratio": 0.8407377995957264,
+   "potential_share": 0.8407377995957264,
+   "pruning_potential": 1.0
+  },
+  "10/rare": {
+   "queries": 100,
+   "pruning_ratio": 0.6177866012128213,
+   "potential_share": 0.6186577027968369,
+   "pruning_potential": 0.998006064106266
+  },
+  "10/medium": {
+   "queries": 100,
+   "pruning_ratio": 0.32400231013572045,
+   "potential_share": 0.3428705996688204,
+   "pruning_potential": 0.9406497256713829
+  },
+  "10/common": {
+   "queries": 100,
+   "pruning_ratio": 0.1209009529309847,
+   "potential_share": 0.42909005411945167,
+   "pruning_potential": 0.4729916257580134
+  },
+  "16/absent": {
+   "queries": 100,
+   "pruning_ratio": 0.874253537395322,
+   "potential_share": 0.874253537395322,
+   "pruning_potential": 1.0
+  },
+  "16/rare": {
+   "queries": 100,
+   "pruning_ratio": 0.6259139474444123,
+   "potential_share": 0.6266906068845575,
+   "pruning_potential": 0.9984117816921743
+  },
+  "16/medium": {
+   "queries": 100,
+   "pruning_ratio": 0.3450750794109154,
+   "potential_share": 0.3637619566113173,
+   "pruning_potential": 0.947969968235634
+  },
+  "16/common": {
+   "queries": 100,
+   "pruning_ratio": 0.2578039272307248,
+   "potential_share": 0.4863265991843063,
+   "pruning_potential": 0.5877995957262488
+  }
+ },
+ "seconds": 175.1,
+ "cpu": {
+  "vendor": "AuthenticAMD",
+  "family": "25",
+  "model": "1",
+  "mhz": "3120.504",
+  "region": "us-west"
+ },
+ "image_id": "im-RuF6i18orRyK8YJzHn5LKg"
+}

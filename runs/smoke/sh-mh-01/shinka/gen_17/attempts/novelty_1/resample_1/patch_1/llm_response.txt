@@ -1,0 +1,31 @@
+<NAME>
+compact_stoplist_u4
+</NAME>
+
+<DESCRIPTION>
+The stop-list stores 4-byte n-grams, but the current code writes them as 8-byte integers. That doubles the shared-summary cost, which is charged per partition. This edit stores them as `<u4`, which halves the cost and gives every partition more filter bits. It also uses the best-scoring threshold seen so far (0.9) and a denser sample (STEP=5) for steadier document-frequency estimates. The code stays sound: the stop-list only decides which n-grams are skipped, and `build` and `may_contain` use the same list.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.85
+=======
+THRESHOLD = 0.9
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+=======
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+=======
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    if len(stop):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+=======
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u4").tolist())
+>>>>>>> REPLACE

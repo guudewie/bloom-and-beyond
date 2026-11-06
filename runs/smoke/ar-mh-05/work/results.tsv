@@ -1,0 +1,4 @@
+commit	score	pruned	violations	status	description
+3a0920f	0.4758	0.4561	0	keep	starting program
+26d3c67	0.5139	0.4573	0	keep	exact presence bitmap over 8000 frequent 6/10/16-grams + 4-gram bloom stop 0.7
+d6eb5ba	0.5892	0.5126	0	keep	rice-coded exact bitmap over 4-grams df>=0.3 + 8000 dict 6/10/16-grams, bloom for rest

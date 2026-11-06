@@ -1,0 +1,51 @@
+commit	score	pruned	violations	status	description
+4bb1e96	0.4758	0.4561	0	keep	starting program
+ae7e94e	0.4049	0.4015	0	discard	stop-list threshold 0.3
+24dcf93	0.2501	0.2370	0	discard	exact bitmap 49k 5-gram vocab df~0.3 (poor coverage of short/absent queries; medium better)
+4ce46c8	0.4620	0.4434	0	discard	hybrid 4-gram bloom + 12k 5-gram exact vocab (near miss; absent loses more than medium gains)
+0dd2f8a	0.4542	0.4411	0	discard	5-gram bloom stoplist 0.5
+8941b8d	0.5029	0.4781	0	keep	4-gram stoplist>=0.9 + exact bits for top 8000 next-most-common grams + bloom for rest
+838b25e	0.5257	0.4980	0	keep	V=24000 exact-bit grams
+003e182	0.4723	0.4447	0	discard	V=40000
+6bab5b5	0.5147	0.4871	0	discard	V=30000
+69abb59	0.5202	0.4931	0	discard	V=18000
+282d900	0.4909	0.4752	0	discard	V=24000 threshold 0.7
+282d900	0.5273	0.4943	0	keep	V=24000 threshold 0.95
+314f550	0.5279	0.4949	0	keep	STEP=3
+2121b27	0.5118	0.4790	0	discard	K=2 on bloom region
+7565759	0.4765	0.4514	0	discard	vocab by df nearest 0.4
+598916f	0.4455	0.3885	0	discard	same design with 5-grams
+a4f66aa	0.5226	0.4868	0	discard	+4000 exact 3-gram tier (slightly worse than 0.5279)
+1d8bf30	0.5297	0.4966	0	keep	u4 shared codes, V=26000
+7772a22	0.5302	0.4970	0	keep	STEP=1 exact df
+11764da	0.5263	0.4930	0	discard	V=29000
+c53e18c	0.5342	0.4944	0	keep	threshold 0.98
+7e5076d	0.5331	0.4897	0	discard	threshold 0.995
+3034cb2	0.5312	0.4918	0	discard	V=23000 thr .98
+1fcf920	0.0000	0.5218	9905	crash	drop 1/4 bloom grams: query side edit missed, unsound (fixing)
+1fcf920	0.5248	0.4851	0	discard	ignore 1/4 of bloom grams (fixed)
+de157bd	0.5240	0.4888	0	discard	fold digits before n-grams
+08f038b	0.5355	0.4943	0	keep	thr .987 V=27000
+a62db40	0.5237	0.4825	0	discard	varint shared, V=30000
+a62db40	0.5339	0.4928	0	discard	varint shared, V=27000 (within hash noise of best)
+937b256	0.5335	0.4924	0	discard	lowercase fold in bloom region only (no gain)
+076d798	0.5330	0.4920	0	discard	hash constant 2 (noise ~0.002)
+4824ea8	0.5341	0.4933	0	discard	V=25000 thr .987
+e8b8386	0.3765	0.3313	0	discard	5-gram bloom entries for known-4gram contexts (floods bloom)
+db54a29	0.5251	0.4814	0	discard	sampled 1/16 5-gram context entries
+04c4007	0.5170	0.4760	0	discard	ignore digit grams in bloom
+ed285e1	0.5364	0.4941	0	keep	thr .99 V=28000
+9eac9ba	0.5336	0.4904	0	discard	thr .993 V=29000
+0fb6ec3	0.5336	0.4913	0	discard	hash constant 3 seed probe
+861f81f	0.5337	0.4865	0	discard	+2400 exact 5-gram tier
+a0d67c0	0.5353	0.4931	0	discard	thr .99 V=27000
+763da7b	0.5326	0.4903	0	discard	thr .99 V=28800
+a2b234c	0.5187	0.4767	0	discard	+3000 skip-gram tier
+ca6865b	0.5322	0.4900	0	discard	hash const 2 at thr .99 V=28000
+1698bab	0.5344	0.4935	0	discard	thr .985 V=28000
+0f25f82	0.5342	0.4920	0	discard	hash shift 29 seed probe
+cbb6a4c	0.0000	0.0000	0	crash	V=27500 not multiple of 8: bit index out of range
+3d11949	0.5337	0.4915	0	discard	thr .99 V=27776
+3c69da8	0.5330	0.4908	0	discard	thr .99 V=28160
+137843c	0.5355	0.4933	0	discard	thr .991 V=27840
+d6070a1	0.5340	0.4918	0	discard	thr .99 V=28032

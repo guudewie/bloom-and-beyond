@@ -1,0 +1,116 @@
+{
+  "run": "sh-mh-01",
+  "method": "shinka",
+  "arm": "military_history",
+  "seed": 1,
+  "split": "train",
+  "scorer": "modal",
+  "models": {
+    "claude-sonnet-5-5": {
+      "effort": "medium",
+      "timeout": 900,
+      "price": {
+        "input": 2.0,
+        "output": 10.0
+      }
+    },
+    "claude-haiku-5-5": {
+      "effort": "low",
+      "timeout": 300,
+      "price": {
+        "input": 0.1,
+        "output": 0.5
+      }
+    }
+  },
+  "config": {
+    "generations": 20,
+    "models": {
+      "claude-sonnet-5-5": {
+        "effort": "medium",
+        "timeout": 900,
+        "price": {
+          "input": 2.0,
+          "output": 10.0
+        }
+      },
+      "claude-haiku-5-5": {
+        "effort": "low",
+        "timeout": 300,
+        "price": {
+          "input": 0.1,
+          "output": 0.5
+        }
+      }
+    },
+    "evo": {
+      "llm_models": [
+        "claude-sonnet-5-5"
+      ],
+      "llm_dynamic_selection": "fixed",
+      "patch_types": [
+        "diff",
+        "full",
+        "cross"
+      ],
+      "patch_type_probs": [
+        0.3,
+        0.5,
+        0.2
+      ],
+      "novelty_llm_models": [
+        "claude-haiku-5-5"
+      ],
+      "embedding_model": "gemini-embedding-2",
+      "use_text_feedback": true,
+      "max_api_costs": null
+    },
+    "db": {
+      "num_islands": 2,
+      "archive_size": 40
+    }
+  },
+  "port": 57975,
+  "started": "2026-11-01T17:04:23+00:00",
+  "commit": "a3530278b00d7b04be111bfeda5cc52adcdfb42e",
+  "uncommitted": [
+    "?? .vscode/",
+    "?? runs/smoke/"
+  ],
+  "versions": {
+    "shinka": "0.0.7",
+    "claude": "2.1.316 (Claude Code)"
+  },
+  "ended": "2026-11-01T17:37:22+00:00",
+  "summary": {
+    "programs": 20,
+    "best_fitness": 0.5144367795244396,
+    "scoring_failures": 0,
+    "cpus": {
+      "AuthenticAMD 25/1": 11,
+      "GenuineIntel 6/85": 4,
+      "AuthenticAMD 25/17": 4,
+      "GenuineIntel 6/106": 1
+    },
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ],
+    "model_calls": 38,
+    "failed_model_calls": 0,
+    "tokens": {
+      "claude-sonnet-5-5": {
+        "input_tokens": 46,
+        "cache_creation_input_tokens": 136748,
+        "cache_read_input_tokens": 34267,
+        "output_tokens": 61335
+      },
+      "claude-haiku-5-5": {
+        "input_tokens": 30,
+        "cache_creation_input_tokens": 44711,
+        "cache_read_input_tokens": 5438,
+        "output_tokens": 5829
+      }
+    },
+    "cli_cost_usd": 1.1758
+  }
+}

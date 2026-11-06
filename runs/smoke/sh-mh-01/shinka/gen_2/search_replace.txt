@@ -1,0 +1,43 @@
+<NAME>
+hash_sampled_ngram_filter
+</NAME>
+
+<DESCRIPTION>
+The current filter is fairly saturated: about 50K bits hold the roughly 40-60K unique non-stop 4-grams of a partition. I add deterministic hash-based sampling: only 4-grams whose hash selection bit is set are inserted, and only those 4-grams are checked at query time.
+
+This is sound. A query that occurs in a partition has all its 4-grams in that partition, so every selected 4-gram of the query was inserted. Queries with no selected 4-gram return True. Halving the load cuts the per-gram false-positive rate, which should help the long queries (10 and 16 bytes) and the rare and medium groups most, because they have many gram checks and each check is now cleaner. Short queries lose some constraints, so the sampling rate is a single constant (SAMPLE_BIT) that is easy to tune.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+=======
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+SELECT_CONST = 0xD6E8FEB86659FD93
+
+
+def selected_mask(codes: np.ndarray) -> np.ndarray:
+    h = codes * np.uint64(SELECT_CONST)
+    return ((h >> np.uint64(40)) & np.uint64(1)) == np.uint64(1)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+        codes = codes[stop[at] != codes]
+    codes = codes[selected_mask(codes)]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+=======
+        if code in stop:
+            continue
+        if not (((code * SELECT_CONST) % (1 << 64)) >> 40) & 1:
+            continue
+        for constant in CONSTANTS:
+>>>>>>> REPLACE
+
+</DIFF>

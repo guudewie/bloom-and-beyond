@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_4gram_stoplist_retuned",
+  "patch_description": "This is a modest variant of the starting program, not a new design. It keeps the Bloom filter over 4-grams with a stop-list of very common 4-grams. The stop-list is learned from a denser sample of the training partitions (every 5th instead of every 10th), so its document frequencies are more reliable. The threshold is lowered slightly to 0.85, so more near-universal 4-grams stay out of every summary, which reduces filter load. The code stays sound: a query 4-gram that is on the stop-list is skipped, and a query with no checkable 4-gram (including any query shorter than 4 bytes) returns True. I have not tested whether these parameter changes beat the 0.476 baseline, so the gain is uncertain.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:05:53.497704",
+  "llm_cost": 0.043406,
+  "llm_model": "claude-sonnet-5-5"
+}

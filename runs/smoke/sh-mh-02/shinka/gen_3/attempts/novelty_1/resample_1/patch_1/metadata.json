@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stoplist_u4_storage",
+  "patch_description": "A 4-gram code always fits in 32 bits, but the current program stores the stop-list as 8-byte integers. That doubles the shared summary (79,840 bytes) and charges 12 bytes per partition. Storing it as uint32 halves the shared summary and charges only about 6 bytes, so each Bloom filter can be 6 bytes larger. The stop-list content is unchanged, so soundness is unaffected and the filters get slightly less loaded. The 0.9 threshold stays, since it scored best. This is a small but safe gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-02T12:16:09.454337",
+  "llm_cost": 0.0389055,
+  "llm_model": "claude-sonnet-5-5"
+}

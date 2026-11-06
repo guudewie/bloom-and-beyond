@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_4gram_stoplist_u4_lower_threshold",
+  "patch_description": "This keeps the Bloom filter over 4-grams with one hash function and a learned stop-list. Two things change.\n\n1. The stop-list is stored as 4-byte codes instead of 8-byte ones. A 4-gram fits in 32 bits, so the 8-byte entries only wasted the shared-summary budget. The previous run charged 12 bytes per partition for that.\n2. The stop-list threshold drops from 0.9 to 0.6. That removes more of the very common 4-grams, which are the ones that cannot rule anything out. Each partition's filter then has fewer set bits, so absent and rare queries produce fewer false positives. The cost is a larger stop-list, which should now be affordable at 4 bytes per entry.\n\nThe lower threshold is an untuned guess. The two earlier results (0.75 scored 0.463, 0.9 scored 0.469) do not show which direction is better.\n\nSoundness is unchanged. `build` and `may_contain` apply the same stop-list and the same hash, and a stopped 4-gram is skipped in both. A query shorter than 4 bytes has no 4-grams, so it returns True.",
+  "error_msg": null,
+  "timestamp": "2026-11-02T12:15:31.041346",
+  "llm_cost": 0.054814,
+  "llm_model": "claude-sonnet-5-5"
+}

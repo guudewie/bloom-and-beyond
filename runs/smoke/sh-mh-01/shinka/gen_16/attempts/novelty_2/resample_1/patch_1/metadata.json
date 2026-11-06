@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 2,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "denser_sample_stoplist_bloom",
+  "patch_description": "This keeps the sound structure of the prior programs: a one-hash Bloom filter over 4-grams, with a stop-list learned in train(). The stop-list is sound because a query is rejected only when a non-stop gram is missing from the filter, and stop grams are never checked.\n\nTwo changes are aimed at the weaknesses the earlier runs showed:\n1. The stop-list is now learned from every second partition instead of every fourth or tenth. The earlier scores moved with the sampling step and threshold, which suggests noisy frequency estimates. Better estimates mean fewer wrongly kept or wrongly dropped grams.\n2. The threshold is set to 0.9, the best of the earlier settings. Stop-list bytes are charged at only about 8 bytes per partition, so a larger stop-list costs little.\n\nI have not run this, so the gain over 0.476 is an expectation, not a measurement.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:30:17.512183",
+  "llm_cost": 0.044458,
+  "llm_model": "claude-sonnet-5-5"
+}

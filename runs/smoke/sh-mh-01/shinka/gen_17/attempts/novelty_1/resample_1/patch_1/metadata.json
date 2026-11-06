@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "compact_stoplist_u4",
+  "patch_description": "The stop-list stores 4-byte n-grams, but the current code writes them as 8-byte integers. That doubles the shared-summary cost, which is charged per partition. This edit stores them as `<u4`, which halves the cost and gives every partition more filter bits. It also uses the best-scoring threshold seen so far (0.9) and a denser sample (STEP=5) for steadier document-frequency estimates. The code stays sound: the stop-list only decides which n-grams are skipped, and `build` and `may_contain` use the same list.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:32:25.884186",
+  "llm_cost": 0.045122,
+  "llm_model": "claude-sonnet-5-5"
+}

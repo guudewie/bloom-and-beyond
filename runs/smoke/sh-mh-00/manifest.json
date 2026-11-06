@@ -1,0 +1,108 @@
+{
+  "run": "sh-mh-00",
+  "method": "shinka",
+  "arm": "military_history",
+  "seed": 0,
+  "split": "train",
+  "scorer": "modal",
+  "models": {
+    "claude-opus-5-5": {
+      "effort": "medium",
+      "timeout": 900,
+      "price": {
+        "input": 4.0,
+        "output": 20.0
+      }
+    },
+    "claude-haiku-5-5": {
+      "effort": "low",
+      "timeout": 300,
+      "price": {
+        "input": 0.1,
+        "output": 0.5
+      }
+    }
+  },
+  "config": {
+    "generations": 75,
+    "models": {
+      "claude-opus-5-5": {
+        "effort": "medium",
+        "timeout": 900,
+        "price": {
+          "input": 4.0,
+          "output": 20.0
+        }
+      },
+      "claude-haiku-5-5": {
+        "effort": "low",
+        "timeout": 300,
+        "price": {
+          "input": 0.1,
+          "output": 0.5
+        }
+      }
+    },
+    "evo": {
+      "llm_models": [
+        "claude-opus-5-5"
+      ],
+      "llm_dynamic_selection": "fixed",
+      "patch_types": [
+        "diff",
+        "full",
+        "cross"
+      ],
+      "patch_type_probs": [
+        0.3,
+        0.5,
+        0.2
+      ],
+      "novelty_llm_models": [
+        "claude-haiku-5-5"
+      ],
+      "embedding_model": "gemini-embedding-2",
+      "use_text_feedback": true,
+      "max_api_costs": null
+    },
+    "db": {
+      "num_islands": 2,
+      "archive_size": 40
+    }
+  },
+  "port": 57597,
+  "started": "2026-11-01T16:52:38+00:00",
+  "commit": "a3530278b00d7b04be111bfeda5cc52adcdfb42e",
+  "uncommitted": [
+    "?? .vscode/",
+    "?? runs/smoke/"
+  ],
+  "versions": {
+    "shinka": "0.0.7",
+    "claude": "2.1.316 (Claude Code)"
+  },
+  "ended": "2026-11-02T09:07:17+00:00",
+  "summary": {
+    "programs": 8,
+    "best_fitness": 0.5843619837701921,
+    "scoring_failures": 0,
+    "cpus": {
+      "AuthenticAMD 25/1": 7,
+      "AuthenticAMD 25/17": 1
+    },
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ],
+    "model_calls": 10,
+    "failed_model_calls": 3,
+    "tokens": {
+      "claude-opus-5-5": {
+        "input_tokens": 56,
+        "cache_creation_input_tokens": 111481,
+        "cache_read_input_tokens": 439173,
+        "output_tokens": 269888
+      }
+    },
+    "cli_cost_usd": 6.3777
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "run": "smoke/ar-mh-01",
+  "method": "autoresearch",
+  "arm": "military_history",
+  "split": "dev",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "budget_usd": 0.05,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch",
+    "Agent",
+    "Task"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/dev_military_history",
+  "commit": "a3530278b00d7b04be111bfeda5cc52adcdfb42e",
+  "uncommitted": [
+    "M cloud/upload.py",
+    "?? methods/autoresearch/PROGRAM.md",
+    "?? methods/autoresearch/hooks.py",
+    "?? methods/autoresearch/meter.py",
+    "?? methods/autoresearch/run.py",
+    "?? methods/autoresearch/submit.py",
+    "?? methods/autoresearch/test_autoresearch.py",
+    "?? methods/cost.py"
+  ],
+  "started": "2026-11-02T11:07:36+00:00",
+  "where": "modal",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      16384
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M6DZ3396G7CQY9NGJ2N22SW2"
+    ]
+  },
+  "ended": "2026-11-02T11:15:18+00:00",
+  "summary": {
+    "submissions": 8,
+    "best_fitness": 0.4730104479924884,
+    "scoring_failures": 0,
+    "cost_usd": 0.045092,
+    "budget_usd": 0.05,
+    "over_budget_usd": 0.0,
+    "stopped_by_budget": false,
+    "model_calls": 38,
+    "models": {
+      "claude-haiku-5-5": {
+        "calls": 38,
+        "cost_usd": 0.045092,
+        "tokens": {
+          "input_tokens": 76,
+          "cache_write_1h": 63050,
+          "cache_write_5m": 0,
+          "cache_read_input_tokens": 1661250,
+          "output_tokens": 31723
+        }
+      }
+    },
+    "cli_cost_usd": 0.045092,
+    "sessions": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 46,
+        "duration_ms": 425618,
+        "total_cost_usd": 0.04509160000000001,
+        "stop_reason": "end_turn",
+        "result": ""
+      }
+    ],
+    "tool_calls": 26,
+    "tool_cpu_seconds": 34.3,
+    "scoring_cpu_seconds": 211.6,
+    "cpus": [
+      "{\"family\": \"25\", \"mhz\": \"3086.188\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3088.637\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3096.622\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3130.575\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"6\", \"mhz\": \"3500.000\", \"model\": \"106\", \"region\": \"sa\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3599.949\", \"model\": \"85\", \"region\": \"ap-southeast\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3599.974\", \"model\": \"85\", \"region\": \"ap-south\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3600.001\", \"model\": \"85\", \"region\": \"us-west\", \"vendor\": \"GenuineIntel\"}"
+    ],
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ]
+  }
+}

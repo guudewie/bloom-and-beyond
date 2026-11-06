@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_vocab_bloom_retuned",
+  "patch_description": "This keeps the best earlier structure: a three-tier summary built from a shared stop-list, a shared vocabulary and a hashed Bloom section. Grams found in at least 88% of sampled partitions are stop-listed, so they take no space. The most frequent remaining grams, 16,000 of them, each get a dedicated exact bit, which means no hash collisions for the grams that discriminate the most. All other grams go into a one-hash Bloom region over the remaining bits.\n\nCompared with the best earlier program (threshold 0.85, 20,000 grams), I raised the threshold slightly and shrank the vocabulary. This leaves more bits for the Bloom region of rare grams, which are the ones that prune absent and rare queries. It also lowers the shared-summary charge per partition. The change is a retune, not a new design, and the retuned values were not tested against data.\n\nSoundness is unchanged:\n- Every gram that build() inserts is looked up by may_contain() through exactly the same path, either stop-list, vocabulary bit or hash bit.\n- Queries shorter than 4 bytes return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-01T18:28:29.320273",
+  "llm_cost": 0.044742000000000004,
+  "llm_model": "claude-sonnet-5-5"
+}
