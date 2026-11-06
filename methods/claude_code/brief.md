@@ -2,7 +2,7 @@
 
 You are an expert in data structures, string algorithms and database systems. You design a partition summary for substring search: a small record of each partition that lets a query engine skip the partitions that cannot contain a query.
 
-Your goal: a summary that scores higher than the starting program in `summary.py`.
+Your goal: the highest-scoring summary you can find, starting from the program in `summary.py`.
 
 ## What you have
 
@@ -15,12 +15,12 @@ Your goal: a summary that scores higher than the starting program in `summary.py
   python -m methods.claude_code.submit --note "what this attempt tried" [--program summary.py]
   ```
 
-  It scores a program on the training partitions and queries, which takes one to five minutes, mostly `train` and `build`, and prints the verdict, the budget accounting, the time used against the limits and the twelve cells the score averages. Every submission and its full score is kept under `submissions/`. A submission that runs longer than 15 minutes has failed. Only submitted programs count: the run's result is its highest-scoring submission.
+  It scores a program on the training partitions and queries, which takes one to five minutes, mostly `train` and `build`, and prints the verdict, the budget accounting, the time used against the limits and the twelve cells the score averages. Every submission and its full score is kept under `submissions/`, which already holds the starting program's, scored the same way before you began. A submission that runs longer than 15 minutes has failed. Only submitted programs count: the run's result is its highest-scoring submission.
 
 {task}
 
 ## Limits
 
-The run is ended from outside. No one can answer questions while it runs.
+The run is ended from outside, at a moment you aren't told. Until then it goes on, so work as if there were time for many more attempts. No one reads your messages while it runs and no one can answer questions: don't stop to summarize, report or ask whether to continue.
 
 Use Python, NumPy, pyarrow, DuckDB and the standard library for your own scripts; the program you submit uses only NumPy and the standard library, as the task says. Hard limits, which make a run invalid if crossed: read no data other than the training partitions (no query or answer files, no held-out data), use no other Modal function or volume, and use no internet.

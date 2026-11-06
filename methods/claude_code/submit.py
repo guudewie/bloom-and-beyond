@@ -8,6 +8,8 @@ Rules:
 - Every attempt is saved under submissions/ as <time>-<commit>-<fitness>.py and .json (the full
   result, with the note, the program's path and the scorer's CPU seconds), so it survives later
   edits. The time has microseconds, since subagents may submit at the same moment.
+- run.py start saves the starting program the same way before the agent begins (starting: true in
+  its .json), as ShinkaEvolve scores its seed first: every agent sees the seed's full score.
 
 Usage, from the run's work dir:
   python -m methods.claude_code.submit --note "what this attempt tried" [--program other.py]
@@ -32,9 +34,22 @@ def score(program: Path, arm: str, split: str) -> dict:
     return score_on_modal(program, arm, split)
 
 
-def git_commit() -> str:
-    result = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+def git_commit(work: Path) -> str:
+    result = subprocess.run(["git", "-C", str(work), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
     return result.stdout.strip() or "nogit"
+
+
+def save(result: dict, program: Path, note: str, work: Path, starting: bool = False) -> Path:
+    """Keep a copy of the program and its full result under work/submissions/; returns the copy."""
+    commit = git_commit(work)
+    submissions = work / "submissions"
+    submissions.mkdir(exist_ok=True)
+    stem = f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S-%f}-{commit}-{result['fitness']:.4f}"
+    shutil.copy(work / program, submissions / f"{stem}.py")
+    record = {"note": note, "program": str(program), "commit": commit, **({"starting": True} if starting else {}),
+              **{k: v for k, v in result.items() if k != "config"}}
+    (submissions / f"{stem}.json").write_text(json.dumps(record, indent=1))
+    return submissions / f"{stem}.py"
 
 
 def main() -> None:
@@ -46,15 +61,8 @@ def main() -> None:
 
     result = score(args.program, arm, split)
     print(feedback_text(result))
-
-    commit = git_commit()
-    submissions = Path("submissions")
-    submissions.mkdir(exist_ok=True)
-    stem = f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S-%f}-{commit}-{result['fitness']:.4f}"
-    shutil.copy(args.program, submissions / f"{stem}.py")
-    record = {"note": args.note, "program": str(args.program), "commit": commit, **{k: v for k, v in result.items() if k != "config"}}
-    (submissions / f"{stem}.json").write_text(json.dumps(record, indent=1))
-    print(f"\nsaved as submissions/{stem}.py")
+    saved = save(result, args.program, args.note, Path.cwd())
+    print(f"\nsaved as submissions/{saved.name}")
 
 
 if __name__ == "__main__":

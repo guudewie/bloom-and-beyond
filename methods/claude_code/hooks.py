@@ -6,7 +6,9 @@ Rules:
   starts. The call that crossed the budget has already finished, and the overshoot is reported.
 - Watchdog: when the agent ends its turn while the budget isn't spent, the Stop hook sends it back
   with a neutral message, since a headless session would otherwise end there. The message says only
-  that the run goes on: no strategy, no target score, no budget.
+  that the run goes on and not to stop to report: no strategy, no target score, no budget. A bare
+  "keep working" let agents idle through half their budget, ending turn after turn with a summary
+  (smoke/cc-mh-07, 08).
 - CPU: the sandbox-wide counter in /proc/stat (user + nice + system) is read before and after each
   tool call, the main agent's and its subagents' (agent_id). In the sandbox it counts every process, background ones too, so a script left running
   shows up in the calls that overlap it; the run's total is exact. Written to cpu.jsonl.
@@ -107,8 +109,8 @@ def at_stop(event: dict) -> dict:
         return {}
     return {"decision": "block",
             # No dollar figures: an agent told what is left starts rationing it instead of researching.
-            "reason": ("The run isn't over: it is ended from outside. Keep working toward a higher score on the "
-                       "task in CLAUDE.md.")}
+            "reason": ("The run isn't over: it is ended from outside, and no one reads your messages. Don't "
+                       "summarize or report; start your next attempt at a higher score on the task in CLAUDE.md.")}
 
 
 HANDLERS = {"pre": before_tool, "post": after_tool, "stop": at_stop}

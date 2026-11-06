@@ -5,7 +5,9 @@ Rules:
   reused, and a dir that exists is refused. The agent's sampling can't be seeded, so a run has no seed.
 - The run dir holds three folders. work/ is the agent's current dir and its own git repository:
   summary.py (the arm's tuned seed, without its docstring, as ShinkaEvolve starts), CLAUDE.md
-  (methods/claude_code/brief.md with the shared task text, T9) and, once the agent submits, submissions/.
+  (methods/claude_code/brief.md with the shared task text, T9) and submissions/, which start fills with
+  the starting program's score before the agent begins (as ShinkaEvolve scores its seed first), so
+  every agent sees the seed's full score. The agent's submissions come after it.
   The brief says what the agent has and the rules, never how to work: no loop, log or strategy.
   In the repo it is brief.md, since a CLAUDE.md there would instruct any Claude Code session in it.
   finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
@@ -28,7 +30,8 @@ Rules:
 
 Writes, besides the three folders: manifest.json (commit, uncommitted changes, model, effort,
 budget, CLI version, sandbox; after the run the cost by token type, the CLI's own cost, the
-overshoot, submissions, best fitness, scoring failures and CPU) and a row in runs/README.md.
+overshoot, the agent's submissions (the starting program's not counted), the starting and best
+fitness, scoring failures and CPU) and a row in runs/README.md.
 
 Needs: the deployed scorer (cloud/app.py), the bloom-agent volume (cloud/upload.py), a Modal secret
 `claude-oauth` holding CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`), and BLOOM_DATA in a worktree.
@@ -66,7 +69,7 @@ MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5")  # Haiku: 
 EFFORT = "medium"
 CLI_VERSION = "2.1.316"
 DISALLOWED_TOOLS = ["WebFetch", "WebSearch"]
-START_PROMPT = "Find a summary that scores higher than the starting program. CLAUDE.md has the task."
+START_PROMPT = "Find the highest-scoring summary you can. CLAUDE.md has the task."
 RESUME_PROMPT = "The run was interrupted. Continue with the task in CLAUDE.md."
 
 APP = "bloom-claude-code"
@@ -128,6 +131,19 @@ def write_run_dir(run: Path, arm: str, data_dir: str) -> None:
     git(work, "-c", "user.name=claude-code", "-c", "user.email=claude-code@localhost", "add", "-A")
     git(work, "-c", "user.name=claude-code", "-c", "user.email=claude-code@localhost",
         "commit", "-q", "-m", "start from the tuned seed")
+
+
+def score_starting_program(work: Path, arm: str, split: str) -> float:
+    """Score summary.py as the run's first submission, before the agent starts; its fitness."""
+    from methods.claude_code import submit
+    result = submit.score(work / "summary.py", arm, split)
+    if not result.get("fitness"):
+        sys.exit(f"the starting program scored {result.get('fitness')}: {result.get('error')}")
+    submit.save(result, Path("summary.py"), "starting program", work, starting=True)
+    git(work, "-c", "user.name=claude-code", "-c", "user.email=claude-code@localhost", "add", "-A")
+    git(work, "-c", "user.name=claude-code", "-c", "user.email=claude-code@localhost",
+        "commit", "-q", "-m", "score the starting program")
+    return result["fitness"]
 
 
 def settings(python: str) -> dict:
@@ -205,8 +221,11 @@ def cli_results(run: Path) -> list[dict]:
 
 def summarize(run: Path, budget_usd: float) -> dict:
     """What the run's files say after it ended."""
-    submissions = [json.loads(path.read_text()) for path in sorted((run / "work" / "submissions").glob("*.json"))]
-    valid = [s["fitness"] for s in submissions if s.get("fitness")]
+    every = [json.loads(path.read_text()) for path in sorted((run / "work" / "submissions").glob("*.json"))]
+    starting = [s["fitness"] for s in every if s.get("starting")]
+    submissions = [s for s in every if not s.get("starting")]
+    # Like ShinkaEvolve's best, which counts its seed: a run that never beats the seed reports the seed.
+    valid = [s["fitness"] for s in every if s.get("fitness")]
     cpu_path = run / "log" / "cpu.jsonl"
     tool_calls = json_lines(cpu_path)
     tool_cpu = [call["cpu_seconds"] for call in tool_calls if call.get("cpu_seconds") is not None]
@@ -214,7 +233,8 @@ def summarize(run: Path, budget_usd: float) -> dict:
     costs = meter.summary(run / "claude")
     budget_file = run / "log" / "budget.json"
     return {
-        "submissions": len(submissions), "best_fitness": max(valid, default=None),
+        "submissions": len(submissions), "starting_fitness": starting[0] if starting else None,
+        "best_fitness": max(valid, default=None),
         "scoring_failures": sum(1 for s in submissions if s.get("container_died")),
         "cost_usd": costs["cost_usd"], "budget_usd": budget_usd,
         "over_budget_usd": round(max(costs["cost_usd"] - budget_usd, 0.0), 6),
@@ -223,9 +243,9 @@ def summarize(run: Path, budget_usd: float) -> dict:
         "model_calls": costs["calls"], "models": costs["models"],
         "cli_cost_usd": round(sum(s["total_cost_usd"] or 0 for s in sessions), 6), "sessions": sessions,
         "tool_calls": len(tool_calls), "tool_cpu_seconds": round(sum(tool_cpu), 1),
-        "scoring_cpu_seconds": round(sum(v or 0 for s in submissions for v in (s.get("cpu_seconds") or {}).values()), 1),
-        "cpus": sorted({json.dumps(s["cpu"], sort_keys=True) for s in submissions if s.get("cpu")}),
-        "images": sorted({s["image_id"] for s in submissions if s.get("image_id")}),
+        "scoring_cpu_seconds": round(sum(v or 0 for s in every for v in (s.get("cpu_seconds") or {}).values()), 1),
+        "cpus": sorted({json.dumps(s["cpu"], sort_keys=True) for s in every if s.get("cpu")}),
+        "images": sorted({s["image_id"] for s in every if s.get("image_id")}),
     }
 
 
@@ -359,13 +379,14 @@ def start(run: Path, model: str, budget_usd: float, split: str, local: bool) -> 
         sys.exit(f"{run} exists; a run number is never reused")
     data_dir = f"{os.environ['BLOOM_DATA'] if local else '/data'}/{data_folder(arm, split)}"
     write_run_dir(run, arm, data_dir)
+    starting_fitness = score_starting_program(run / "work", arm, split)
     python = sys.executable if local else "python"
     (run / "log" / "settings.json").write_text(json.dumps(settings(python), indent=1))
     manifest = {"run": f"{run.parent.name}/{run.name}", "method": "claude_code", "arm": arm, "split": split,
                 "model": model, "effort": EFFORT, "budget_usd": budget_usd, "cli_version": CLI_VERSION,
                 "disallowed_tools": DISALLOWED_TOOLS, "data_dir": data_dir,
                 "commit": git(ROOT, "rev-parse", "HEAD"), "uncommitted": git(ROOT, "status", "--short").splitlines(),
-                "started": now(), "where": "local" if local else "modal"}
+                "starting_fitness": starting_fitness, "started": now(), "where": "local" if local else "modal"}
     if local:
         write_manifest(run, manifest)
         run_locally(run, manifest, resume=False)

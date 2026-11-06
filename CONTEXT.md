@@ -138,7 +138,7 @@ What a Claude Code run's agent is told, as its CLAUDE.md: the goal, what it has,
 _Avoid_: program, PROGRAM.md, prompt, instructions
 
 **Watchdog**:
-The hook that sends a Claude Code agent back to work with a neutral message when it ends its turn before the run has spent its budget, since a headless session would otherwise end there.
+The hook that sends a Claude Code agent back to work with a neutral message when it ends its turn before the run has spent its budget, since a headless session would otherwise end there. The message says the run goes on and not to stop to summarize or report, never how to work.
 _Avoid_: NEVER STOP, nudge, keep-alive
 
 **Cost**:

@@ -155,6 +155,7 @@ def test_the_stop_hook_sends_the_agent_back_until_the_budget_is_spent(hook_env):
     write_transcript(tmp_path / "claude", [assistant("m0", USAGE)])
     answer = hooks.at_stop({})
     assert answer["decision"] == "block" and "CLAUDE.md" in answer["reason"] and "$" not in answer["reason"]
+    assert "Don't summarize or report" in answer["reason"] and "out of ideas" not in answer["reason"]
     write_transcript(tmp_path / "claude", [assistant(f"m{i}", USAGE) for i in range(3)])
     assert hooks.at_stop({}) == {}
     assert json.loads((tmp_path / "log" / "budget.json").read_text())["spent_usd"] == pytest.approx(3 * CALL_USD, abs=1e-6)
@@ -170,6 +171,9 @@ def test_the_brief_is_filled_in_for_every_arm():
         assert "THE PROGRAM: THREE FUNCTIONS" in text and f"`{folder}`" in text
         # The goal and the rules, never a workflow: no loop, log or push to keep going.
         assert not any(word in text for word in ("results.tsv", "NEVER STOP", "keep-or-revert", "git restore", "loop"))
+        # An open goal and no reporting: a goal of beating the seed ends the work once it is beaten (smoke/cc-mh-07).
+        assert "highest-scoring summary" in text and "scores higher than the starting program" not in text
+        assert "don't stop to summarize" in text
 
 
 def test_the_agent_studies_the_partitions_it_is_scored_on():
@@ -225,7 +229,11 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     assert summary["cost_usd"] == pytest.approx(4 * CALL_USD, abs=1e-6)
     assert summary["over_budget_usd"] == pytest.approx(0.5 * CALL_USD, abs=1e-6)
     assert summary["cli_cost_usd"] == pytest.approx(summary["cost_usd"], abs=1e-6)
+    # The starting program is scored before the agent starts and isn't counted as the agent's submission.
     assert summary["submissions"] == 1 and summary["best_fitness"] > 0.4
+    assert summary["starting_fitness"] > 0.4 and manifest["starting_fitness"] == summary["starting_fitness"]
+    starting = [json.loads(path.read_text()) for path in (run_dir / "work" / "submissions").glob("*.json")]
+    assert sum(1 for s in starting if s.get("starting")) == 1 and len(starting) == 2
     assert summary["tool_calls"] == 3
     assert manifest["model"] == "claude-sonnet-5-5" and manifest["budget_usd"] == budget
 
@@ -236,7 +244,7 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     clone = fake_claude / "clone"
     subprocess.run(["git", "clone", "-q", str(work / "work.bundle"), str(clone)], check=True)
     log = subprocess.run(["git", "-C", str(clone), "log", "--format=%s"], capture_output=True, text=True).stdout
-    assert log.splitlines() == ["agent commit", "start from the tuned seed"]
+    assert log.splitlines() == ["agent commit", "score the starting program", "start from the tuned seed"]
     outer = fake_claude / "outer"
     shutil.copytree(run_dir, outer / "runs" / "smoke" / run_dir.name)
     shutil.copy(ROOT / ".gitignore", outer / ".gitignore")
