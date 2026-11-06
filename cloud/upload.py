@@ -4,7 +4,7 @@ Rules:
 - bloom-training gets each arm's training partitions, training and probe queries, and the dev samples
   with their training and probe queries. No test queries of any kind.
 - bloom-heldout gets the held-out partitions and test queries.
-- bloom-agent gets only the partitions each arm trains on, and the dev samples: what autoresearch's
+- bloom-agent gets only the partitions each arm trains on, and the dev samples: what the Claude Code
   agent may study (T12). No queries, answers or boundaries, so its sandbox can't read them.
 - Each query folder's manifest goes wherever its queries go, since the scorer checks against it.
 - wikipedia_train and code_train stay local: the arms use the evolution samples.

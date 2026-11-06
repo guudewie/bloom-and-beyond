@@ -1,11 +1,13 @@
-"""Run Claude Code on one arm, in a Modal Sandbox, with the task in PROGRAM.md.
+"""Run Claude Code on one arm, in a Modal Sandbox: the agent gets the task as CLAUDE.md and no prescribed workflow.
 
 Rules:
 - The run dir's name says the arm: runs/<smoke|final>/cc-<mh|wp|py|cd>-<nn>. Numbers are never
   reused, and a dir that exists is refused. The agent's sampling can't be seeded, so a run has no seed.
 - The run dir holds three folders. work/ is the agent's current dir and its own git repository:
-  summary.py (the arm's tuned seed, without its docstring, as ShinkaEvolve starts), PROGRAM.md
-  (methods/claude_code/PROGRAM.md with the shared task text, T9), results.tsv and submissions/.
+  summary.py (the arm's tuned seed, without its docstring, as ShinkaEvolve starts), CLAUDE.md
+  (methods/claude_code/brief.md with the shared task text, T9) and, once the agent submits, submissions/.
+  The brief says what the agent has and the rules, never how to work: no loop, log or strategy.
+  In the repo it is brief.md, since a CLAUDE.md there would instruct any Claude Code session in it.
   finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
   so the outer repo can commit the run dir. claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
   cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
@@ -14,11 +16,12 @@ Rules:
   bloom-runs. The sandbox mounts it at /runs, and bloom-agent read-only at /data: only the training partitions, no queries or
   answers. It holds the Claude login (CLAUDE_CODE_OAUTH_TOKEN) and the local Modal token, which
   submit.py needs to score; with that token the agent could reach more of the workspace, and
-  PROGRAM.md forbids it (Philipp's choice, T12). WebFetch, WebSearch and subagents are disabled.
+  the brief forbids it (Philipp's choice, T12). WebFetch and WebSearch are disabled (no internet, as
+  in CORAL's reported runs); every other tool of the CLI is on, subagents included.
 - Budget, the stopping rule of both methods: once the run's cost (meter.py, T10's prices) reaches
   --budget, no new model call starts; a call already running finishes, and the overshoot is
-  recorded. hooks.py checks after every tool call and at the end of every turn, and keeps the agent
-  in the loop until then. The CLI's --max-budget-usd is not used: it shows the agent its budget and
+  recorded. hooks.py checks after every tool call and at the end of every turn. Until then a turn the
+  agent ends is sent back with a neutral message (a watchdog), since a headless session would end there. The CLI's --max-budget-usd is not used: it shows the agent its budget and
   spend (smoke/ar-mh-03), and the agent is never told either.
 - The CLI is pinned (CLI_VERSION), with the autoupdater off. Effort is medium, as ShinkaEvolve.
 - --local runs the same command on this machine, for tests with a fake `claude`.
@@ -62,9 +65,9 @@ RUN_NAME = re.compile(rf"cc-({'|'.join(ARMS)})-(\d+)")
 MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5")  # Haiku: wiring checks only
 EFFORT = "medium"
 CLI_VERSION = "2.1.316"
-DISALLOWED_TOOLS = ["WebFetch", "WebSearch", "Agent", "Task"]
-START_PROMPT = "Read PROGRAM.md and run the loop it describes."
-RESUME_PROMPT = "The run was interrupted. Go on with the loop in PROGRAM.md, from results.tsv and git log."
+DISALLOWED_TOOLS = ["WebFetch", "WebSearch"]
+START_PROMPT = "Find a summary that scores higher than the starting program. CLAUDE.md has the task."
+RESUME_PROMPT = "The run was interrupted. Continue with the task in CLAUDE.md."
 
 APP = "bloom-claude-code"
 RUNS_VOLUME = "bloom-runs"  # shared by the runs up to smoke/ar-mh-04; later runs get their own
@@ -72,7 +75,9 @@ AGENT_VOLUME = "bloom-agent"
 SANDBOX_HOURS = 24  # Modal's maximum
 # Billed at max(request, use): a small request while the agent waits on the model, bursting when it studies data.
 SANDBOX_CPU = (1.0, 8.0)
-SANDBOX_MEMORY = (4096, 16384)
+# 32 GiB limit: an n-gram count over all of an arm's partitions takes about 14 GB of hashes before
+# sorting, and scripts may run in parallel (subagents, background tasks). Going over kills the run.
+SANDBOX_MEMORY = (4096, 32768)
 INDEX_HEADER = ("# Runs\n\nOne row per run. Each run's manifest.json has the rest.\n\n"
                 "| Run | Method | Arm | Split | Programs | Best fitness | Cost (USD) | Commit | Ended |\n"
                 "|---|---|---|---|---:|---:|---:|---|---|\n")
@@ -95,10 +100,10 @@ def data_folder(arm: str, split: str) -> str:
     return f"{dataset}/partitions_250kb/{partition_set}"
 
 
-def program_text(arm: str, data_dir: str) -> str:
+def brief_text(arm: str, data_dir: str) -> str:
     config = json.loads((ROOT / "scoring" / "config.json").read_text())
     unit = "article" if config["arms"][arm]["dataset"] == "wikipedia" else "source file"
-    template = (HERE / "PROGRAM.md").read_text()
+    template = (HERE / "brief.md").read_text()
     filled = template.format(task="{task}", data_dir=data_dir, unit=unit,
                              partitions=config["arms"][arm]["training_partitions"])
     return filled.replace("{task}", task_text(arm, starting_program(arm)).strip("\n"))
@@ -116,8 +121,7 @@ def write_run_dir(run: Path, arm: str, data_dir: str) -> None:
     (run / "claude").mkdir()
     (run / "log").mkdir()
     (work / "summary.py").write_text(initial_program(seed_source(arm)))
-    (work / "PROGRAM.md").write_text(program_text(arm, data_dir))
-    (work / "results.tsv").write_text("commit\tscore\tpruned\tviolations\tstatus\tdescription\n")
+    (work / "CLAUDE.md").write_text(brief_text(arm, data_dir))
     (work / ".gitignore").write_text("scratch/\n__pycache__/\n")
     (work / "scratch").mkdir()
     git(work, "init", "-q", "-b", "main")
@@ -454,8 +458,9 @@ def main() -> None:
         summary = summarize(run, manifest["budget_usd"])
         print(f"{state} (sandbox {manifest['sandbox']['ids'][-1]}); spent ${summary['cost_usd']:.4f} of "
               f"${manifest['budget_usd']:.2f}; {summary['submissions']} submissions, best {summary['best_fitness']}")
-        results = run / "work" / "results.tsv"
-        print(results.read_text() if results.exists() else "")
+        for path in sorted((run / "work" / "submissions").glob("*.json")):
+            record = json.loads(path.read_text())
+            print(f"{path.stem}  {record.get('note', '')}")
     elif args.action == "stop":
         import modal
         modal.Sandbox.from_id(manifest["sandbox"]["ids"][-1]).terminate()

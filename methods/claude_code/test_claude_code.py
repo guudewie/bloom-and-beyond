@@ -154,7 +154,7 @@ def test_the_stop_hook_sends_the_agent_back_until_the_budget_is_spent(hook_env):
     tmp_path, _ = hook_env
     write_transcript(tmp_path / "claude", [assistant("m0", USAGE)])
     answer = hooks.at_stop({})
-    assert answer["decision"] == "block" and "PROGRAM.md" in answer["reason"]
+    assert answer["decision"] == "block" and "CLAUDE.md" in answer["reason"] and "$" not in answer["reason"]
     write_transcript(tmp_path / "claude", [assistant(f"m{i}", USAGE) for i in range(3)])
     assert hooks.at_stop({}) == {}
     assert json.loads((tmp_path / "log" / "budget.json").read_text())["spent_usd"] == pytest.approx(3 * CALL_USD, abs=1e-6)
@@ -162,12 +162,14 @@ def test_the_stop_hook_sends_the_agent_back_until_the_budget_is_spent(hook_env):
 
 # --- the run dir --------------------------------------------------------------------
 
-def test_program_md_is_filled_in_for_every_arm():
+def test_the_brief_is_filled_in_for_every_arm():
     for arm in run.ARMS.values():
         folder = f"/data/{run.data_folder(arm, 'train')}"
-        text = run.program_text(arm, folder)
+        text = run.brief_text(arm, folder)
         assert not any(field in text for field in ("{task}", "{data_dir}", "{partitions", "{unit}"))
         assert "THE PROGRAM: THREE FUNCTIONS" in text and f"`{folder}`" in text
+        # The goal and the rules, never a workflow: no loop, log or push to keep going.
+        assert not any(word in text for word in ("results.tsv", "NEVER STOP", "keep-or-revert", "git restore", "loop"))
 
 
 def test_the_agent_studies_the_partitions_it_is_scored_on():
@@ -211,7 +213,7 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     argv = seen["argv"]
     assert argv[argv.index("--model") + 1] == "claude-sonnet-5-5" and argv[argv.index("--effort") + 1] == "medium"
     assert argv[argv.index("--permission-mode") + 1] == "bypassPermissions"
-    assert set(argv[argv.index("--disallowed-tools") + 1].split(",")) >= {"WebFetch", "WebSearch", "Agent"}
+    assert set(argv[argv.index("--disallowed-tools") + 1].split(",")) == {"WebFetch", "WebSearch"}  # subagents are on
     assert "--max-budget-usd" not in argv  # the CLI would show the agent its budget (smoke/ar-mh-03)
     assert Path(seen["cwd"]) == (run_dir / "work").resolve()
     assert int(seen["environment"]["CLAUDE_CODE_STOP_HOOK_BLOCK_CAP"]) >= 1000
@@ -228,7 +230,7 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     assert manifest["model"] == "claude-sonnet-5-5" and manifest["budget_usd"] == budget
 
     work = run_dir / "work"
-    assert (work / "PROGRAM.md").exists() and '"""' not in (work / "summary.py").read_text()[:5]
+    assert (work / "CLAUDE.md").exists() and not (work / "results.tsv").exists() and '"""' not in (work / "summary.py").read_text()[:5]
     # The agent's repository is kept as a bundle, so the outer repo can commit the run dir's files.
     assert not (work / ".git").exists()
     clone = fake_claude / "clone"
@@ -241,7 +243,7 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     subprocess.run(["git", "init", "-q", str(outer)], check=True)
     seen = subprocess.run(["git", "-C", str(outer), "status", "--porcelain", "--untracked-files=all"],
                           capture_output=True, text=True).stdout
-    for name in ("work.bundle", "results.tsv", "summary.py", "scratch/probe.py"):
+    for name in ("work.bundle", "CLAUDE.md", "summary.py", "scratch/probe.py"):
         assert f"runs/smoke/cc-mh-01/work/{name}\n" in seen
     assert "/submissions/" in seen and "scratch/cache.bin" not in seen
     index = (runs / "README.md").read_text()

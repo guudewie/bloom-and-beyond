@@ -1,13 +1,14 @@
-"""Claude Code hooks of a Claude Code run: the budget, the loop and the CPU of each tool call.
+"""Claude Code hooks of a Claude Code run: the budget, the watchdog and the CPU of each tool call.
 
 Rules:
 - Budget (the stopping rule both methods share): after every tool call the transcripts are priced
   (meter.py). Once the run has spent its budget, the hook ends the session, so no new model call
   starts. The call that crossed the budget has already finished, and the overshoot is reported.
-- Loop: when the agent ends its turn while the budget isn't spent, the Stop hook sends it back to
-  the loop, since a headless session would otherwise end there. PROGRAM.md says never to stop.
+- Watchdog: when the agent ends its turn while the budget isn't spent, the Stop hook sends it back
+  with a neutral message, since a headless session would otherwise end there. The message says only
+  that the run goes on: no strategy, no target score, no budget.
 - CPU: the sandbox-wide counter in /proc/stat (user + nice + system) is read before and after each
-  tool call. In the sandbox it counts every process, background ones too, so a script left running
+  tool call, the main agent's and its subagents' (agent_id). In the sandbox it counts every process, background ones too, so a script left running
   shows up in the calls that overlap it; the run's total is exact. Written to cpu.jsonl.
 
 Settings, from the environment the run sets:
@@ -77,6 +78,8 @@ def after_tool(event: dict) -> dict:
     cpu = cpu_seconds()
     tool_input = event.get("tool_input") or {}
     record = {"timestamp": now(), "tool_use_id": tool_use_id, "tool": event.get("tool_name"),
+              # Set when a subagent made the call (the CLI fires tool hooks inside subagents too).
+              "agent_id": event.get("agent_id"), "agent_type": event.get("agent_type"),
               "command": tool_input.get("command") if isinstance(tool_input, dict) else None,
               "failed": event.get("hook_event_name") == "PostToolUseFailure",
               "cpu_seconds": None if cpu is None or start.get("cpu") is None else round(cpu - start["cpu"], 2),
@@ -104,11 +107,8 @@ def at_stop(event: dict) -> dict:
         return {}
     return {"decision": "block",
             # No dollar figures: an agent told what is left starts rationing it instead of researching.
-            "reason": ("NEVER STOP. The run isn't over: it is stopped from outside, and until then your job is the "
-                       "loop in PROGRAM.md. Do not summarize, report or ask whether this is a good stopping point; "
-                       "no one reads your messages. If you feel stuck or out of ideas, think harder about how a "
-                       "summary could prune more partitions: step back and re-evaluate your assumptions, reread PROGRAM.md and your earlier submissions for new angles, combine "
-                       "near-misses, or try a more radical change. Then start the next attempt now.")}
+            "reason": ("The run isn't over: it is ended from outside. Keep working toward a higher score on the "
+                       "task in CLAUDE.md.")}
 
 
 HANDLERS = {"pre": before_tool, "post": after_tool, "stop": at_stop}

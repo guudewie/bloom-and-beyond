@@ -18,5 +18,5 @@ RULES
 WHY THE STARTING PROGRAM FALLS SHORT
 An n-gram filter records which n-grams occur in a partition, and that has two limits:
 - Order: it records which n-grams occur, not where or in what order. A partition that has every n-gram of the query at unrelated places cannot be skipped.
-- Frequency: n-gram frequencies are very uneven (roughly Zipf). An n-gram that occurs in almost every partition rules nothing out, yet it takes space in every summary, where it raises the false positives of the n-grams that could rule a partition out.
+- Frequency: n-gram frequencies are very uneven. An n-gram that occurs in almost every partition rules nothing out, yet it takes space in every summary, where it raises the false positives of the n-grams that could rule a partition out.
 Published systems vary the details of this one design: the filter, the pieces of text it records, its size. A summary does not have to be a membership filter at all. It can store anything about the partition, in any form, that lets may_contain prove a query absent.

@@ -1,5 +1,5 @@
-"""The task text both methods give the model: ShinkaEvolve's system prompt and autoresearch's
-PROGRAM.md. Same facts, same wording (T9).
+"""The task text both methods give the model: ShinkaEvolve's system prompt and Claude Code's
+brief (CLAUDE.md). Same facts, same wording (T9).
 
 Rules:
 - The text is methods/task.md, filled in per arm. Limits and sizes come from scoring/config.json

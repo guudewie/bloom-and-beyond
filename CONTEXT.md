@@ -130,8 +130,16 @@ A candidate's score on training partitions and training queries.
 _Avoid_: reward, performance
 
 **Method**:
-One way of searching for candidates. The thesis compares ShinkaEvolve (`sh`), population-based evolution, with autoresearch (`ar`), a coding agent in a keep-or-revert loop.
-_Avoid_: approach, framework, arm
+One way of searching for candidates. The thesis compares ShinkaEvolve (`sh`), population-based evolution, with Claude Code (`cc`), one Claude Code agent given a brief, the training partitions and the scorer, and no prescribed workflow. Smoke runs named `ar-` used an earlier version of it, autoresearch, which prescribed Karpathy's keep-or-revert loop.
+_Avoid_: approach, framework, arm, autoresearch (for `cc`)
+
+**Brief**:
+What a Claude Code run's agent is told, as its CLAUDE.md: the goal, what it has, the shared task text and the rules. It never says how to work.
+_Avoid_: program, PROGRAM.md, prompt, instructions
+
+**Watchdog**:
+The hook that sends a Claude Code agent back to work with a neutral message when it ends its turn before the run has spent its budget, since a headless session would otherwise end there.
+_Avoid_: NEVER STOP, nudge, keep-alive
 
 **Cost**:
 What a run's model calls would cost at API list prices, priced per token type: uncached input, cache writes, cache reads and output. It is the axis of RQ2.
