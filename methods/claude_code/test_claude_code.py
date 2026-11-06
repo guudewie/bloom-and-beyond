@@ -173,7 +173,8 @@ def test_the_brief_is_filled_in_for_every_arm():
         assert not any(word in text for word in ("results.tsv", "NEVER STOP", "keep-or-revert", "git restore", "loop"))
         # An open goal and no reporting: a goal of beating the seed ends the work once it is beaten (smoke/cc-mh-07).
         assert "highest-scoring summary" in text and "scores higher than the starting program" not in text
-        assert "don't stop to summarize" in text
+        # No finish line, and ending a turn doesn't end the run (smoke/cc-mh-09 stopped to wrap up).
+        assert "No score is high enough to stop at" in text and "ending your turn included" in text
 
 
 def test_the_agent_studies_the_partitions_it_is_scored_on():
