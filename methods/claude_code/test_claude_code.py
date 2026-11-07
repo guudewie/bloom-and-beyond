@@ -292,3 +292,12 @@ def test_each_run_gets_its_own_volume(tmp_path):
     assert run.volume_name(run_dir) == "bloom-run-final-cc-py-03"
     run.write_manifest(run_dir, {})  # runs up to smoke/ar-mh-04 share bloom-runs
     assert run.volume_name(run_dir) == run.RUNS_VOLUME
+
+
+def test_only_scratch_data_stays_on_the_volume():
+    assert run.scratch_data("work/scratch/parts.pkl")
+    assert run.scratch_data("work/scratch/cache/x.npy")
+    assert not run.scratch_data("work/scratch/sim.py")
+    assert not run.scratch_data("work/scratch/notes.md")
+    assert not run.scratch_data("work/parts.pkl")
+    assert not run.scratch_data("log/stream.jsonl")

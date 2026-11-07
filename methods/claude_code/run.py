@@ -14,7 +14,8 @@ Rules:
   subagents appends brief_subagents.md, which only says that it may use them.
   In the repo it is brief.md, since a CLAUDE.md there would instruct any Claude Code session in it.
   finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
-  so the outer repo can commit the run dir. claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
+  so the outer repo can commit the run dir. Of scratch/ it downloads only *.py, *.txt and *.md, and deletes the
+  rest from the volume (finish and stop only; resume keeps it). claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
   cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
 - On Modal the run dir lives on a volume of its own, bloom-run-<smoke|final>-<name> (v2, committed
   every few seconds), so an agent can't read the runs beside it; runs up to smoke/ar-mh-04 shared
@@ -59,6 +60,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -366,15 +368,58 @@ def download_parts(run: Path, parts: tuple[str, ...]) -> None:
                 shutil.copytree(copied, run / part, symlinks=True)
 
 
+# Of work/scratch/ only the agent's scripts and notes come back: its data (pickles, arrays) ran to 10 GB in
+# smoke/cc-mh-11 and 250 MB in cc-mh-10, and the outer repo would commit it once finish drops .gitignore.
+SCRATCH_KEPT = (".py", ".txt", ".md")
+
+
+def scratch_data(relative: str) -> bool:
+    """Whether a path in the run dir is a file of work/scratch/ that stays on the volume."""
+    return relative.startswith("work/scratch/") and not relative.endswith(SCRATCH_KEPT)
+
+
+def remote_files(run: Path) -> list[str]:
+    """The run dir's files on its volume, as paths relative to the run dir."""
+    import modal
+    from modal.volume import FileEntryType
+    prefix = volume_path(run).lstrip("/") + "/"
+    entries = modal.Volume.from_name(volume_name(run)).listdir(volume_path(run), recursive=True)
+    return sorted(entry.path.removeprefix(prefix) for entry in entries if entry.type == FileEntryType.FILE)
+
+
 def download_run_dir(run: Path) -> None:
-    """Copy the run dir back from the volume, over the local one."""
+    """Copy work/, claude/ and log/ back from the volume, over the local ones, without scratch/'s data."""
+    import modal
+    volume = modal.Volume.from_name(volume_name(run))
     with tempfile.TemporaryDirectory() as temporary:
-        subprocess.run(["modal", "volume", "get", "--force", volume_name(run), volume_path(run), temporary], check=True)
-        copied = Path(temporary) / run.name
+        copied = Path(temporary)
+
+        def fetch(relative: str) -> None:
+            target = copied / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("wb") as file:
+                for chunk in volume.read_file(f"{volume_path(run)}/{relative}"):
+                    file.write(chunk)
+
+        wanted = [relative for relative in remote_files(run)
+                  if relative.split("/")[0] in ("work", "claude", "log") and not scratch_data(relative)]
+        # One request per file, about half a second each: in parallel, or a run's 200 files take minutes.
+        with ThreadPoolExecutor(16) as pool:
+            list(pool.map(fetch, wanted))
         for name in ("work", "claude", "log"):
             if (copied / name).exists():
                 shutil.rmtree(run / name, ignore_errors=True)
                 shutil.copytree(copied / name, run / name, symlinks=True)
+
+
+def remove_scratch_data(run: Path) -> list[str]:
+    """Delete scratch/'s data files from the volume, once the run has ended (resume still needs them)."""
+    import modal
+    volume = modal.Volume.from_name(volume_name(run))
+    removed = [relative for relative in remote_files(run) if scratch_data(relative)]
+    for relative in removed:
+        volume.remove_file(f"{volume_path(run)}/{relative}")
+    return removed
 
 
 def start_sandbox(run: Path, manifest: dict, resume: bool) -> str:
@@ -522,12 +567,15 @@ def main() -> None:
         modal.Sandbox.from_id(manifest["sandbox"]["ids"][-1]).terminate()
         download_run_dir(run)
         print(json.dumps(finish(run), indent=1))
+        print(f"removed from the volume: {remove_scratch_data(run)}")
     elif args.action == "finish":
         if manifest["where"] == "modal":
             if sandbox_state(manifest) == "running":
                 sys.exit("the sandbox is still running: wait, or use stop")
             download_run_dir(run)
         print(json.dumps(finish(run), indent=1))
+        if manifest["where"] == "modal":
+            print(f"removed from the volume: {remove_scratch_data(run)}")
     elif args.action == "resume":
         if manifest["where"] == "modal" and sandbox_state(manifest) == "running":
             sys.exit("the sandbox is still running")
