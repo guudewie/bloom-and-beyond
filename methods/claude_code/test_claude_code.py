@@ -301,3 +301,21 @@ def test_only_scratch_data_stays_on_the_volume():
     assert not run.scratch_data("work/scratch/notes.md")
     assert not run.scratch_data("work/parts.pkl")
     assert not run.scratch_data("log/stream.jsonl")
+
+
+def test_the_stop_hook_ends_the_run_after_idle_rounds_in_a_row(hook_env, monkeypatch):
+    tmp_path, stat_file = hook_env
+    monkeypatch.setenv("CC_IDLE_STOP", "3")
+    write_transcript(tmp_path / "claude", [assistant("m0", USAGE)])
+    stat_file.write_text("cpu  100 0 50 9999 0 0 0 0 0 0\n")
+    event = {"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": "ls"}}
+    hooks.after_tool(event)
+    assert hooks.at_stop({})["decision"] == "block"  # worked since the start: not idle
+    assert hooks.at_stop({})["decision"] == "block"  # idle 1
+    assert hooks.at_stop({})["decision"] == "block"  # idle 2
+    hooks.after_tool(event)  # a tool call resets the count
+    for _ in range(3):
+        assert hooks.at_stop({})["decision"] == "block"  # 0, 1, 2
+    assert hooks.at_stop({}) == {}  # 3 in a row: the run ends
+    assert json.loads((tmp_path / "log" / "idle.json").read_text())["idle_rounds"] == 3
+    assert not (tmp_path / "log" / "budget.json").exists()

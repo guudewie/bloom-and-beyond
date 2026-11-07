@@ -9,13 +9,18 @@ Rules:
   that the run goes on and not to stop to report: no strategy, no target score, no budget. A bare
   "keep working" let agents idle through half their budget, ending turn after turn with a summary
   (smoke/cc-mh-07, 08).
+- Idle stop: a round is idle when the agent ends its turn without a tool call (its own or a
+  subagent's) since its last turn ended. After CC_IDLE_STOP idle rounds in a row the Stop hook lets
+  the turn end, which ends the run, and writes idle.json. Unset or 0: no idle stop (runs up to
+  smoke/cc-mh-12).
 - CPU: the sandbox-wide counter in /proc/stat (user + nice + system) is read before and after each
   tool call, the main agent's and its subagents' (agent_id). In the sandbox it counts every process, background ones too, so a script left running
   shows up in the calls that overlap it; the run's total is exact. Written to cpu.jsonl.
 
 Settings, from the environment the run sets:
   CC_BUDGET_USD      the run's budget
-  CC_LOG             the dir for cpu.jsonl and budget.json (budget.json is written when the hook stops the run)
+  CC_LOG             the dir for cpu.jsonl, budget.json and idle.json (each written when its rule stops the run)
+  CC_IDLE_STOP       idle rounds in a row that end the run; unset or 0: never
   CLAUDE_CONFIG_DIR  where the run's transcripts are
   CC_PROC_STAT       the CPU counter, /proc/stat by default; tests point it at a file
 
@@ -89,6 +94,7 @@ def after_tool(event: dict) -> dict:
               "wall_seconds": round(time.time() - start["time"], 2) if "time" in start else None}
     with open(log_dir() / "cpu.jsonl", "a") as log:
         log.write(json.dumps(record) + "\n")
+    (log_dir() / "tool_since_stop").touch()
 
     total = spent()
     if total < budget():
@@ -102,10 +108,28 @@ def record_budget_stop(total: float) -> None:
                                                        "budget_usd": budget()}))
 
 
+def count_round() -> None:
+    """Count the round that just ended: idle if no tool was called since the last one ended."""
+    marker, counter = log_dir() / "tool_since_stop", log_dir() / "idle_rounds"
+    count = 0 if marker.exists() else idle_rounds() + 1
+    marker.unlink(missing_ok=True)
+    counter.write_text(str(count))
+
+
+def idle_rounds() -> int:
+    counter = log_dir() / "idle_rounds"
+    return int(counter.read_text()) if counter.exists() else 0
+
+
 def at_stop(event: dict) -> dict:
+    count_round()
     total = spent()
     if total >= budget():  # the crossing call used no tool: its turn ends the run
         record_budget_stop(total)
+        return {}
+    if idle_rounds() >= int(os.environ.get("CC_IDLE_STOP") or 0) > 0:
+        (log_dir() / "idle.json").write_text(json.dumps({"stopped": now(), "idle_rounds": idle_rounds(),
+                                                         "spent_usd": round(total, 6), "budget_usd": budget()}))
         return {}
     return {"decision": "block",
             # No dollar figures: an agent told what is left starts rationing it instead of researching.

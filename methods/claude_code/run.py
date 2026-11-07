@@ -76,6 +76,8 @@ EFFORT = "medium"
 CLI_VERSION = "2.1.316"
 DISALLOWED_TOOLS = ["WebFetch", "WebSearch"]
 START_PROMPT = "Find the highest-scoring summary you can. CLAUDE.md has the task."
+# Idle rounds in a row (turns ended without a tool call) that end the run; see hooks.py.
+IDLE_STOP = 10
 RESUME_PROMPT = "The run was interrupted. Continue with the task in CLAUDE.md."
 BRIEF_VARIANTS = {"orchestrator": "brief_orchestrator.md", "subagents": "brief_subagents.md"}  # appended to brief.md
 
@@ -178,7 +180,7 @@ def agent_command(run: str, repo: str, python: str, model: str, resume: bool) ->
 
 def agent_environment(run: str, repo: str, arm: str, split: str, budget_usd: float) -> dict:
     return {"CLAUDE_CONFIG_DIR": f"{run}/claude", "CC_LOG": f"{run}/log", "CC_BUDGET_USD": str(budget_usd),
-            "CC_ARM": arm, "CC_SPLIT": split, "PYTHONPATH": repo, "DISABLE_AUTOUPDATER": "1", "IS_SANDBOX": "1",
+            "CC_IDLE_STOP": str(IDLE_STOP), "CC_ARM": arm, "CC_SPLIT": split, "PYTHONPATH": repo, "DISABLE_AUTOUPDATER": "1", "IS_SANDBOX": "1",
             # A submission takes up to 15 minutes; the Bash tool's default timeout is 2.
             "BASH_DEFAULT_TIMEOUT_MS": str(20 * 60_000), "BASH_MAX_TIMEOUT_MS": str(30 * 60_000),
             # The CLI lets an agent end its turn after 9 Stop-hook blocks in a row, ending the run before its
@@ -250,6 +252,7 @@ def summarize(run: Path, budget_usd: float) -> dict:
         "over_budget_usd": round(max(costs["cost_usd"] - budget_usd, 0.0), 6),
         # By a hook (budget.json); error_max_budget_usd: the CLI's --max-budget-usd, used up to smoke/ar-mh-04.
         "stopped_by_budget": budget_file.exists() or any(s["subtype"] == "error_max_budget_usd" for s in sessions),
+        "stopped_by_idle": (run / "log" / "idle.json").exists(),
         "model_calls": costs["calls"], "models": costs["models"],
         "cli_cost_usd": round(sum(s["total_cost_usd"] or 0 for s in sessions), 6), "sessions": sessions,
         "tool_calls": len(tool_calls), "tool_cpu_seconds": round(sum(tool_cpu), 1),
@@ -456,7 +459,8 @@ def start(run: Path, model: str, budget_usd: float, split: str, local: bool, var
     python = sys.executable if local else "python"
     (run / "log" / "settings.json").write_text(json.dumps(settings(python), indent=1))
     manifest = {"run": f"{run.parent.name}/{run.name}", "method": "claude_code", "arm": arm, "split": split,
-                "model": model, "effort": EFFORT, "budget_usd": budget_usd, "cli_version": CLI_VERSION,
+                "model": model, "effort": EFFORT, "budget_usd": budget_usd, "idle_stop": IDLE_STOP,
+                "cli_version": CLI_VERSION,
                 **({"brief_variant": variant} if variant else {}),
                 "disallowed_tools": DISALLOWED_TOOLS, "data_dir": data_dir,
                 "commit": git(ROOT, "rev-parse", "HEAD"), "uncommitted": git(ROOT, "status", "--short").splitlines(),
