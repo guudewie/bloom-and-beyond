@@ -1,0 +1,23 @@
+<NAME>
+retune_dictionary_band</NAME>
+
+<DESCRIPTION>
+This is a guess at better settings, not a tested change. It retunes the exact-bitmap dictionary. 4-grams found in more than 80% of partitions carry little information per bit, so they move to the stop-list, which costs no space in each summary. The dictionary band then widens down to 20% of partitions and its cap rises to 20,000 grams. Mid-frequency grams get exact bits with no Bloom collisions, and they leave the Bloom filter, which lowers its fill. Soundness is unchanged: stop-listed grams are never used to rule a partition out.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.8
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+DLOW = 0.25
+DMAX = 16000
+=======
+DLOW = 0.2
+DMAX = 20000
+>>>>>>> REPLACE
+</DIFF>

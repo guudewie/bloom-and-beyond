@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "codec_dict_bloom",
+  "patch_description": "This version reorganises the existing design rather than replacing it. The method is still a stop-list, an exact bitmap for frequent 4-grams, and a Bloom filter for the rest; only the dictionary cap changes.\n\n- **Shared layout object.** The shared summary is parsed once into a `Layout` object that holds the stop-list, the dictionary and the bit geometry. `build` and `may_contain` both use this one object, so their bit positions cannot drift apart.\n- **Two tiers.** Each 4-gram is first classified, then mapped to a bit by a single function.\n  - Tier 1 is an exact bitmap: one bit for each of the most frequent non-stop 4-grams. These bits have no collisions.\n  - Tier 2 is a 1-hash Bloom filter over the remaining rare 4-grams.\n- **Dictionary cap raised to 24,000.** A prior run with this cap scored 0.525, against 0.523 for the current program at 20,000. That gap is small and may be noise, so expect at most a small gain.\n- **Soundness unchanged.** A query shorter than 4 bytes has no 4-grams to test, so it is always answered \"may contain\". A 4-gram on the stop-list is never tested.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:22:43.794739",
+  "llm_cost": 0.085268,
+  "llm_model": "claude-opus-5-5"
+}

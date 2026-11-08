@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "This is a parameter change, not a new idea, and it may not help. It nudges two settings of the current hybrid summary further in the direction where earlier versions improved.\n\nThe current summary has three parts:\n- a stop-list of very common 4-grams, which are ignored;\n- an exact one-bit-per-4-gram map for medium-frequency 4-grams;\n- a Bloom filter for everything else.\n\nTwo earlier settings point the same way:\n- DLOW 0.2 with DMAX 20,000 scored 0.523.\n- DLOW 0.15 with DMAX 24,000 scored 0.525.\n\nThis edit lowers the dictionary's frequency floor (DLOW) to 0.12 and raises its size cap (DMAX) to 28,000. The intent is that more of the frequent 4-grams get exact bits instead of competing in the overloaded Bloom filter.\n\nThe trade-off is that the dictionary takes summary space away from the Bloom filter:\n- Each dictionary 4-gram costs every partition 1 bit plus 4 shared bytes.\n- At DMAX 28,000 the shared summary charge is about 17 bytes per partition.\n- The bit map itself takes about 3.5 KB of each summary.\n\nThe gain from the last step was only 0.002 and this step is unmeasured, so the score could go down.\n\nSoundness is unchanged: only stop-listed 4-grams are skipped, and those are skipped at query time too.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:24:07.765552",
+  "llm_cost": 0.060504,
+  "llm_model": "claude-opus-5-5"
+}

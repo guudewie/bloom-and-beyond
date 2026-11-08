@@ -1,0 +1,63 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+Each partition picks how many hash functions its hashed Bloom section uses, from 1 to 4. It chooses the k that minimises the estimated false-positive rate for its own number of non-dictionary n-grams and the bits available. The chosen k is stored in the summary's last byte, and may_contain reads it there, so building and querying always use the same k and the change stays sound. The likely gain is on smaller or less diverse partitions, where one hash leaves the filter under-used. I have not run this version, so the effect on the score is untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return dbytes, (total - dbytes) * 8
+=======
+    return dbytes, (total - dbytes - 1) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(bsize, dtype=bool)
+    pos = ((rest * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(bsize)
+    bits[pos.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    bits = np.zeros(bsize, dtype=bool)
+    n = max(len(rest), 1)
+    best, bk = 2.0, 1
+    for k in range(1, 5):
+        f = (1 - math.exp(-k * n / bsize)) ** k
+        if f < best:
+            best, bk = f, k
+    h1 = (rest * np.uint64(CONST)) >> np.uint64(32)
+    h2 = ((rest * np.uint64(CONST2)) >> np.uint64(32)) | np.uint64(1)
+    for j in range(bk):
+        pos = (h1 + np.uint64(j) * h2) % np.uint64(bsize)
+        bits[pos.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes() + bytes([bk]))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    dbytes, bsize = sizes(shared, len(dic))
+    for i in range(len(query) - N + 1):
+=======
+    dbytes, bsize = sizes(shared, len(dic))
+    bk = summary[-1]
+    M = 1 << 64
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        p = (((code * CONST) % (1 << 64)) >> 32) % bsize
+        if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+            return False
+=======
+        h1 = ((code * CONST) % M) >> 32
+        h2 = (((code * CONST2) % M) >> 32) | 1
+        for j in range(bk):
+            p = ((h1 + j * h2) % M) % bsize
+            if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONST = 0x9E3779B97F4A7C15
+=======
+CONST = 0x9E3779B97F4A7C15
+CONST2 = 0xC2B2AE3D27D4EB4F
+>>>>>>> REPLACE
+</DIFF>

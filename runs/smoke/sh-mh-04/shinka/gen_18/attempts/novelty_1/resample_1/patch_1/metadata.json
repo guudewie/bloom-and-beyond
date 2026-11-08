@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tracked_bitmap_bloom_vmax90k",
+  "patch_description": "This crossover keeps the shared design of all three programs and takes the settings from the best-scoring variant.\n\n**Design.**\n- `train()` builds a stop-list of 4-grams found in at least 90% of partitions, using a sample of every 10th partition.\n- It also builds a dictionary of mid-frequency 4-grams, ordered by frequency bucket.\n- Each partition summary has two parts:\n  - an exact bitmap over a prefix of the tracked dictionary, zlib-compressed and capped at a share of the budget;\n  - a one-hash Bloom filter over the remaining 4-grams.\n\n**Settings.**\n- The current program used VMAX=85000, VMIN=0.004 and cap=0.45, and scored 0.5243.\n- The inspiration program used VMAX=100000 with cap=0.5, and scored 0.5263.\n- The best prior used VMAX=90000, VMIN=0.005 and cap=0.5, scored 0.5264, and had a smaller shared summary than the 100000 run (193 KB vs 214 KB).\n- I combine the current program's code with that setting. It keeps more per-partition budget than VMAX=100000 while tracking enough vocabulary exactly.\n\n**Soundness.** It is unchanged:\n- Every non-stop 4-gram is recorded, either exactly or in the Bloom filter.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:20:30.586808",
+  "llm_cost": 0.120664,
+  "llm_model": "claude-opus-5-5"
+}

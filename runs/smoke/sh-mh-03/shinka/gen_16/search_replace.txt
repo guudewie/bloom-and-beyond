@@ -1,0 +1,26 @@
+<NAME>
+threshold97_vocab32k
+</NAME>
+
+<DESCRIPTION>
+This goes back to the best stop-list threshold seen so far and enlarges the direct-bit vocabulary.
+
+- **Threshold:** set back to 0.97. The prior run with 0.97 scored 0.536, against 0.525 at the current 0.9.
+- **Vocabulary:** raised from 24,000 to 32,000 grams. These are the most frequent non-stop 4-grams, and each gets its own bit in every summary, so it is never confused with another gram.
+- **Why this should help:** the Bloom part is heavily saturated. A gram found in many partitions costs only one exact bit when it has its own slot. Moving more of these frequent grams out of the Bloom filter lowers its fill and so its false positives.
+- **Cost:** the shared summary grows by about 32 KB, which takes roughly 5 more bytes from every summary.
+- **Risk:** the right vocabulary size is a guess, not measured. If 32,000 is too many, the Bloom filter loses more space than it gains; the next score will show which way it went.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+VOCAB = 24000
+=======
+VOCAB = 32000
+>>>>>>> REPLACE
+</DIFF>

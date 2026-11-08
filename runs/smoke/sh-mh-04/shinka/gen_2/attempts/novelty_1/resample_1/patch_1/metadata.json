@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_plus_bloom",
+  "patch_description": "This summary splits the 4-grams of a partition into three frequency classes and handles each class differently.\n\n1. **Stop-list.** 4-grams found in at least 90% of training partitions are ignored, as before.\n2. **Exact bitmap.** Up to 16,000 of the next most frequent 4-grams form a shared vocabulary, learned by train() and stored in the shared summary. Each partition records them in a bitmap indexed by vocabulary rank, so these lookups have no false positives. Each of these 4-grams costs one bit per partition, whether the partition has it or not.\n3. **Bloom filter.** Only the remaining, rarer 4-grams go into the Bloom filter, which gets the rest of the budget.\n\nThe starting filter is badly saturated, and the mid-frequency 4-grams take up much of its space. Moving them out lowers the filter's fill. That should reduce false positives for the discriminative rare 4-grams, while the frequent ones are still answered exactly.\n\nSoundness: every 4-gram is in exactly one class. Membership is exact or one-sided, so a partition is skipped only when one of the query's 4-grams is provably missing from it. Queries shorter than 4 bytes always return True.\n\nI have not run this, so the gain is my expectation, not a measured result. The vocabulary costs 4 bytes per 4-gram, about 9 bytes of budget per partition, so it pays for itself only if the bitmap's exactness outweighs that.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:55:43.261079",
+  "llm_cost": 0.10354,
+  "llm_model": "claude-opus-5-5"
+}

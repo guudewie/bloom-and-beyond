@@ -1,0 +1,161 @@
+<NAME>
+dict_exact_bits_frequent_grams
+</NAME>
+
+<DESCRIPTION>
+This is an untested guess, not a measured gain. It copies the best prior program (score 0.52) and changes one setting.
+
+How the summary works:
+- **Stop-list:** 4-grams found in at least 90% of training partitions are left out, as before.
+- **Dictionary:** the next most frequent 4-grams go into a dictionary held in the shared summary. Each partition gives every dictionary 4-gram one exact bit of its own, so these frequent grams never collide in the hash filter.
+- **Bloom filter:** the remaining rare 4-grams go into a one-hash Bloom filter. That filter is now less loaded, which lowers its false positives.
+
+The change is `DICT_CAP`: 20,000 in the prior program, 16,000 here. Each dictionary gram costs one bit in every partition summary even where it is absent. Fewer of them leaves more bits for the Bloom filter. I picked the value by reasoning, not by measuring it.
+
+The program stays sound: every 4-gram in a partition is recorded either exactly or in the filter, and stop-listed grams are never used to skip.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+K = 1
+THRESHOLD = 0.9
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+
+
+FOLD = bytes(range(256))
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data.translate(FOLD), dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    query = query.translate(FOLD)
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+THRESHOLD = 0.9
+DICT_CAP = 16000
+C1 = 0x9E3779B97F4A7C15
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def parse(shared):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    arr = np.frombuffer(shared, dtype="<u4")
+    ns = int(arr[0])
+    return arr[1:1 + ns].astype(np.uint64), arr[1 + ns:].astype(np.uint64)
+
+
+def layout(shared, ndict):
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    return total - ndict
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    lim = math.ceil(THRESHOLD * len(sampled))
+    stop = grams[counts >= lim]
+    rest = grams[counts < lim]
+    rc = counts[counts < lim]
+    order = np.argsort(-rc, kind="stable")[:DICT_CAP]
+    d = np.sort(rest[order])
+    out = np.concatenate([np.array([len(stop)], np.uint64), stop, d]).astype("<u4")
+    return out.tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, d = parse(shared)
+    nb = layout(shared, len(d))
+    codes = np.unique(codes_of(text))
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    dbits = np.zeros(len(d), dtype=bool)
+    if len(d) and len(codes):
+        at = np.minimum(np.searchsorted(d, codes), len(d) - 1)
+        hit = d[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(nb, dtype=bool)
+    if len(codes):
+        pos = ((codes * np.uint64(C1)) >> np.uint64(32)) % np.uint64(nb)
+        bits[pos.astype(np.int64)] = True
+    return np.packbits(np.concatenate([dbits, bits]), bitorder="little").tobytes()
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    c = _CACHE.get(shared)
+    if c is None:
+        stop, d = parse(shared)
+        c = (frozenset(stop.tolist()), {v: i for i, v in enumerate(d.tolist())},
+             len(d), layout(shared, len(d)))
+        _CACHE[shared] = c
+    stop, dmap, nd, nb = c
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dmap.get(code)
+        if idx is not None:
+            p = idx
+        else:
+            p = nd + ((((code * C1) % (1 << 64)) >> 32) % nb)
+        if not (summary[p >> 3] >> (p & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

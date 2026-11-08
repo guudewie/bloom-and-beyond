@@ -1,0 +1,31 @@
+<NAME>
+dict_cap_20000
+</NAME>
+
+<DESCRIPTION>
+This edit lowers the dictionary size (`DICT_CAP`) from 34,000 to 20,000 entries.
+
+Score so far against dictionary size:
+
+| `DICT_CAP` | Score |
+|---|---|
+| 0 (starting program) | 0.476 |
+| 24,000 | 0.525 |
+| 34,000 (current) | 0.509 |
+
+The trend is that the dictionary helps, but a dictionary that is too large hurts. Two costs grow with it:
+- **Budget charge.** The dictionary is part of the shared summary, and each partition pays for the shared summary out of its 6,250-byte budget.
+- **Space taken from the Bloom filter.** Each dictionary entry takes one bit in every partition's summary, which leaves fewer bits for the Bloom part. That raises the Bloom filter's false positives for the rarer 4-grams, which are the ones most useful for ruling partitions out.
+
+The absent-query cells show this most clearly: at 34,000 entries, 6-byte absent queries fell to 0.718, from 0.804 at 24,000. Going below 24,000 tests whether the best size is smaller still.
+
+This is one more step of tuning a setting, not a new design, and I expect only a small gain. The other change I considered, picking dictionary 4-grams that occur in about half the partitions rather than the most frequent ones below the stop-list cutoff, is not in this edit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 34000
+=======
+DICT_CAP = 20000
+>>>>>>> REPLACE
+</DIFF>

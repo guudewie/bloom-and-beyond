@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_vocab_bloom_crossover",
+  "patch_description": "This keeps the shared-vocabulary design from both parents, structured as two tiers:\n- **Tier 1:** a zlib-compressed bitmap over a learned list of tracked 4-grams, ordered by how often they occur across partitions.\n- **Tier 2:** a double-hashed Bloom filter for every other non-stop 4-gram.\n\nI took the parameters from the inspiration program (VMAX=120000, VMIN_FRAC=0.004, cap fraction 0.5). They scored 0.5431, against 0.5418 for the current program's larger vocabulary. The larger vocabulary cost more per partition in shared-summary charge (45 bytes against 36) than it gained in pruning.\n\nThe code is the current program's cleaner structure, with the Vocab cache, a separate Bloom helper and the tiers split into functions. Soundness is unchanged:\n- Stop-grams are never used to skip a partition.\n- Tracked grams are tested exactly, through the bitmap, only for ranks below the stored cutoff k.\n- Tracked grams at or above k go into the Bloom filter.\n- Queries shorter than 4 bytes always return True.\n\nThis is a cleanup back to the best measured setting, not a new idea, so I expect it to score about 0.543. It has not been run.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T20:11:28.896819",
+  "llm_cost": 0.13268,
+  "llm_model": "claude-opus-5-5"
+}

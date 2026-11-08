@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_track_bloom_cap60",
+  "patch_description": "All three parent programs run the same algorithm and score the same (0.543). This version merges them into one clean program and makes a single parameter change, whose effect has not been tested.\n\nHow it works:\n- **Shared summary.** train() builds a stop-list of 4-grams that occur in at least 98% of partitions. It also builds a dictionary of up to 120,000 frequent 4-grams, ordered by how often they occur.\n- **Tier 1.** Each partition stores an exact bitmap over a prefix of that dictionary, compressed with zlib. These grams answer without false positives.\n- **Tier 2.** Every other 4-gram goes into a Bloom filter. Its number of hash functions is sized for the space left after tier 1.\n- **Answering.** may_contain() comes from the first parent's flat inline loop, which had the lowest answering time. It skips stop-listed grams, checks the exact bitmap when it covers a gram, and otherwise checks the Bloom filter.\n- **Change.** TRACK_CAP_FRAC goes from 0.5 to 0.6, so up to 60% of each summary goes to the exact bitmap. The aim is to cover more mid-frequency grams exactly, which are the ones that matter for medium and common queries. I expect this to help, but it is untested and could lower the score: the Bloom filter gets less space, so its false positives rise.\n\nSoundness is unchanged: every non-stop 4-gram of the partition is either set in the exact bitmap or inserted into the Bloom filter. Queries shorter than 4 bytes always answer True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:57:51.241984",
+  "llm_cost": 0.135696,
+  "llm_model": "claude-opus-5-5"
+}

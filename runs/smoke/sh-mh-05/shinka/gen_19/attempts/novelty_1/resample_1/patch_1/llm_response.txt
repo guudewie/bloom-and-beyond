@@ -1,0 +1,29 @@
+<NAME>
+widen_dictionary_tier</NAME>
+
+<DESCRIPTION>
+This is a parameter tune within the existing design, not a new idea, so expect a small gain at best.
+
+The exact-bitmap tier stores one bit per 4-gram that occurs in a mid-to-high share of partitions. These are the n-grams that most pollute a hashed Bloom filter. Prior runs show a steady small improvement as the tier widens:
+- DLOW 0.25 → 0.20 → 0.15, with DMAX 18000 → 20000 → 24000, scored 0.521 → 0.523 → 0.525.
+
+This edit pushes the same trend further: DLOW 0.10 and DMAX 32000.
+- The shared summary grows by about 48 KB, which costs about 7 more bytes per partition.
+- The bitmap grows from about 2.5 KB to 4 KB.
+- More frequent 4-grams move out of the Bloom filter and are answered exactly, so the Bloom filter holds fewer entries and gives fewer false positives.
+
+Soundness is unchanged:
+- Stop-listed grams are still skipped.
+- Bitmap grams are checked exactly.
+- All other grams still go through the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DLOW = 0.2
+DMAX = 20000
+=======
+DLOW = 0.1
+DMAX = 32000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_exact_bits_nofold",
+  "patch_description": "This drops the digit folding: it merged distinct 4-grams and scored lower, 0.456 against 0.476 for the baseline. In its place it uses the best prior design, which scored 0.523, with a larger dictionary. The guess behind the larger dictionary is that more of the frequent, non-stop 4-grams should get exact bits; this has not been tested.\n\nHow it works:\n- **Shared summary.** `train` stores the stop-list (4-grams in at least 90% of sampled partitions) and a dictionary of the 24,000 most frequent remaining 4-grams.\n- **Per-partition summary.** Each dictionary gram gets its own exact presence bit, so it can never collide with another gram. Only the rarer grams go into the Bloom filter, which is now less full and gives fewer false positives.\n- **Soundness.** A query is rejected only if one of its non-stop 4-grams is provably missing, either through its exact dictionary bit or its Bloom bit. Queries shorter than 4 bytes are always accepted.\n\nExpected cost: the shared summary grows to about 140 KB, about 21 bytes per partition. The dictionary bits take about 3,000 bytes of each summary, leaving roughly 25,000 Bloom bits.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:21:21.648275",
+  "llm_cost": 0.097336,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stop095_dict025",
+  "patch_description": "This is only a parameter retune, not a new structural idea. It goes back to the best observed dictionary settings (DICT_T=0.25, DICT_MAX=24000, which scored 0.536). It also lowers the stop-list threshold to 0.95, so that near-universal 4-grams use neither dictionary bits nor Bloom bits. That leaves more room for the discriminative grams. I haven't tested this setting, so I don't know whether it beats 0.536. The structure is unchanged, so soundness is unaffected.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:40:15.925809",
+  "llm_cost": 0.051312,
+  "llm_model": "claude-opus-5-5"
+}

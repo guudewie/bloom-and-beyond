@@ -1,0 +1,25 @@
+<NAME>
+larger_dictionary
+</NAME>
+
+<DESCRIPTION>
+This raises DICT_CAP from 24,000 to 36,000; the result is untested.
+
+**Why it could help.** In the current summary, dictionary bits are exact: a frequent 4-gram's own bit says whether it occurs, with no collisions. Moving the 12,000 next most frequent non-stop 4-grams into the dictionary should help in two ways:
+- those 4-grams get collision-free answers;
+- the hashed Bloom part, which is heavily saturated, loses its densest contributors, so its false-positive rate should drop.
+
+**What it costs.**
+- **Shared summary.** It grows by about 48 KB, which costs about 7 more bytes per partition.
+- **Hashed part.** It shrinks from about 25,800 to about 13,800 bits. The bet is that it has fewer distinct 4-grams to hold, so each bit is less likely to be set.
+
+**Risk.** The two effects pull in opposite directions, and I can't measure which wins without a run. If the score drops, 24,000 was already near the best setting and the next step should be a different idea.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 24000
+=======
+DICT_CAP = 36000
+>>>>>>> REPLACE
+</DIFF>

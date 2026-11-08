@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compressed_tracked_bitmap_tuned",
+  "patch_description": "This keeps the current program's layout:\n- a stop-list of near-universal 4-grams;\n- an exact presence bitmap over the tracked 4-grams, ordered by frequency and zlib-compressed;\n- a Bloom filter for all other 4-grams.\n\nFrom the inspiration program it takes a smaller shared vocabulary, which leaves more bytes in each summary. Concretely:\n- **Fewer tracked 4-grams:** VMAX drops from 100k to 60k, and the minimum document frequency (VMIN_FRAC) rises from 0.005 to 0.01.\n- **Larger bitmap share:** the compressed bitmap may take 60% of the summary instead of 50%. More of the frequent 4-grams then get exact (false-positive-free) bits.\n\nI have not run this version, so I do not know whether it scores better. The parameter values are untested estimates.\n\nSoundness is unchanged:\n- Tracked grams past the cutoff k fall back to the Bloom filter.\n- Stop-listed grams are never used to rule a partition out.\n- Queries shorter than 4 bytes return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:03:12.443744",
+  "llm_cost": 0.107776,
+  "llm_model": "claude-opus-5-5"
+}

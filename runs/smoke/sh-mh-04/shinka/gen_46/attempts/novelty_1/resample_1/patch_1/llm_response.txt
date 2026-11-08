@@ -1,0 +1,19 @@
+<NAME>
+retune_stop_dict</NAME>
+
+<DESCRIPTION>
+This is only a parameter retune, not a new structural idea. I am reverting to the best measured settings: STOP_T 0.97, DICT_T 0.25 and DICT_MAX 24000 scored 0.5356, against 0.5330 for the current program. The reason it helps: a slightly larger stop-list frees bits in every partition summary, while the dictionary threshold stays where it scored best. A bigger gain would need a real design change, such as recording order information. I did not attempt that here.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_T = 0.98
+DICT_T = 0.22
+DICT_MAX = 26000
+=======
+STOP_T = 0.97
+DICT_T = 0.25
+DICT_MAX = 24000
+>>>>>>> REPLACE
+
+</DIFF>

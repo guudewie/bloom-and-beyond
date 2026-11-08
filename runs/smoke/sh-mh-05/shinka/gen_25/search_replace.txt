@@ -1,0 +1,42 @@
+<NAME>
+compact_u4_dictionary_larger</NAME>
+
+<DESCRIPTION>
+This edit undoes the regression and slightly enlarges the dictionary; it is a small tuning change, not a new design.
+
+**Why the current program scores lower.** It stores the shared n-grams as 8-byte integers. Every 4-gram fits in 4 bytes, so half of the shared summary is wasted. That waste raises the per-partition charge from 20 bytes to 30 bytes. The dictionary was also cut to 16,000 entries (minimum frequency 25%), which lowered the medium and common cells.
+
+**What the edit does.**
+- Go back to 4-byte storage for the stop-list and the dictionary.
+- Admit 4-grams found in at least 14% of the sampled partitions into the dictionary.
+- Raise the dictionary cap from 24,000 to 26,000 entries.
+
+**Why a larger dictionary should help.** Each dictionary 4-gram gets one exact bit per partition, with no false positives. That is what lets the program skip partitions for medium and common queries. Moving these frequent 4-grams out of the Bloom filter also leaves it with fewer entries, so its false-positive rate drops. That should hold up the absent and rare cells.
+
+**Soundness.** This is unchanged. A query is rejected only when one of its 4-grams has its exact dictionary bit or its Bloom bit at 0. Queries shorter than 4 bytes are always answered True.
+
+**Expected result.** I have not run it. The best prior program used the same layout with a 15% threshold and a 24,000 cap, and scored 0.525. I expect a result at or slightly above that, not a large jump.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return (np.array([len(stop)], dtype="<u8").tobytes() + stop.astype("<u8").tobytes()
+            + mg.astype("<u8").tobytes())
+
+
+DLOW = 0.25
+DMAX = 16000
+=======
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + mg.astype("<u4").tobytes())
+
+
+DLOW = 0.14
+DMAX = 26000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    arr = np.frombuffer(shared, dtype="<u4")
+>>>>>>> REPLACE
+</DIFF>

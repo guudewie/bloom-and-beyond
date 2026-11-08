@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_midfreq_grams",
+  "patch_description": "Split 4-grams into three frequency classes learned in train(): the stop-list (\u226590% of partitions, ignored), a shared dictionary of mid-frequency grams (\u226525% of partitions, up to 16,000) and the rest. Each partition records exactly which dictionary grams it contains, one bit per gram and no false positives. Only the remaining rarer grams go into the Bloom filter. This removes the most crowding grams from the overloaded Bloom filter and makes their own checks exact, which should help most for medium and common queries.\n\nSoundness is kept. A dictionary gram absent from the bitmap is truly absent from the partition. Every other non-stop gram is in the Bloom filter. Queries shorter than 4 bytes have no grams and return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:18:31.987390",
+  "llm_cost": 0.08286,
+  "llm_model": "claude-opus-5-5"
+}

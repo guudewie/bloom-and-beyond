@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_vocab_bloom_crossover",
+  "patch_description": "This crossover is expected to land at about the inspiration program's 0.5431, not higher. It contains no new pruning idea, and I have not run it.\n\nThe program keeps the two-tier design both parents share. Tier 1 is a shared vocabulary of 4-grams that are moderately frequent. Its entries are ordered by frequency bucket, and each partition stores a zlib-compressed bitmap over them, truncated so it fits about half the budget. Tier 2 is a Bloom filter over the remaining 4-grams. Its number of hash functions is chosen for the bytes left over.\n\nWhat each parent contributes:\n- **From the inspiration program:** the tighter settings VMAX=120000, VMIN_FRAC=0.004 and TRACK_CAP_FRAC=0.5. They make the shared summary smaller (246 KB instead of 306 KB), which leaves 6,214 bytes per summary instead of 6,205. Its feedback shows slightly better absent-query pruning (6/absent 0.789 against 0.775).\n- **From the current program:** the inlined query loop. It avoids a method call per 4-gram, so answering is a little faster (37.7 against 41.1 core-seconds in the two runs with these same settings).\n\nSoundness is unchanged from both parents:\n- Queries shorter than 4 bytes always return True.\n- Stop-listed 4-grams are skipped.\n- A tracked 4-gram whose bit is 0 in the bitmap is truly absent from the partition.\n- Bloom filters give no false negatives.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:56:08.874473",
+  "llm_cost": 0.134096,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,214 @@
+<NAME>
+tiered_track_bloom_cap60</NAME>
+
+<DESCRIPTION>
+All three parent programs run the same algorithm and score the same (0.543). This version merges them into one clean program and makes a single parameter change, whose effect has not been tested.
+
+How it works:
+- **Shared summary.** train() builds a stop-list of 4-grams that occur in at least 98% of partitions. It also builds a dictionary of up to 120,000 frequent 4-grams, ordered by how often they occur.
+- **Tier 1.** Each partition stores an exact bitmap over a prefix of that dictionary, compressed with zlib. These grams answer without false positives.
+- **Tier 2.** Every other 4-gram goes into a Bloom filter. Its number of hash functions is sized for the space left after tier 1.
+- **Answering.** may_contain() comes from the first parent's flat inline loop, which had the lowest answering time. It skips stop-listed grams, checks the exact bitmap when it covers a gram, and otherwise checks the Bloom filter.
+- **Change.** TRACK_CAP_FRAC goes from 0.5 to 0.6, so up to 60% of each summary goes to the exact bitmap. The aim is to cover more mid-frequency grams exactly, which are the ones that matter for medium and common queries. I expect this to help, but it is untested and could lower the score: the Bloom filter gets less space, so its false positives rise.
+
+Soundness is unchanged: every non-stop 4-gram of the partition is either set in the exact bitmap or inserted into the Bloom filter. Queries shorter than 4 bytes always answer True.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+import zlib
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 6926
+STEP = 10
+N = 4
+STOP_T = 0.98
+VMAX = 120000
+VMIN_FRAC = 0.004
+TRACK_CAP_FRAC = 0.6
+HC = 0x9E3779B97F4A7C15
+HC2 = 0xC2B2AE3D27D4EB4F
+M64 = (1 << 64) - 1
+HDR = 7
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - N + 1, 0)
+    codes = np.zeros(w, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def _delta(a):
+    if len(a) == 0:
+        return b""
+    a = a.astype(np.uint32)
+    return np.diff(a, prepend=np.uint32(0)).astype("<u4").tobytes()
+
+
+def _undelta(b):
+    d = np.frombuffer(b, dtype="<u4").astype(np.uint64)
+    return (np.cumsum(d) & np.uint64(0xFFFFFFFF)).astype(np.uint64)
+
+
+def train(partitions) -> bytes:
+    acc, n = [], 0
+    for i, t in enumerate(partitions):
+        if i % STEP == 0:
+            acc.append(np.unique(codes_of(t)))
+            n += 1
+    if n == 0:
+        return b""
+    grams, counts = np.unique(np.concatenate(acc), return_counts=True)
+    frac = counts / n
+    stop = np.sort(grams[frac >= STOP_T])
+    cand = (frac < STOP_T) & (frac >= VMIN_FRAC)
+    cg, cf = grams[cand], frac[cand]
+    order = np.argsort(-cf, kind="stable")[:VMAX]
+    tg = cg[order]
+    tb = np.floor(np.log2(cf[order]) * 4).astype(np.int64)
+    tracked = tg[np.lexsort((tg, -tb))]
+    hdr = np.array([len(stop), len(tracked)], dtype="<u4").tobytes()
+    return zlib.compress(hdr + _delta(stop) + _delta(tracked), 9)
+
+
+class Shared:
+    def __init__(self, shared):
+        self.total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+        if len(shared) < 8:
+            self.stop = np.zeros(0, np.uint64)
+            self.trs = np.zeros(0, np.uint64)
+            self.trank = np.zeros(0, np.int64)
+            self.sset, self.tdict = frozenset(), {}
+            return
+        raw = zlib.decompress(shared)
+        ns, nt = np.frombuffer(raw[:8], dtype="<u4").tolist()
+        self.stop = _undelta(raw[8:8 + 4 * ns])
+        tr = _undelta(raw[8 + 4 * ns:8 + 4 * ns + 4 * nt])
+        srt = np.argsort(tr, kind="stable")
+        self.trs = tr[srt]
+        self.trank = srt.astype(np.int64)
+        self.sset = frozenset(self.stop.tolist())
+        self.tdict = {c: i for i, c in enumerate(tr.tolist())}
+
+
+_SH = {}
+
+
+def get_shared(shared):
+    s = _SH.get(shared)
+    if s is None:
+        s = _SH[shared] = Shared(shared)
+    return s
+
+
+def _member(arr, codes):
+    if len(arr) == 0 or len(codes) == 0:
+        return np.zeros(len(codes), bool), np.zeros(len(codes), np.int64)
+    at = np.minimum(np.searchsorted(arr, codes), len(arr) - 1)
+    return arr[at] == codes, at
+
+
+def _tier1(full, nt, cap):
+    def comp(k):
+        return b"" if k == 0 else zlib.compress(
+            np.packbits(full[:k], bitorder="little").tobytes(), 9)
+    blob = comp(nt)
+    if len(blob) <= cap:
+        return nt, blob
+    lo, hi, best = 0, nt, b""
+    while hi - lo > 256:
+        mid = ((lo + hi) // 2) // 8 * 8
+        if mid <= lo:
+            break
+        b = comp(mid)
+        if len(b) <= cap:
+            lo, best = mid, b
+        else:
+            hi = mid
+    return lo, best
+
+
+def _tier2(codes, nbytes):
+    bsize = max(nbytes, 0) * 8
+    nh = 1
+    if len(codes) and bsize > 0:
+        nh = max(1, min(6, int(round(math.log(2) * bsize / len(codes)))))
+    bits = np.zeros(bsize, dtype=bool)
+    if len(codes) and bsize > 0:
+        h1 = (codes * np.uint64(HC)) >> np.uint64(32)
+        h2 = ((codes * np.uint64(HC2)) >> np.uint64(32)) | np.uint64(1)
+        for j in range(nh):
+            pos = (h1 + np.uint64(j) * h2) % np.uint64(bsize)
+            bits[pos.astype(np.int64)] = True
+    return nh, np.packbits(bits, bitorder="little").tobytes()
+
+
+def build(text: bytes, shared: bytes = b"") -> bytes:
+    S = get_shared(shared)
+    nt = len(S.trs)
+    codes = np.unique(codes_of(text))
+    st, _ = _member(S.stop, codes)
+    codes = codes[~st]
+    hit, at = _member(S.trs, codes)
+    ranks = S.trank[at[hit]] if hit.any() else np.zeros(0, np.int64)
+    rcodes, rest = codes[hit], codes[~hit]
+    full = np.zeros(max(nt, 1), dtype=bool)
+    if len(ranks):
+        full[ranks] = True
+    k, blob = _tier1(full, nt, int(S.total * TRACK_CAP_FRAC))
+    extra = rcodes[ranks >= k] if len(ranks) else rcodes
+    bcodes = np.concatenate([rest, extra]) if len(extra) else rest
+    nh, bloom = _tier2(bcodes, S.total - HDR - len(blob))
+    hdr = int(k).to_bytes(4, "little") + len(blob).to_bytes(2, "little") + bytes([nh])
+    return hdr + blob + bloom
+
+
+_SUM = {}
+
+
+def decode(s):
+    r = _SUM.get(s)
+    if r is None:
+        k = int.from_bytes(s[0:4], "little")
+        L = int.from_bytes(s[4:6], "little")
+        nh = s[6]
+        tb = zlib.decompress(s[HDR:HDR + L]) if L else b""
+        boff = HDR + L
+        r = _SUM[s] = (k, tb, boff, (len(s) - boff) * 8, nh)
+    return r
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes = b"") -> bool:
+    if len(query) < N:
+        return True
+    S = get_shared(shared)
+    sset, tdict = S.sset, S.tdict
+    k, tb, boff, bsize, nh = decode(summary)
+    for i in range(len(query) - N + 1):
+        c = int.from_bytes(query[i:i + N], "little")
+        if c in sset:
+            continue
+        idx = tdict.get(c)
+        if idx is not None and idx < k:
+            if not (tb[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        if bsize <= 0:
+            continue
+        h1 = ((c * HC) & M64) >> 32
+        h2 = (((c * HC2) & M64) >> 32) | 1
+        for j in range(nh):
+            p = (h1 + j * h2) % bsize
+            if not (summary[boff + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

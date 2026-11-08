@@ -1,0 +1,14 @@
+<NAME>
+dict_cap_16000</NAME>
+
+<DESCRIPTION>
+Lowering the dictionary cap from 36000 to 24000 raised the score from 0.50 to 0.53. Fewer dictionary bits leave more room for the hashed Bloom region, so this edit continues the trend down to 16000. It is only a retune, not a new design; the next step should be a structural change.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 24000
+=======
+DICT_CAP = 16000
+>>>>>>> REPLACE
+</DIFF>

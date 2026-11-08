@@ -1,0 +1,14 @@
+{
+  "generation": 50,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_dict_bloom",
+  "patch_description": "This keeps the learned stop-list and the shared dictionary of mid-frequency 4-grams, which each partition records as an exact bitmap. The change is in the Bloom part that holds the rarer 4-grams. Instead of one hash function everywhere, each partition chooses its own number of hash functions. It picks k \u2248 ln2 \u00b7 m/n from its own count of rare grams, clamped to 1\u20134, and stores k in a one-byte header.\n\nPartitions with few distinct rare grams get a lower false-positive rate, and dense partitions stay at k=1. Each query checks exactly the k positions its partition recorded, so the filter stays sound. I have not run this version, so I do not know its score.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:33:40.837319",
+  "llm_cost": 0.088232,
+  "llm_model": "claude-opus-5-5"
+}

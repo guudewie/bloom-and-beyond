@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "This is a parameter retune, not a new algorithm. I didn't build the order-aware design I first considered. The expected gain is uncertain, and I have no measured result yet.\n\n**Key parameters of the current program**\n- **Gram length N = 4.**\n- **Stop threshold 0.9.** 4-grams found in at least 90% of sampled partitions are left out.\n- **Exact dictionary of 24,000 bits.** The most frequent 4-grams below the stop threshold each get one exact bit.\n- **One-hash Bloom region.** All other 4-grams share the remaining bits, about 25.8k.\n\n**What I changed**\n- **DICT_CAP raised to 36,000.** More of the medium-frequency 4-grams get exact, collision-free bits, and each costs one bit.\n- **Stop threshold lowered to 0.85.** 4-grams present in 85-90% of partitions rarely rule anything out, so they move to the stop-list. That frees their bits for others.\n\n**Why it might help**\n- The medium and common query groups depend mostly on 4-grams of middling frequency. Exact bits remove their false positives.\n- The Bloom region shrinks to about 13k bits, so the rare tail of 4-grams collides more. That trade-off is the main risk.\n- The shared summary grows to about 190 KB, which costs about 28 bytes per partition.\n\n**Soundness** is unchanged. Each 4-gram's handling depends only on the gram and the shared summary, so build and may_contain treat it the same way.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:38:30.148650",
+  "llm_cost": 0.094568,
+  "llm_model": "claude-opus-5-5"
+}

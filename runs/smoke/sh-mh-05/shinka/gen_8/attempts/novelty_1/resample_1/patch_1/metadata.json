@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "fold_digits_4gram_bloom",
+  "patch_description": "The idea is to make the saturated 4-gram filter sparser by folding every digit to '0' before taking n-grams, in train, build and may_contain alike. Military-history text is full of years, dates, unit numbers and casualty counts, so its many distinct digit 4-grams fill a large share of the bits.\n\nWith digits folded those 4-grams collapse into a few patterns. These patterns are mostly common enough to land in the stop-list. That lowers the fill of the 1-hash Bloom filter, which cuts false positives for all queries.\n\nThe change is sound. The same byte map is applied to the text and to the query, so any substring of the text maps to a substring of the folded text. The cost is lower power for queries that contain digits. Whether that trade pays off is untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:19:49.305544",
+  "llm_cost": 0.067996,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,18 @@
+<NAME>
+larger_dict_cap</NAME>
+
+<DESCRIPTION>
+This is a guess at a tuning change, not a tested result. It raises DICT_CAP from 24000 to 36000.
+
+The idea is that the hashed region of each summary is probably nearly full, since a partition holds far more distinct 4-grams than there are bits. Under that guess, the mid-frequency 4-grams get little benefit from the hashed region. Giving more of them an exact bit each should let more partitions be skipped. Fewer 4-grams would then be hashed, which should lower the fill rate of the hashed region for the rare ones.
+
+The cost is about 7 more bytes per summary, because the shared summary grows. The change keeps the program sound: each query 4-gram is looked up the same way in build and may_contain, so a partition that contains the query is never skipped.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 24000
+=======
+DICT_CAP = 36000
+>>>>>>> REPLACE
+</DIFF>

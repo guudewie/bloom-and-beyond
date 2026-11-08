@@ -1,0 +1,53 @@
+<NAME>
+stop_pair_8grams</NAME>
+
+<DESCRIPTION>
+The 4-grams on the stop-list (in at least 97% of partitions) are skipped by the filter, so they rule nothing out. This change keeps some order information for them. When two adjacent stop-list 4-grams form an 8-gram, a salted hash of that 8-gram goes into the existing Bloom region.
+
+At query time, every 8-gram window of the query whose two halves are both stop-list grams is checked. The check is sound: the same 8-gram is inserted for every place it occurs in the text.
+
+The trade-off is that the Bloom region fills more, which may hurt the rare and absent cells. I have not measured that; the feedback will show whether the gain on common and medium queries outweighs it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    rest = codes[~ind]
+    bits = np.zeros(bsize, dtype=bool)
+=======
+    rest = codes[~ind]
+    allc = codes_of(text)
+    if len(allc) > 4 and len(stop):
+        isst, _ = member(stop, allc)
+        a = allc[:-4]
+        b = allc[4:]
+        m = isst[:-4] & isst[4:]
+        pc = np.unique((a[m] | (b[m] << np.uint64(32))) ^ np.uint64(SALT))
+        rest = np.concatenate([rest, pc])
+    bits = np.zeros(bsize, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONST = 0x9E3779B97F4A7C15
+=======
+CONST = 0x9E3779B97F4A7C15
+SALT = 0x5BD1E9955BD1E995
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        p = (((code * CONST) % (1 << 64)) >> 32) % bsize
+        if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+=======
+        p = (((code * CONST) % (1 << 64)) >> 32) % bsize
+        if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    for i in range(len(query) - 7):
+        a = int.from_bytes(query[i:i + 4], "little")
+        b = int.from_bytes(query[i + 4:i + 8], "little")
+        if a in stopset and b in stopset:
+            code = (a | (b << 32)) ^ SALT
+            p = (((code * CONST) % (1 << 64)) >> 32) % bsize
+            if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,15 @@
+<NAME>
+larger_exact_dict
+</NAME>
+
+<DESCRIPTION>
+This raises the number of 4-grams stored as exact, collision-free bits (the shared dictionary) from 24,000 to 36,000; it is an untested tuning bet. The idea is to give mid-frequency 4-grams their own bit, so they stop colliding with rare grams in the hashed region. The cost is about 9 shared bytes per partition and fewer hashed bits. Soundness is unchanged, because the dictionary is identical at build and query time.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 24000
+=======
+DICT_CAP = 36000
+>>>>>>> REPLACE
+</DIFF>

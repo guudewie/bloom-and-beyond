@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_plus_rare5gram_bloom",
+  "patch_description": "This keeps the shared stop-list and the exact bitmap for mid-frequency 4-grams that the prior programs learn in train(). The change is in the Bloom part: instead of rare 4-grams, it stores 5-grams that begin with a rare 4-gram.\n\nThe idea is that a 5-gram adds one byte of order information, so it is much more selective than the rare 4-gram alone. It only costs a modest rise in Bloom load, because the extensions of a rare 4-gram are usually few.\n\nQueries check the exact dictionary bits for mid-frequency 4-grams. For every rare 4-gram that has a following byte in the query, they check the 5-gram in the Bloom filter.\n\nSoundness holds because every check is on a gram that build() also inserts:\n- Each query 5-gram that starts with a rare 4-gram occurs in the text whenever the query does, and build() inserts all such 5-grams.\n- A rare 4-gram at the very end of a query is not checked, so no proof relies on it.\n\nThis is untested: I have not run it, so I don't know its score yet. The risk is that the extra 5-grams fill the Bloom filter more than expected and lower the score instead of raising it.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:31:03.928813",
+  "llm_cost": 0.10436,
+  "llm_model": "claude-opus-5-5"
+}

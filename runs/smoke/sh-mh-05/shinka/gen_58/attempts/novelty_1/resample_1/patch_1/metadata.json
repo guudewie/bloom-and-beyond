@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_wider_stop95",
+  "patch_description": "This keeps the design of the current program and only changes three parameters. Their effect is a guess, not something I have measured.\n\nThe design: 4-grams found in nearly every partition go on a stop-list. The next most frequent 4-grams each get one exact bit (the dictionary). All other 4-grams share a Bloom filter with one hash function. Every 4-gram of a partition is either stop-listed or recorded, so `may_contain` stays sound for queries of any length.\n\nThe changes:\n- **Stop threshold 0.90 \u2192 0.95.** Fewer 4-grams are ignored, so 4-grams present in 90\u201395% of partitions can now rule partitions out. This is aimed at the weak common-query cells. It costs about one dictionary bit per partition for each 4-gram moved off the stop-list.\n- **Dictionary cap 24000 \u2192 30000.** More frequent 4-grams move from the Bloom filter to exact bits. This should lower the Bloom filter's fill and false positives, at the cost of a slightly larger shared summary.\n- **Training sample 1-in-10 \u2192 1-in-5 partitions.** Frequency estimates near the thresholds should be more reliable.\n\nThe likely gain is small; this tunes the existing filter rather than adding a new idea. Separately, the task says the grid search already found the best stop threshold, which may mean the first change does not help.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:37:20.243229",
+  "llm_cost": 0.093128,
+  "llm_model": "claude-opus-5-5"
+}

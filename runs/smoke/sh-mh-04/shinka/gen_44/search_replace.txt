@@ -1,0 +1,23 @@
+<NAME>
+dict_threshold_retune</NAME>
+
+<DESCRIPTION>
+This is only a small retune, not a new design. It raises the exact-bitmap dictionary threshold from 0.25 to 0.35 and lifts its size cap.
+
+The reasoning is a cost estimate, not a measurement:
+- **Bloom load (estimated).** A partition likely has about 40k distinct 4-grams that are neither stop-listed nor in the dictionary. They go into about 26k Bloom bits, which would make the filter heavily overloaded.
+- **Cost per dictionary gram.** A gram in the dictionary costs 1 bit in every summary. If it sits in the Bloom filter instead, it adds about df bits of load per partition.
+- **Implication.** Grams with low df are too expensive as exact bits. Raising the threshold to 0.35 should free Bloom space and lower the false-positive rate.
+
+I have not run this. The earlier settings may already have been tuned, so the gain could be small or negative.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_T = 0.25
+DICT_MAX = 24000
+=======
+DICT_T = 0.35
+DICT_MAX = 30000
+>>>>>>> REPLACE
+</DIFF>

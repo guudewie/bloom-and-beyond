@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "revert_dict_threshold",
+  "patch_description": "This edit changes no logic. It sets the two dictionary parameters back to the values used by the best prior program, which scored 0.5336.\n\nThe current program uses `DLOW = 0.12` and `DMAX = 30000`. That raised the shared summary from 129,152 to 145,152 bytes and lowered the score to 0.5300.\n\nThe scores show why. The larger dictionary costs more shared bytes, and each per-partition summary is 2 bytes smaller (6,229 instead of 6,231). It also uses up per-partition dictionary bits, leaving fewer bits for the Bloom filter. The Bloom filter carries the rare 4-grams, and those are what let absent and rare queries be skipped. Absent-query scores fell from 0.771, 0.856 and 0.892 to 0.739, 0.840 and 0.873. Medium 6-byte queries improved slightly (0.473 to 0.495), but not by enough to make up for it.\n\nGoing back to `DLOW = 0.15` and `DMAX = 26000` should restore the 0.5336 result. That figure comes from the prior run with these exact settings; I have not re-run it.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:33:21.823873",
+  "llm_cost": 0.057236,
+  "llm_model": "claude-opus-5-5"
+}

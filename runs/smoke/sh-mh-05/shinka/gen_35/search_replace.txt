@@ -1,0 +1,30 @@
+<NAME>
+dict_cap_32000
+</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design: raise `DICT_CAP` from 16,000 to 32,000. The result is not measured yet; it rests on the trend in the earlier runs.
+
+**What the dictionary does.** Each of the most frequent non-stop 4-grams gets its own bit in every summary. A query 4-gram that hits one of those bits gives an exact answer, with no hash collision. Removing those grams from the hashed part also lowers the false-positive rate of the Bloom bits that remain.
+
+**Evidence from earlier runs.**
+
+| `DICT_CAP` | Score |
+|---|---|
+| 16,000 | 0.518 |
+| 24,000 | 0.525 |
+
+The higher setting won, and the gain came mainly from the medium and common groups. That suggests the frequent grams are still the main source of false positives.
+
+**Cost.** The 16,000 extra dictionary entries add 64 KB to the shared summary. That takes about 9 more bytes from each partition's summary, roughly 0.15% of the budget, which is a small price.
+
+**Risk.** Soundness is unaffected: the query side uses the same dictionary positions as the build side.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 16000
+=======
+DICT_CAP = 32000
+>>>>>>> REPLACE
+</DIFF>

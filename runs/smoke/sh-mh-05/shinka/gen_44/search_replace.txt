@@ -1,0 +1,37 @@
+<NAME>
+cache_layout_tuned_params</NAME>
+
+<DESCRIPTION>
+This is a parameter retune plus a speed fix, not a new idea; I expect a small gain at best. It moves the stop-list threshold to 0.95 and the dictionary floor to 0.15. That is the best of the earlier variants, which scored 0.531 against 0.5225 now. It also caches the parsed shared summary in both build and may_contain, which should cut answering time from 103 core-seconds to about 34. Soundness is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DLOW = 0.14
+=======
+DLOW = 0.15
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def split_shared(shared):
+    if not shared:
+=======
+_SPLIT = {}
+
+
+def split_shared(shared):
+    r = _SPLIT.get(shared)
+    if r is None:
+        r = _split_shared(shared)
+        _SPLIT[shared] = r
+    return r
+
+
+def _split_shared(shared):
+    if not shared:
+>>>>>>> REPLACE
+</DIFF>

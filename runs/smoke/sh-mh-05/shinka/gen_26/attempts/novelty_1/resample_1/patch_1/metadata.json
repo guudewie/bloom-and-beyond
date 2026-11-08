@@ -1,0 +1,14 @@
+{
+  "generation": 26,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "codec_layout_dictionary_bloom",
+  "patch_description": "This is a code reorganisation that also restores the best settings seen so far. It does not try a new summary design, so expect a score near 0.525 rather than a real gain.\n\n**Structure.** All logic now lives in one `Codec` object, built once per shared summary and cached per process.\n- The codec reads the shared summary once, working out the stop-list, the dictionary and the byte layout.\n- It holds both sides of the summary: `encode` for build and `test` for may_contain.\n- The query-side lookup tables (a set and a dict) are built once per process.\n- Each gram is sent to the stop-list, the exact dictionary bit or the Bloom filter by a single routine, `classify` (code `_route`), so the two sides cannot drift apart.\n- The shared summary carries a version header, so the format can change later.\n\n**Settings.** The dictionary takes 4-grams found in 15% to 90% of sampled partitions, capped at 24,000 entries. In the earlier runs this scored 0.525, against 0.520 for the 12% / 28,000 setting.\n\n**Soundness.** The codec still only returns False when an indexed 4-gram of the query is missing from the partition. Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:26:03.236166",
+  "llm_cost": 0.090344,
+  "llm_model": "claude-opus-5-5"
+}

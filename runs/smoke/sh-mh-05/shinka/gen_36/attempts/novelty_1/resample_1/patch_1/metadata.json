@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "gram4_dict_plus_sampled_8gram_region",
+  "patch_description": "The summary has two regions, and both are untested.\n\n1. **4-gram region (about 80% of the bits).** This keeps the existing design: a stop-list of very common 4-grams, a shared dictionary that gives frequent 4-grams their own exact bits, and a one-hash Bloom filter for the rest.\n\n2. **8-gram region (about 20%).** This adds order information. It records hashed 8-grams, but only those whose hash falls in a 1-in-16 sample. A partition that contains the query's 4-grams at unrelated places, but not the query's actual 8-byte sequences, can then be skipped.\n\n**Soundness.** The query side checks only the 8-grams that pass the same hash-sample test. Every recorded 8-gram is inserted, so a zero bit proves that 8-gram is absent from the partition. Queries shorter than 8 bytes use only the 4-gram region, and queries shorter than 4 bytes return True.\n\n**Expected gain.** Without sampling, roughly 200k distinct 8-grams would fill a 10k-bit region completely. Sampling 1 in 16 should leave it about 60% full, so zero bits still occur. The added order information should mainly help 10- and 16-byte medium and common queries. The cost is that the 4-gram region has fewer bits, so 6-byte queries may lose some pruning. Whether the net effect is positive will only show in the score.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:29:39.788180",
+  "llm_cost": 0.1025,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "retune_stop_dict",
+  "patch_description": "This is only a parameter retune, not a new structural idea. I am reverting to the best measured settings: STOP_T 0.97, DICT_T 0.25 and DICT_MAX 24000 scored 0.5356, against 0.5330 for the current program. The reason it helps: a slightly larger stop-list frees bits in every partition summary, while the dictionary threshold stays where it scored best. A bigger gain would need a real design change, such as recording order information. I did not attempt that here.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T20:06:58.242923",
+  "llm_cost": 0.052516,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist97_vocab24k",
+  "patch_description": "This crossover combines the two parents: the inspiration program's 24,000-gram vocabulary with the current program's choice to stop-list fewer 4-grams. I have not run it, so its score is unknown.\n\n- **Inspiration program (score 0.525):** stop-lists 4-grams found in at least 90% of partitions and gives the 24,000 next most frequent 4-grams one exact bit each. It is the stronger of the two on absent and rare queries.\n- **Current program (score 0.517):** has no stop-list and a 30,000-gram vocabulary. It scores much better on common queries, for example 0.384 against 0.213 on 6-byte common queries.\n\nThe new version raises the stop-list threshold to 97%. Only 4-grams that almost every partition contains are dropped, and those rule nothing out anyway. The grams between 90% and 97% move into the exact-bit vocabulary, which should keep part of the current program's gain on common queries.\n\nThe vocabulary stays at 24,000 bits, so the hashed region for the remaining 4-grams stays about the same size as in the inspiration program. That region is what serves absent queries, so their score should hold up.\n\nAnswering stays sound: may_contain returns False only when an exact bit or a hashed bit is unset. Build sets those bits for every 4-gram of the partition that is not stop-listed. The program's structure, inputs and outputs are unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:14:52.323547",
+  "llm_cost": 0.090576,
+  "llm_model": "claude-opus-5-5"
+}

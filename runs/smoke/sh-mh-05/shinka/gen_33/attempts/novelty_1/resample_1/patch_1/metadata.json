@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_cap_18000",
+  "patch_description": "Going from 36,000 to 24,000 dictionary entries raised the score from 0.502 to 0.525, so the best value may be smaller still. This edit tries 18,000. Fewer entries also make the shared summary smaller, which leaves more bytes for each partition summary, so the Bloom filter part gets more bits and fewer collisions. The change only resizes the summary, so soundness is unaffected.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:28:21.103305",
+  "llm_cost": 0.049544,
+  "llm_model": "claude-opus-5-5"
+}

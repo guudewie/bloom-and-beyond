@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 3,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_vocab_bitmap_plus_bloom",
+  "patch_description": "**Why the current filter is weak.** A partition holds tens of thousands of distinct 4-grams, but the Bloom filter has only about 50,000 bits. So it is heavily saturated and its false-positive rate is high.\n\n**The change.**\n- **Shared vocabulary.** `train()` now also learns a vocabulary of the 24,000 most frequent 4-grams below the 90% stop threshold. These are the grams that fill most of every Bloom filter.\n- **Exact bitmap.** Each partition records presence for this vocabulary in an exact 24,000-bit bitmap, at one bit per gram with no collisions.\n- **Smaller Bloom filter.** The remaining rare 4-grams go into the leftover bits as a Bloom filter. It is much less loaded now, because the common grams are no longer in it.\n\n**Soundness is unchanged.**\n- A vocabulary gram is answered exactly.\n- Any other gram is checked in the Bloom filter.\n- Stop-list grams are skipped, as before.\n- Queries shorter than 4 bytes always return True.\n\n**Shared summary size.** Grams are stored as `uint32`. With 24,000 vocabulary grams plus the stop-list, the shared summary is about 100\u2013120 KB, which costs roughly 17 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:10:03.498464",
+  "llm_cost": 0.088496,
+  "llm_model": "claude-opus-5-5"
+}

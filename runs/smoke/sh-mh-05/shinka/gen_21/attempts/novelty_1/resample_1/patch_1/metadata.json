@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dictionary",
+  "patch_description": "This raises DICT_CAP from 24,000 to 36,000; the result is untested.\n\n**Why it could help.** In the current summary, dictionary bits are exact: a frequent 4-gram's own bit says whether it occurs, with no collisions. Moving the 12,000 next most frequent non-stop 4-grams into the dictionary should help in two ways:\n- those 4-grams get collision-free answers;\n- the hashed Bloom part, which is heavily saturated, loses its densest contributors, so its false-positive rate should drop.\n\n**What it costs.**\n- **Shared summary.** It grows by about 48 KB, which costs about 7 more bytes per partition.\n- **Hashed part.** It shrinks from about 25,800 to about 13,800 bits. The bet is that it has fewer distinct 4-grams to hold, so each bit is less likely to be set.\n\n**Risk.** The two effects pull in opposite directions, and I can't measure which wins without a run. If the score drops, 24,000 was already near the best setting and the next step should be a different idea.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:24:12.164308",
+  "llm_cost": 0.051972,
+  "llm_model": "claude-opus-5-5"
+}

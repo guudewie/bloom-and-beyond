@@ -1,0 +1,14 @@
+{
+  "generation": 67,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 8,
+  "patch_name": "stop_pair_5gram_dictionary",
+  "patch_description": "This proposal has not been run. It ports the stop-pair 5-gram dictionary from the best prior program (score 0.547) into the current program, with a larger 5-gram dictionary.\n\n**Why.** The 4-grams that appear in at least 97% of partitions are on the stop-list, so a query built from them rules nothing out. That is the main reason common and medium queries are rarely skipped. Two common 4-grams that overlap into one 5-gram, however, often form a 5-gram that is only moderately frequent. Checking such 5-grams adds order information that the 4-gram filter cannot see.\n\n**What changes.**\n- `train()` keeps one partition in 20 as text. It counts the 5-grams formed by two overlapping stop 4-grams and keeps those found in 10% to 97% of the sampled partitions. It stores up to 9,000 of them, the most frequent first, in the shared summary.\n- `build()` sets one bit per stored 5-gram that occurs in the partition.\n- `may_contain()` first checks every 5-gram of the query that is in this dictionary. It returns False if any of those bits is unset, then falls back to the existing 4-gram check.\n\n**Budget.** The 5-gram bits take 1,125 bytes of each summary. To make room, the 4-gram dictionary shrinks from 28,000 to 20,000 entries, which keeps the Bloom filter's share of each summary about the same.\n\n**Soundness.** Every check is exact membership of a substring of the query, so a partition containing the query is never skipped. Queries shorter than 5 bytes skip the 5-gram loop and fall back to the existing 4-gram check.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:40:15.237721",
+  "llm_cost": 0.107592,
+  "llm_model": "claude-opus-5-5"
+}

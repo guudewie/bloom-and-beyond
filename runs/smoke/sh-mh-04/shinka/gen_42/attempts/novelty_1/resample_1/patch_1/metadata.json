@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bloom_t25_step5",
+  "patch_description": "This is a tuning step on the best prior design, not a new algorithm. The best prior settings were DICT_T 0.25 and DICT_MAX 24000, which scored 0.536. This program keeps them and changes only how the frequency estimates are learned.\n\n**Design, unchanged from the best prior program**\n- **Stop-list:** 4-grams found in at least 97% of partitions are left out entirely, because they rule nothing out.\n- **Dictionary:** 4-grams found in 25-97% of partitions get one exact bit each, in a shared dictionary. These bits have no false positives, so these 4-grams no longer crowd the Bloom filter.\n- **Bloom filter:** all remaining, rarer 4-grams go into a Bloom filter with one hash function. It uses whatever bytes the dictionary leaves.\n\n**Change: STEP from 10 to 5**\n- train() now looks at every 5th partition instead of every 10th, which doubles the sample.\n- Frequency estimates near the 0.25 and 0.97 cut-offs should therefore be less noisy. Fewer 4-grams should land in the wrong class: in the dictionary when they belong in the Bloom filter, or the reverse.\n- I have not measured this; the effect is likely small.\n\n**Cost**\n- Training time should roughly double from about 31 seconds, well within the 600-second limit.\n- Answering cost is the same as before.\n\n**Soundness**\n- Every 4-gram of the partition is recorded in exactly one of the three places.\n- Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:59:23.965623",
+  "llm_cost": 0.090704,
+  "llm_model": "claude-opus-5-5"
+}

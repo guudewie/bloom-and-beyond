@@ -1,0 +1,115 @@
+<NAME>
+vocab18k_stop097
+</NAME>
+
+<DESCRIPTION>
+This keeps the design shared by the two parent programs: a stop-list of near-universal 4-grams, an exact bitmap over a learned vocabulary of frequent 4-grams, and a one-hash Bloom filter for all other 4-grams. It takes the stop threshold of 0.97 from the better parent (score 0.5356), then cuts the shared vocabulary from 24,000 to 18,000 entries.
+
+The change follows a trend I extrapolated from the scores; this exact setting has not been run, so whether it scores higher is untested. Shrinking the vocabulary from 30,000 to 24,000 entries raised the score from 0.530 to 0.5356, so I continued in the same direction.
+
+A smaller vocabulary helps in two ways:
+- The exact bitmap uses one bit per vocabulary entry, so fewer entries leave more bits for the Bloom section that holds the rarer 4-grams. Its false positive rate drops, and rare and absent queries should be skipped more often.
+- The shared summary gets smaller, so less of each partition's budget is charged for it.
+
+The cost is that some medium-frequency 4-grams move from exact bits into the Bloom filter. Soundness is unchanged: each partition sets a bit for every 4-gram it contains that is not on the stop-list, and may_contain returns False only when one of the query's 4-grams has its bit clear.
+
+I also added an empty-input guard to `_member`.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 6926
+STEP = 10
+N = 4
+THRESHOLD = 0.97
+C1 = 0x9E3779B97F4A7C15
+VOCAB = 18000
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    isstop = counts >= math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[isstop]).astype("<u4")
+    rest, rc = grams[~isstop], counts[~isstop]
+    order = np.argsort(-rc, kind="stable")[:VOCAB]
+    vocab = np.sort(rest[order]).astype("<u4")
+    header = np.array([len(stop), len(vocab)], dtype="<u4")
+    return header.tobytes() + stop.tobytes() + vocab.tobytes()
+
+
+def _parse(shared):
+    h = np.frombuffer(shared[:8], dtype="<u4")
+    ns, nv = int(h[0]), int(h[1])
+    stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+    vocab = np.frombuffer(shared[8 + 4 * ns:8 + 4 * (ns + nv)], dtype="<u4").astype(np.uint64)
+    return stop, vocab
+
+
+def _member(sorted_arr, codes):
+    if len(sorted_arr) == 0 or len(codes) == 0:
+        return np.zeros(len(codes), dtype=bool), np.zeros(len(codes), dtype=np.int64)
+    at = np.minimum(np.searchsorted(sorted_arr, codes), len(sorted_arr) - 1)
+    return sorted_arr[at] == codes, at
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    stop, vocab = _parse(shared)
+    vbits = ((len(vocab) + 7) // 8) * 8
+    size = total - vbits
+    codes = np.unique(codes_of(text))
+    isstop, _ = _member(stop, codes)
+    codes = codes[~isstop]
+    isv, at = _member(vocab, codes)
+    bits = np.zeros(total, dtype=bool)
+    bits[at[isv]] = True
+    other = codes[~isv]
+    positions = ((other * np.uint64(C1)) >> np.uint64(32)) % np.uint64(size)
+    bits[vbits + positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        stop, vocab = _parse(shared)
+        vl = vocab.tolist()
+        _CACHE[shared] = (frozenset(stop.tolist()), {c: i for i, c in enumerate(vl)},
+                          ((len(vl) + 7) // 8) * 8)
+    stop, vmap, vbits = _CACHE[shared]
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    size = total - vbits
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = vmap.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        position = vbits + ((((code * C1) % (1 << 64)) >> 32) % size)
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 2,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_30000",
+  "patch_description": "This is a small parameter change, not a new design. It raises MID, the number of frequent 4-grams stored as exact bits, from 27,000 to 30,000.\n\nWhy it might help:\n- The frequent 4-grams just outside the current exact list go into the 1-hash Bloom filter.\n- By my rough estimate (I haven't measured it), that filter is about two-thirds full.\n- Moving these 4-grams into exact bits should take enough load off the filter to offset the 3,000 extra bits (375 bytes) per summary.\n\nThe program stays sound because the query logic is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:37:34.223020",
+  "llm_cost": 0.066348,
+  "llm_model": "claude-opus-5-5"
+}

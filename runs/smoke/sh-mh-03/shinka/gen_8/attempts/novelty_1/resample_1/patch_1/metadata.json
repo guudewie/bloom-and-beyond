@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "vocab28k_thr097",
+  "patch_description": "This keeps the current design and only enlarges the exact-bit vocabulary from 24,000 to 28,000 4-grams; the stop-list threshold stays at 0.97. The design is a stop-list of near-universal 4-grams, one exact bit per frequent vocabulary 4-gram, and a 1-hash Bloom filter for the remaining 4-grams.\n\nExpected effect (a guess from the earlier runs, not measured):\n- More frequent 4-grams get an exact bit instead of sharing hashed bits, so the hashed region gets fewer collisions.\n- The cost is about 1.2 KB more shared summary and some loss of hashed space. The earlier run with a 30,000 vocabulary and no stop-list scored lower, so this is a moderate step rather than a large one.\n\nThe summary stays sound: only 4-grams that occur in the partition set bits, and stop-listed 4-grams are skipped by both build and may_contain.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:18:26.800330",
+  "llm_cost": 0.082784,
+  "llm_model": "claude-opus-5-5"
+}

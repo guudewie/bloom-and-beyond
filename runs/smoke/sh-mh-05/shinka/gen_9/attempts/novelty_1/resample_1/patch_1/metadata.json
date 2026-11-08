@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "revert_digit_fold",
+  "patch_description": "This edit only reverts a change; it is not a new idea. Folding all digits to '0' merged distinct n-grams and lowered the score from 0.476 to 0.456. This edit removes the folding, which brings back the 0.476 baseline. That gives a clean base for the next structural idea.\n\nI also estimated a gram-sampling variant on paper, before writing any code. It indexes only half the grams, chosen by hash. My rough figures put a 4-gram filter bit at about 56% full now, and that is my guess, not measured. Under that guess, sampling would raise the chance of not skipping per query gram from about 0.56 to about 0.66. So it would do worse, and I left it out.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:20:45.770500",
+  "llm_cost": 0.057504,
+  "llm_model": "claude-opus-5-5"
+}

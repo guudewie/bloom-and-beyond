@@ -1,0 +1,58 @@
+<NAME>
+add_8gram_into_shared_filter</NAME>
+
+<DESCRIPTION>
+The 4-gram filter records which 4-grams occur but not their order, which is why medium and common queries are rarely skipped. This edit also inserts 8-grams into the same bit array, hashed with a separate constant. Queries of 8 bytes or more must then also match every one of their 8-grams. An 8-gram is far more selective than the two 4-grams it contains.
+
+The trade-off is a heavier filter load, which raises false positives for the 4-grams. Whether the net effect is positive is untested; only the score will tell.
+
+Soundness is kept. Every 8-gram of the text is inserted, and an 8-gram is checked only when it is not stop-listed. The query's own 4-grams are still checked as before.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+=======
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    c4 = codes_of(text)
+    if len(c4) > 4:
+        a = c4[:-4]
+        b = c4[4:]
+        if len(stop):
+            ia = np.minimum(np.searchsorted(stop, a), len(stop) - 1)
+            ib = np.minimum(np.searchsorted(stop, b), len(stop) - 1)
+            keep = ~((stop[ia] == a) & (stop[ib] == b))
+            a, b = a[keep], b[keep]
+        h = (a * np.uint64(0xC2B2AE3D27D4EB4F)) ^ (b * np.uint64(0x165667B19E3779F9))
+        h = np.unique(h)
+        positions = (h >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    M = (1 << 64) - 1
+    for i in range(len(query) - 7):
+        a = int.from_bytes(query[i:i + 4], "little")
+        b = int.from_bytes(query[i + 4:i + 8], "little")
+        if a in stop and b in stop:
+            continue
+        h = ((a * 0xC2B2AE3D27D4EB4F) & M) ^ ((b * 0x165667B19E3779F9) & M)
+        position = (h >> 32) % size
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 3,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_tuned_27k",
+  "patch_description": "This is a small parameter change, not a new design. It keeps the current three-part 4-gram summary:\n- a shared stop-list of 4-grams found in at least 99% of sampled partitions;\n- a shared list of the next most frequent 4-grams, each given one exact bit in every summary;\n- a one-hash Bloom filter for all remaining 4-grams.\n\nThe change is MID=27,000 sampled on every 4th partition (STEP=4), between the two best prior runs (24,000 and 30,000). The aim is to keep the gains on common queries from the larger frequent-gram list while giving back some Bloom-filter space for absent queries.\n\nExpected gain is small, within about \u00b10.01 of the current 0.532. The change is untested. Soundness is unaffected because the summary logic is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:21:12.834304",
+  "llm_cost": 0.083704,
+  "llm_model": "claude-opus-5-5"
+}

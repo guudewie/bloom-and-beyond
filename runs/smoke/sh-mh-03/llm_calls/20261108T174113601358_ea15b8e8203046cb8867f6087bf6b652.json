@@ -1,0 +1,75 @@
+{
+  "id": "ea15b8e8203046cb8867f6087bf6b652",
+  "timestamp": "2026-11-08T17:41:13.601358+00:00",
+  "backend": "cli",
+  "model": "claude-haiku-5-5",
+  "reasoning_effort": "low",
+  "duration_s": 4.22,
+  "system_message": "You are an expert code reviewer tasked with determining if two code snippets are meaningfully different from each other.\n\nYour job is to analyze both programs and determine if the proposed code introduces meaningful changes compared to the existing code. Consider:\n\n1. **Algorithmic differences**: Different approaches, logic, or strategies\n2. **Structural changes**: Different data structures, control flow, or organization\n3. **Functional improvements**: New features, optimizations, or capabilities\n4. **Implementation variations**: Different ways of achieving the same goal that could lead to different performance characteristics\n5. **Hyperparameter changes**: Different hyperparameters that could lead to different performance characteristics\n\nIgnore trivial differences like:\n- Variable name changes\n- Minor formatting or style changes\n- Comments or documentation changes\n- Insignificant refactoring that doesn't change the core logic\n\nRespond with:\n- **NOVEL**: If the codes are meaningfully different\n- **NOT_NOVEL**: If the codes are essentially the same with only trivial differences\n\nAfter your decision, provide a brief explanation of your reasoning.",
+  "user_message": "Please analyze these two code snippets:\n\n**EXISTING CODE:**\n```python\n# EVOLVE-BLOCK-START\nimport math\n\nimport numpy as np\n\nBUDGET_BYTES = 6_250\nPARTITIONS = 6926\nSTEP = 4\nN = 4\nTHRESHOLD = 0.99\nMID = 27000\nCONST = 0x9E3779B97F4A7C15\nCHUNK = 150\n\n\ndef codes_of(data: bytes) -> np.ndarray:\n    buf = np.frombuffer(data, dtype=np.uint8)\n    w = max(len(buf) - N + 1, 0)\n    codes = np.zeros(w, dtype=np.uint32)\n    for j in range(N):\n        codes |= buf[j:j + w].astype(np.uint32) << np.uint32(8 * j)\n    return codes\n\n\nclass FreqCounter:\n    def __init__(self):\n        self.g = np.zeros(0, np.uint32)\n        self.c = np.zeros(0, np.int64)\n        self.pending = []\n        self.n = 0\n\n    def add(self, text):\n        self.pending.append(np.unique(codes_of(text)))\n        self.n += 1\n        if len(self.pending) >= CHUNK:\n            self.flush()\n\n    def flush(self):\n        if not self.pending:\n            return\n        g, c = np.unique(np.concatenate(self.pending), return_counts=True)\n        self.pending = []\n        allg = np.concatenate([self.g, g])\n        allc = np.concatenate([self.c, c.astype(np.int64)])\n        self.g, inv = np.unique(allg, return_inverse=True)\n        self.c = np.bincount(inv, weights=allc, minlength=len(self.g)).astype(np.int64)\n\n\ndef train(partitions) -> bytes:\n    fc = FreqCounter()\n    for i, text in enumerate(partitions):\n        if i % STEP == 0:\n            fc.add(text)\n    fc.flush()\n    thr = max(1, math.ceil(THRESHOLD * fc.n))\n    grams, counts = fc.g, fc.c\n    stop = np.sort(grams[counts >= thr]).astype(np.uint32)\n    rest = counts < thr\n    g2, c2 = grams[rest], counts[rest]\n    order = np.argsort(-c2, kind=\"stable\")[:MID]\n    mid = np.sort(g2[order]).astype(np.uint32)\n    head = np.array([len(stop), len(mid)], dtype=\"<u4\")\n    return head.tobytes() + stop.astype(\"<u4\").tobytes() + mid.astype(\"<u4\").tobytes()\n\n\ndef parse(shared):\n    if not shared:\n        return np.zeros(0, np.uint32), np.zeros(0, np.uint32)\n    ns, nm = (int(x) for x in np.frombuffer(shared[:8], dtype=\"<u4\"))\n    stop = np.frombuffer(shared, dtype=\"<u4\", count=ns, offset=8).astype(np.uint32)\n    mid = np.frombuffer(shared, dtype=\"<u4\", count=nm, offset=8 + 4 * ns).astype(np.uint32)\n    return stop, mid\n\n\ndef member(sorted_arr, codes):\n    if len(sorted_arr) == 0:\n        return np.zeros(len(codes), bool), np.zeros(len(codes), np.int64)\n    at = np.minimum(np.searchsorted(sorted_arr, codes), len(sorted_arr) - 1)\n    return sorted_arr[at] == codes, at\n\n\ndef build(text: bytes, shared: bytes) -> bytes:\n    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)\n    stop, mid = parse(shared)\n    mbytes = (len(mid) + 7) // 8\n    size = (total - mbytes) * 8\n    codes = np.unique(codes_of(text))\n    isstop, _ = member(stop, codes)\n    codes = codes[~isstop]\n    ismid, at = member(mid, codes)\n    mbits = np.zeros(mbytes * 8, dtype=bool)\n    mbits[at[ismid]] = True\n    codes = codes[~ismid].astype(np.uint64)\n    bits = np.zeros(size, dtype=bool)\n    pos = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)\n    bits[pos.astype(np.int64)] = True\n    return (np.packbits(mbits, bitorder=\"little\").tobytes()\n            + np.packbits(bits, bitorder=\"little\").tobytes())\n\n\n_CACHE = {}\n\n\ndef may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:\n    c = _CACHE.get(shared)\n    if c is None:\n        stop, mid = parse(shared)\n        mbytes = (len(mid) + 7) // 8\n        size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - mbytes) * 8\n        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(mid.tolist())},\n             mbytes * 8, size)\n        _CACHE[shared] = c\n    stop, mid, moff, size = c\n    if len(query) < N:\n        return True\n    big = int.from_bytes(summary, \"little\")\n    for i in range(len(query) - N + 1):\n        code = int.from_bytes(query[i:i + N], \"little\")\n        if code in stop:\n            continue\n        j = mid.get(code)\n        if j is not None:\n            if not (big >> j) & 1:\n                return False\n            continue\n        p = (((code * CONST) % (1 << 64)) >> 32) % size\n        if not (big >> (moff + p)) & 1:\n            return False\n    return True\n# EVOLVE-BLOCK-END\n\n```\n\n**PROPOSED CODE:**\n```python\n# EVOLVE-BLOCK-START\nimport math\n\nimport numpy as np\n\nBUDGET_BYTES = 6_250\nPARTITIONS = 6926\nSTEP = 4\nN = 4\nTHRESHOLD = 0.99\nMID = 32000\nCONST = 0x9E3779B97F4A7C15\nCHUNK = 150\n\n\ndef codes_of(data: bytes) -> np.ndarray:\n    buf = np.frombuffer(data, dtype=np.uint8)\n    w = max(len(buf) - N + 1, 0)\n    codes = np.zeros(w, dtype=np.uint32)\n    for j in range(N):\n        codes |= buf[j:j + w].astype(np.uint32) << np.uint32(8 * j)\n    return codes\n\n\nclass FreqCounter:\n    def __init__(self):\n        self.g = np.zeros(0, np.uint32)\n        self.c = np.zeros(0, np.int64)\n        self.pending = []\n        self.n = 0\n\n    def add(self, text):\n        self.pending.append(np.unique(codes_of(text)))\n        self.n += 1\n        if len(self.pending) >= CHUNK:\n            self.flush()\n\n    def flush(self):\n        if not self.pending:\n            return\n        g, c = np.unique(np.concatenate(self.pending), return_counts=True)\n        self.pending = []\n        allg = np.concatenate([self.g, g])\n        allc = np.concatenate([self.c, c.astype(np.int64)])\n        self.g, inv = np.unique(allg, return_inverse=True)\n        self.c = np.bincount(inv, weights=allc, minlength=len(self.g)).astype(np.int64)\n\n\ndef train(partitions) -> bytes:\n    fc = FreqCounter()\n    for i, text in enumerate(partitions):\n        if i % STEP == 0:\n            fc.add(text)\n    fc.flush()\n    thr = max(1, math.ceil(THRESHOLD * fc.n))\n    grams, counts = fc.g, fc.c\n    stop = np.sort(grams[counts >= thr]).astype(np.uint32)\n    rest = counts < thr\n    g2, c2 = grams[rest], counts[rest]\n    order = np.argsort(-c2, kind=\"stable\")[:MID]\n    mid = np.sort(g2[order]).astype(np.uint32)\n    head = np.array([len(stop), len(mid)], dtype=\"<u4\")\n    return head.tobytes() + stop.astype(\"<u4\").tobytes() + mid.astype(\"<u4\").tobytes()\n\n\ndef parse(shared):\n    if not shared:\n        return np.zeros(0, np.uint32), np.zeros(0, np.uint32)\n    ns, nm = (int(x) for x in np.frombuffer(shared[:8], dtype=\"<u4\"))\n    stop = np.frombuffer(shared, dtype=\"<u4\", count=ns, offset=8).astype(np.uint32)\n    mid = np.frombuffer(shared, dtype=\"<u4\", count=nm, offset=8 + 4 * ns).astype(np.uint32)\n    return stop, mid\n\n\ndef member(sorted_arr, codes):\n    if len(sorted_arr) == 0:\n        return np.zeros(len(codes), bool), np.zeros(len(codes), np.int64)\n    at = np.minimum(np.searchsorted(sorted_arr, codes), len(sorted_arr) - 1)\n    return sorted_arr[at] == codes, at\n\n\ndef build(text: bytes, shared: bytes) -> bytes:\n    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)\n    stop, mid = parse(shared)\n    mbytes = (len(mid) + 7) // 8\n    size = (total - mbytes) * 8\n    codes = np.unique(codes_of(text))\n    isstop, _ = member(stop, codes)\n    codes = codes[~isstop]\n    ismid, at = member(mid, codes)\n    mbits = np.zeros(mbytes * 8, dtype=bool)\n    mbits[at[ismid]] = True\n    codes = codes[~ismid].astype(np.uint64)\n    bits = np.zeros(size, dtype=bool)\n    pos = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)\n    bits[pos.astype(np.int64)] = True\n    return (np.packbits(mbits, bitorder=\"little\").tobytes()\n            + np.packbits(bits, bitorder=\"little\").tobytes())\n\n\n_CACHE = {}\n\n\ndef may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:\n    c = _CACHE.get(shared)\n    if c is None:\n        stop, mid = parse(shared)\n        mbytes = (len(mid) + 7) // 8\n        size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - mbytes) * 8\n        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(mid.tolist())},\n             mbytes, size)\n        _CACHE[shared] = c\n    stop, mid, mbytes, size = c\n    if len(query) < N:\n        return True\n    for i in range(len(query) - N + 1):\n        code = int.from_bytes(query[i:i + N], \"little\")\n        if code in stop:\n            continue\n        j = mid.get(code)\n        if j is not None:\n            if not (summary[j >> 3] >> (j & 7)) & 1:\n                return False\n            continue\n        p = (((code * CONST) & 0xFFFFFFFFFFFFFFFF) >> 32) % size\n        if not (summary[mbytes + (p >> 3)] >> (p & 7)) & 1:\n            return False\n    return True\n# EVOLVE-BLOCK-END\n\n```\n\nAre these codes meaningfully different? Respond with NOVEL or NOT_NOVEL followed by your explanation.",
+  "reasoning": "",
+  "response": "NOVEL\n\nThe only change in the constant block is `MID` going from 27000 to 32000, which is a hyperparameter change. That alone could be trivial, but the `may_contain` function also changed in a way that affects behavior and performance:\n\n1. **Summary access pattern:** The original converts the whole `summary` into one big integer (`big = int.from_bytes(summary, \"little\")`) and tests bits with shifts. The proposed version drops that conversion and indexes the bytes directly (`summary[j >> 3] >> (j & 7)`). This is a different implementation with different per-query cost characteristics, since the original pays an O(len(summary)) conversion on every call.\n\n2. **Cache contents:** The original caches `mbytes * 8` (a bit offset) and the proposed caches `mbytes` (a byte offset), which matches the new byte-indexing logic.\n\n3. **Modulo handling:** The original uses `% (1 << 64)` and the proposed uses `& 0xFFFFFFFFFFFFFFFF`. These are mathematically equivalent for non-negative values, so this is not a behavioral difference on its own.\n\nTaken together, the hyperparameter change (`MID`) and the restructured bit-access logic in `may_contain` (direct byte indexing instead of big-integer shifting) are meaningful modifications, so the codes are NOVEL rather than NOT_NOVEL. The `build`/`train` logic is unchanged.",
+  "usage": {
+    "input_tokens": 4986,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 476,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 4986,
+        "output_tokens": 476,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "cost_usd": 0.0007366,
+  "extra": {
+    "exit_code": 0,
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 1,
+    "total_cost_usd": 0.0007366,
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 4986,
+        "outputTokens": 476,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0007366,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "api_error_status": null,
+    "cache": "none"
+  }
+}

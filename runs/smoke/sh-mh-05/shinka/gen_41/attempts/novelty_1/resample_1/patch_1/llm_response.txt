@@ -1,0 +1,16 @@
+<NAME>
+wider_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. Its gain is uncertain because no direction is clearly supported by the two prior results. Mid-frequency 4-grams make up most of the Bloom filter's load, and they get little benefit from hashing. Each partition stores them as exact presence bits in the shared dictionary instead. The change raises the dictionary limit from 20,000 to 26,000 entries and lowers its minimum frequency from 20% to 15%. The stop-list threshold stays at 0.95. Moving more of these 4-grams out of the overloaded single-hash Bloom filter should lower its fill rate. That should help the rare and medium queries most. The cost is a smaller Bloom filter. The answer logic does not change, so soundness is preserved: every 4-gram is still recorded exactly or in the Bloom filter, or treated as always present.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DLOW = 0.2
+DMAX = 20000
+=======
+DLOW = 0.15
+DMAX = 26000
+>>>>>>> REPLACE
+</DIFF>

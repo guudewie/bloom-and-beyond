@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dict_36k",
+  "patch_description": "This edit raises the number of frequent 4-grams that get an exact bit from 20,000 to 36,000.\n\nAt the moment the rest of the 4-grams go into the Bloom part, which is heavily saturated. A frequent gram stored there sets a bit that collides with rare grams, so it makes rare grams look present when they are not. Giving a frequent gram its own exact bit removes that collision.\n\nThe evidence is weak but points this way. Going from a 20,000 to a 24,000 cap moved the score from 0.523 to 0.525.\n\nEach extra dictionary entry costs 4 bytes of shared summary, which comes to about 0.0006 bytes per partition. The 16,000 extra entries are about 64 KB, so each partition summary shrinks by about 10 bytes. Any gain is unverified until the next evaluation.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:23:04.738949",
+  "llm_cost": 0.051512,
+  "llm_model": "claude-opus-5-5"
+}

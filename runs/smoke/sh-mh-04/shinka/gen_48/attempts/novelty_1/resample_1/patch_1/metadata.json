@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "Each partition picks how many hash functions its hashed Bloom section uses, from 1 to 4. It chooses the k that minimises the estimated false-positive rate for its own number of non-dictionary n-grams and the bits available. The chosen k is stored in the summary's last byte, and may_contain reads it there, so building and querying always use the same k and the change stays sound. The likely gain is on smaller or less diverse partitions, where one hash leaves the filter under-used. I have not run this version, so the effect on the score is untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T20:09:46.950919",
+  "llm_cost": 0.067416,
+  "llm_model": "claude-opus-5-5"
+}

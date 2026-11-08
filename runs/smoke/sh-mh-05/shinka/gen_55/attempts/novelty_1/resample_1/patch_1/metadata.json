@@ -1,0 +1,14 @@
+{
+  "generation": 55,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dictionary_4_5gram_bloom",
+  "patch_description": "The prior programs use one exact dictionary of mid-frequency 4-grams, with one bit per 4-gram, plus a Bloom filter for the rare 4-grams. This version adds a second exact bitmap over mid-frequency 5-grams, learned in train().\n\nA 5-gram fixes the order of two overlapping 4-grams. So the new bitmap partly addresses the \"order\" limitation for medium and common queries. Those queries contain only frequent 4-grams that individually rule nothing out, but their 5-grams can.\n\nAll checks are ANDed, and each dictionary bit is exact (set only if the gram occurs). The Bloom filter has no false negatives. The design is therefore sound. Queries shorter than 4 or 5 bytes simply skip the corresponding checks.\n\nTraining counts n-grams incrementally, merging every 40 sampled partitions, so memory stays bounded.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:36:16.112660",
+  "llm_cost": 0.115412,
+  "llm_model": "claude-opus-5-5"
+}

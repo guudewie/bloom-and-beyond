@@ -1,0 +1,17 @@
+<NAME>
+revert_digit_fold</NAME>
+
+<DESCRIPTION>
+This edit only reverts a change; it is not a new idea. Folding all digits to '0' merged distinct n-grams and lowered the score from 0.476 to 0.456. This edit removes the folding, which brings back the 0.476 baseline. That gives a clean base for the next structural idea.
+
+I also estimated a gram-sampling variant on paper, before writing any code. It indexes only half the grams, chosen by hash. My rough figures put a 4-gram filter bit at about 56% full now, and that is my guess, not measured. Under that guess, sampling would raise the chance of not skipping per query gram from about 0.56 to about 0.66. So it would do worse, and I left it out.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+FOLD = bytes(0x30 if 0x30 <= i <= 0x39 else i for i in range(256))
+=======
+FOLD = bytes(range(256))
+>>>>>>> REPLACE
+
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "casefold_4gram_bloom",
+  "patch_description": "This keeps the stop-listed 4-gram Bloom filter and changes one thing: ASCII letters are folded to lowercase before any 4-gram is formed, in train, build and may_contain alike. This is an untested gamble on a small gain, not a measured improvement.\n\nWhy it might help: many distinct 4-grams differ only in case, mostly at the start of capitalised words. Merging them should reduce the distinct n-grams in each partition, perhaps by 10-15% (a guess). Fewer n-grams in the same 50,000-bit filter means fewer bits set, so fewer false positives.\n\nThe cost: a query can no longer be ruled out by case alone, which probably matters little in this text.\n\nWhy it stays sound: if the query occurs in the partition, its folded form occurs in the folded partition. So every folded 4-gram of the query is either on the stop-list or set in the filter.\n\nOther details:\n- The stop-list is learned on folded grams, so it stays consistent with build and may_contain.\n- Queries shorter than 4 bytes have no 4-grams, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:18:30.590704",
+  "llm_cost": 0.072728,
+  "llm_model": "claude-opus-5-5"
+}

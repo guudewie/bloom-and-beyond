@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_split_tracked_bloom",
+  "patch_description": "This keeps the two-tier design from the prior programs. The first tier is an exact compressed bitmap over frequency-ranked \"tracked\" 4-grams. The second tier is a Bloom filter for everything else. The change is how each partition divides its byte budget between the two tiers. The prior programs gave the bitmap a fixed 50% of the budget. Here each partition tries several splits and keeps the one that minimises an estimate of its unresolved absent-gram mass.\n\nHow the estimate works:\n- The shared summary stores the document-frequency bucket boundaries of the tracked list. That costs only a few bytes, because the list is already sorted by bucket.\n- From these, each tracked gram gets a weight of 2^(bucket/4). This approximates how often that gram appears in queries.\n- An absent gram inside the bitmap prefix is rejected exactly.\n- Any other absent gram is rejected only with the Bloom filter's probability, 1 - fill^nh.\n- Grams that are not tracked at all add a constant mass to the Bloom side.\n\nThe chosen split is the one that maximises the expected rejected mass. Partitions with few distinct grams can then give more space to the bitmap, and dense partitions can give more to the Bloom filter.\n\nThe answer stays sound, because it is the same scheme with a different split. Soundness holds because:\n- every present non-stop gram is either set in the bitmap prefix or inserted into the Bloom filter;\n- queries shorter than 4 bytes always return True.\n\nI have not run this program, so I do not know whether the adaptive split beats the fixed 50% split's score of 0.543.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:54:04.460293",
+  "llm_cost": 0.181372,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tracked_bitmap_retuned",
+  "patch_description": "This is a retuning of the current program, not a new algorithm. I did not test it. The values are a guess: they move back toward the 0.525 version and step a little past it.\n\nThe design is unchanged. A shared vocabulary lists the 4-grams that are mid-frequency across partitions, sorted by frequency. Each partition stores a compressed exact bitmap over the most frequent part of that list. The remaining 4-grams go into a Bloom filter with one hash function. 4-grams found in at least 90% of partitions are on a stop-list and are not recorded.\n\nThe current program tracks more 4-grams (150,000) and gives the bitmap more room (60% of the summary). It scored lower (0.520) than the earlier version with 100,000 tracked and 50% (0.525). Its absent-query pruning also fell, because the Bloom filter got less space.\n\nThis version tracks fewer grams (85,000, minimum frequency 0.004) and caps the bitmap at 45%. That leaves more space for the Bloom filter, which should help absent queries. The shared summary stays smaller because it is stored as zlib-compressed delta lists, so less is charged against each partition's budget.\n\nSoundness is unchanged. Every 4-gram of a partition is either on the stop-list, marked in the exact bitmap, or inserted into the Bloom filter. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:10:46.490828",
+  "llm_cost": 0.11252,
+  "llm_model": "claude-opus-5-5"
+}

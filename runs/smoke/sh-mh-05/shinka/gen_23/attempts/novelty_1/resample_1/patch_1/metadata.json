@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wide_dictionary_bitmap",
+  "patch_description": "This keeps the two-tier design of the best prior program: an exact one-bit-per-gram bitmap for frequent 4-grams, and a Bloom filter for the rest. It widens the exact bitmap at both ends.\n\n- **Near-universal grams:** 4-grams found in 90\u201397% of partitions are no longer stop-listed. They get exact dictionary bits, so a partition that lacks one can still be skipped. Only grams found in at least 97% of partitions stay on the stop-list.\n- **Lower floor:** the floor drops to 12% of partitions, so more medium-frequency grams leave the Bloom filter. This lowers the Bloom filter's load and its false-positive rate for rare grams.\n\nThe dictionary is capped at 30,000 grams, keeping the most frequent. Its bitmap has no collisions, so every check against it is exact.\n\nSoundness is unchanged. A gram is ruled out only if its exact bit is zero or its Bloom bit is unset, and stop-listed grams are never used to rule anything out.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:25:00.130416",
+  "llm_cost": 0.095532,
+  "llm_model": "claude-opus-5-5"
+}

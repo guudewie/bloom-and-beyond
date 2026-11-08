@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "layout_dict_bloom_tuned",
+  "patch_description": "This combines the two programs but adds no new idea, so expect only a small gain at best, likely around 0.53.\n\nWhat it takes from each program:\n- **From the inspiration program:** the cached Layout class, which parses the shared summary once and builds the query lookup tables lazily. That program also answered queries fastest (32.7 core-seconds).\n- **From the current program:** a stop-list threshold near the high end (0.97) and medium dictionary settings (DLOW 0.15, DMAX 26000). These sit between the tested configurations: the high-threshold run did best on 6-byte common queries, and the 0.95 run did best on absent queries.\n\nHow the summary works:\n- 4-grams found in at least 97% of sampled partitions go on the stop-list and are left out of every summary.\n- Frequent mid-range 4-grams get exact dictionary bits, so they have no false positives.\n- All remaining 4-grams go into a Bloom filter with one hash function.\n\nWhy it stays sound:\n- A 4-gram on the stop-list is ignored by the query, never used to skip.\n- Every other 4-gram of the partition sets either its dictionary bit or its Bloom bit.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:31:16.256953",
+  "llm_cost": 0.093792,
+  "llm_model": "claude-opus-5-5"
+}

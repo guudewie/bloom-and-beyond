@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dict_higher_stop",
+  "patch_description": "This is a parameter retune, not a new design. The prior run with `DICT_CAP` 24000 scored 0.525, above 0.518 at 16000, which suggests a larger dictionary still pays. A 4-gram in the dictionary gets its own exact bit. That removes its collisions from the Bloom part, and the only extra cost is a small share of the shared summary per partition.\n\nThe change makes two edits:\n- **Larger dictionary:** `DICT_CAP` goes from 16000 to 40000. That adds about 96 KB to the shared summary, roughly 14 bytes less per partition summary.\n- **Higher stop-list threshold:** `THRESHOLD` goes from 0.9 to 0.95. 4-grams found in 90\u201395% of the training sample move from the stop-list into the exact dictionary, so they can now prove a common query absent instead of being ignored.\n\nI have not tested these values; the score will show whether they help.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:29:57.430212",
+  "llm_cost": 0.052156,
+  "llm_model": "claude-opus-5-5"
+}

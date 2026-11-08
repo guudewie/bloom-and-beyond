@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_finer_sampling",
+  "patch_description": "This is a small, low-risk tuning step, not a new design. It keeps the current best structure and changes one setting: train() now samples every 2nd partition instead of every 4th.\n\nThe structure being kept has three parts:\n- **Stop-list:** the 4-grams found in at least 99% of partitions. Queries skip these.\n- **Exact bitmap:** the next 27,000 most frequent 4-grams each get one exact, collision-free bit.\n- **Bloom filter:** all remaining 4-grams are hashed into it with one hash function.\n\nSampling more partitions should estimate 4-gram frequencies more accurately. That gives a better choice of which 4-grams join the stop-list and which get exact bits. The cost is about twice the training time, roughly 70 s of the 600 s limit. Soundness is unchanged, because every 4-gram not on the stop-list is still recorded in the summary.\n\nThe expected gain is small: the previous runs vary only slightly with sampling and MID. This change was not run locally.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:22:58.226113",
+  "llm_cost": 0.095424,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 3,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "threshold97_vocab32k",
+  "patch_description": "This goes back to the best stop-list threshold seen so far and enlarges the direct-bit vocabulary.\n\n- **Threshold:** set back to 0.97. The prior run with 0.97 scored 0.536, against 0.525 at the current 0.9.\n- **Vocabulary:** raised from 24,000 to 32,000 grams. These are the most frequent non-stop 4-grams, and each gets its own bit in every summary, so it is never confused with another gram.\n- **Why this should help:** the Bloom part is heavily saturated. A gram found in many partitions costs only one exact bit when it has its own slot. Moving more of these frequent grams out of the Bloom filter lowers its fill and so its false positives.\n- **Cost:** the shared summary grows by about 32 KB, which takes roughly 5 more bytes from every summary.\n- **Risk:** the right vocabulary size is a guess, not measured. If 32,000 is too many, the Bloom filter loses more space than it gains; the next score will show which way it went.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:36:42.262381",
+  "llm_cost": 0.056068,
+  "llm_model": "claude-opus-5-5"
+}

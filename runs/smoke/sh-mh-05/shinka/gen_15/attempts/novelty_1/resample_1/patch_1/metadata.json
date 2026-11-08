@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_exact_bits_frequent_grams",
+  "patch_description": "This is an untested guess, not a measured gain. It copies the best prior program (score 0.52) and changes one setting.\n\nHow the summary works:\n- **Stop-list:** 4-grams found in at least 90% of training partitions are left out, as before.\n- **Dictionary:** the next most frequent 4-grams go into a dictionary held in the shared summary. Each partition gives every dictionary 4-gram one exact bit of its own, so these frequent grams never collide in the hash filter.\n- **Bloom filter:** the remaining rare 4-grams go into a one-hash Bloom filter. That filter is now less loaded, which lowers its false positives.\n\nThe change is `DICT_CAP`: 20,000 in the prior program, 16,000 here. Each dictionary gram costs one bit in every partition summary even where it is absent. Fewer of them leaves more bits for the Bloom filter. I picked the value by reasoning, not by measuring it.\n\nThe program stays sound: every 4-gram in a partition is recorded either exactly or in the filter, and stop-listed grams are never used to skip.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:22:27.271085",
+  "llm_cost": 0.096424,
+  "llm_model": "claude-opus-5-5"
+}

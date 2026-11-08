@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_tier_retune",
+  "patch_description": "This is a small retune of the current program, not a new design. I have not run it, so I don't know yet whether it scores higher.\n\nThe current program uses two parts:\n- **Stop-list:** 4-grams found in nearly every partition are dropped.\n- **Exact bit dictionary:** grams of mid-to-high frequency each get one exact bit, shared through the dictionary.\n- **Bloom filter:** the remaining rare grams go into a one-hash Bloom filter.\n\nThe prior runs moved only the dictionary cutoff and size. All three scored about the same (0.530 to 0.536). This version moves in a direction those runs did not try:\n- **Smaller dictionary (cutoff 0.30, at most 20,000 grams).** It only scored about as well as the larger ones, so I shrink it. This should shrink the shared summary and the per-partition dictionary bits, leaving more bits for the Bloom filter on rare grams. Those rare grams are the ones that rule out partitions for absent and rare queries.\n- **Stop-list threshold lowered to 0.95.** Grams found in 95-97% of partitions are almost never what rules a partition out. Dropping them means they no longer cost dictionary bits or shared bytes.\n\nSoundness is unchanged:\n- Every 4-gram that is not on the stop-list is recorded, either in the exact dictionary or in the Bloom filter.\n- A query of fewer than 4 bytes has no 4-gram to test, so `may_contain` returns True and never skips.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:50:31.009787",
+  "llm_cost": 0.093896,
+  "llm_model": "claude-opus-5-5"
+}

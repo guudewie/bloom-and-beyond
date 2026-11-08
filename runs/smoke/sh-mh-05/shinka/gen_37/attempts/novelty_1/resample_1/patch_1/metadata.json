@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_bloom_dict",
+  "patch_description": "This keeps the best prior design. It has a stop-list for 4-grams found in at least 95% of partitions. It has an exact bit-per-gram dictionary for 4-grams that are common but not universal. The remaining 4-grams go into a Bloom filter. The one change is that the number of hash functions is now chosen per partition. build() counts the 4-grams going into the filter and picks k = round(m/n \u00b7 ln2), limited to 1\u20134. It stores k in one byte of the summary.\n\nSmall partitions, and partitions with few rare 4-grams, get more hash functions and so fewer false positives. Large partitions stay at k = 1.\n\nThe scheme stays sound because may_contain reads k from the summary and checks exactly the bits that build set. Every 4-gram not on the stop-list is checked through either the dictionary or the filter. Queries shorter than 4 bytes always return True.\n\nI have not run this version, so I don't know whether it beats the current 0.53.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:29:45.069576",
+  "llm_cost": 0.093936,
+  "llm_model": "claude-opus-5-5"
+}

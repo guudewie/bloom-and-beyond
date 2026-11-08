@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "vocab_bitmap_sampled_bloom",
+  "patch_description": "**What the summary stores.** Each summary has two parts.\n\n- **Exact bitmap.** It has one bit per gram in a learned vocabulary of mid-frequency 4-grams, with no collisions.\n- **Bloom filter for the remaining 4-grams.** The filter now holds only a fixed, hash-chosen half of the gram space: grams whose top bit of a second hash is 0.\n\n**Why sample.** The previous Bloom region was badly oversaturated: tens of thousands of rare grams went into about 26k bits. That is roughly 78% fill, so almost every probe answered \"maybe present\".\n\n**Why it stays sound.** Every partition samples the same grams, because the choice depends only on the gram. `may_contain` probes only sampled grams in the Bloom region. An unsampled gram is never tested, so a partition that contains the query can never be skipped. Vocabulary and stop-list grams are handled exactly as before.\n\n**Expected effect.**\n- Halving the inserted grams drops the fill to about 50%. A probed gram then has about half the false-positive rate.\n- Most queries still contain several sampled grams, so pruning should improve across all cells.\n- The 6-byte queries have only 3 grams, so about 1 in 8 of them has no sampled gram. Those queries can be pruned only through the vocabulary bitmap.\n\nI have not run this, so the size of the gain is unmeasured.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:11:50.542585",
+  "llm_cost": 0.094412,
+  "llm_model": "claude-opus-5-5"
+}

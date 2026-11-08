@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 2,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_mid_exact_bitmap",
+  "patch_description": "This is a parameter change, not a new design: raise MID, the size of the exact bitmap of frequent 4-grams, from 24,000 to 32,000.\n\n**Why it might help.**\n- The mid band stores one exact bit per shared frequent 4-gram, so it has no false positives.\n- Going from 16,000 to 24,000 lifted the score from 0.518 to 0.534. The gain came mostly from the medium and common queries, which are made of frequent grams.\n\n**What it costs.**\n- The bitmap grows by 1,000 bytes, and the shared summary grows by 32 KB, which costs about 5 more bytes per partition.\n- Both come out of the hashed Bloom filter. That filter will be fuller, which will likely lower the absent-query scores a little.\n- Whether the net change is positive is untested; it is a guess based on the last step's trend.\n\n**Soundness.** Unchanged. The bitmap records only grams that occur in the partition, and every other gram still goes through the same hash path as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:09:29.251577",
+  "llm_cost": 0.05794,
+  "llm_model": "claude-opus-5-5"
+}

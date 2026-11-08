@@ -1,0 +1,26 @@
+<NAME>
+threshold097_vocab18k</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. It moves toward the best prior program, which scored 0.5356.
+
+1. **Stop-list threshold from 0.90 to 0.97.** The 0.97 threshold scored better before, and the gain was clearest on common queries (6/common 0.305 against 0.213 now). A 4-gram is then dropped only if it appears in at least 97% of training partitions. More 4-grams stay in the summaries, so more partitions can be ruled out.
+2. **Exact-bit vocabulary from 24,000 to 18,000 4-grams.** These are the most frequent non-stop 4-grams, and each gets its own exact bit in every summary. Going from 24,000 to 30,000 lowered the score, which suggests a smaller vocabulary may help. A smaller vocabulary does two things:
+   - It frees bits for the hashed part of the summary, so the hashed 4-grams collide less often.
+   - It shrinks the shared summary, which slightly raises each partition's byte budget.
+
+Soundness is unchanged: `may_contain` still returns False only when a 4-gram's own bit or hash bit is unset.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+VOCAB = 24000
+=======
+VOCAB = 18000
+>>>>>>> REPLACE
+</DIFF>

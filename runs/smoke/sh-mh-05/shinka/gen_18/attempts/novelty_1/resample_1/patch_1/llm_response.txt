@@ -1,0 +1,38 @@
+<NAME>
+u4_shared_wider_dict</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design. It extends the trend from the best prior program; whether it beats 0.5229 is not yet tested.
+
+Two changes:
+- **Narrower storage.** A 4-gram code fits in 32 bits, so the shared summary stores codes as `<u4` instead of `<u8`. That cuts the per-partition charge for the shared summary from 30 bytes to about 20. The current program's u8 encoding wasted about 12 bytes per partition.
+- **Larger exact-bit dictionary.** The dictionary gives each mid-frequency 4-gram its own exact bit instead of a hashed Bloom position. The threshold goes from 25% of partitions down to 15%, and the cap from 16,000 to 24,000 4-grams. Going from 25% to 20% improved the score (0.518 to 0.523), and this continues that direction.
+
+Soundness is unchanged:
+- A dictionary bit is set for every dictionary 4-gram present in the partition.
+- Every other non-stop 4-gram goes into the Bloom filter.
+- `may_contain` only rejects when a bit is unset.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return (np.array([len(stop)], dtype="<u8").tobytes() + stop.astype("<u8").tobytes()
+            + mg.astype("<u8").tobytes())
+
+
+DLOW = 0.25
+DMAX = 16000
+=======
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + mg.astype("<u4").tobytes())
+
+
+DLOW = 0.15
+DMAX = 24000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    arr = np.frombuffer(shared, dtype="<u4")
+>>>>>>> REPLACE
+</DIFF>

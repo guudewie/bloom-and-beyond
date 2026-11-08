@@ -1,0 +1,14 @@
+{
+  "generation": 26,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4gram_tuned_t027",
+  "patch_description": "This keeps the shared design both parents use: a stop-list of 4-grams found almost everywhere, an exact bitmap for a learned dictionary of frequent 4-grams, and a Bloom filter for the remaining 4-grams. The crossover takes the parse cache keyed by `len(shared)`, which avoids hashing the large shared summary on every call. It also continues the parameter trend seen across the variants. Raising the dictionary threshold from 0.20 to 0.22 to 0.25 shrank the dictionary and the shared summary. That left more Bloom bits per partition and improved the absent and rare cells. So I move a step further, to a threshold of 0.27 with at most 22,000 entries. This is a small, untested step; it could lose a little on medium queries.\n\nSoundness: the summary only rules a partition out for 4-grams that are missing, and queries shorter than 4 bytes are always answered \"may contain\".",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:32:24.158714",
+  "llm_cost": 0.085056,
+  "llm_model": "claude-opus-5-5"
+}

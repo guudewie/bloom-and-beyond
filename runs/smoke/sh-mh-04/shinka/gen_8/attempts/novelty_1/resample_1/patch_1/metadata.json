@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "This only retunes two settings, extending the trend from the last run; it is not a new design. Lowering the dictionary threshold from 0.35 to 0.30 raised the score from 0.523 to 0.534, so I push it further: threshold 0.22 and up to 28,000 dictionary grams.\n\nDictionary 4-grams get one exact bit each in every summary, so they never give false positives. 4-grams that appear in 20-30% of partitions are frequent enough that an exact bit costs less than storing them in the single-hash Bloom filter. Moving them out of the Bloom filter also leaves fewer entries in it, which should lower its false-positive rate for rare 4-grams.\n\nThe cost is about 32 KB more shared summary, which takes roughly 5 bytes from each partition's budget. The dictionary bitmap also grows to 3,500 bytes, so the Bloom filter shrinks. I have not measured whether the gain outweighs that.\n\nSoundness does not change: every 4-gram of the partition still sets either its dictionary bit or its Bloom bit.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:04:23.511773",
+  "llm_cost": 0.056064,
+  "llm_model": "claude-opus-5-5"
+}

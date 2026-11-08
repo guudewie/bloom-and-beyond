@@ -1,0 +1,128 @@
+{
+  "run": "sh-mh-04",
+  "method": "shinka",
+  "arm": "military_history",
+  "seed": 4,
+  "split": "train",
+  "scorer": "modal",
+  "budget_usd": 5.0,
+  "models": {
+    "claude-opus-5-5": {
+      "route": "cli",
+      "effort": "low",
+      "timeout": 900,
+      "cache": "none"
+    },
+    "claude-sonnet-5-5": {
+      "route": "api",
+      "effort": "medium",
+      "max_tokens": 64000,
+      "timeout": 600,
+      "cache": "none"
+    },
+    "claude-haiku-5-5": {
+      "route": "cli",
+      "effort": "low",
+      "timeout": 300,
+      "cache": "none"
+    }
+  },
+  "config": {
+    "budget_usd": 5.0,
+    "generations": 500,
+    "models": {
+      "claude-opus-5-5": {
+        "route": "cli",
+        "effort": "low",
+        "timeout": 900,
+        "cache": "none"
+      },
+      "claude-sonnet-5-5": {
+        "route": "api",
+        "effort": "medium",
+        "max_tokens": 64000,
+        "timeout": 600,
+        "cache": "none"
+      },
+      "claude-haiku-5-5": {
+        "route": "cli",
+        "effort": "low",
+        "timeout": 300,
+        "cache": "none"
+      }
+    },
+    "evo": {
+      "llm_models": [
+        "claude-opus-5-5"
+      ],
+      "llm_dynamic_selection": "fixed",
+      "patch_types": [
+        "diff",
+        "full",
+        "cross"
+      ],
+      "patch_type_probs": [
+        0.3,
+        0.5,
+        0.2
+      ],
+      "novelty_llm_models": null,
+      "embedding_model": "gemini-embedding-2",
+      "use_text_feedback": true
+    },
+    "db": {
+      "num_islands": 2,
+      "archive_size": 40
+    }
+  },
+  "port": 51171,
+  "started": "2026-11-08T17:50:40+00:00",
+  "commit": "c36e26983fd9c06184e7efd7dd532d7d92ed0ffa",
+  "uncommitted": [
+    "M methods/shinka/config.yaml",
+    " M runs/README.md",
+    "?? runs/smoke/sh-mh-03/",
+    "?? runs/smoke/sh-mh-04/"
+  ],
+  "routes": [
+    "cli"
+  ],
+  "versions": {
+    "shinka": "0.0.7",
+    "anthropic": "2.3.0",
+    "claude": "2.1.319 (Claude Code)"
+  },
+  "ended": "2026-11-08T19:12:22+00:00",
+  "summary": {
+    "programs": 50,
+    "best_fitness": 0.5430740749761632,
+    "scoring_failures": 0,
+    "cpus": {
+      "AuthenticAMD 25/1": 37,
+      "AuthenticAMD 25/17": 4,
+      "GenuineIntel 6/85": 7,
+      "GenuineIntel 6/106": 2
+    },
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ],
+    "model_calls": 49,
+    "failed_model_calls": 0,
+    "tokens": {
+      "claude-opus-5-5": {
+        "input_tokens": 524754,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 146277,
+        "thinking_tokens": 30946
+      }
+    },
+    "cost_by_model_usd": {
+      "claude-opus-5-5": 5.0246
+    },
+    "cost_usd": 5.0421,
+    "embeddings_usd": 0.0176,
+    "cli_cost_usd": 5.0246,
+    "over_budget_usd": 0.0421
+  }
+}

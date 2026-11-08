@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "vocab_absorbs_stoplist",
+  "patch_description": "This is an untested parameter change. The likely effect below is my reasoning, not a measurement.\n\n**What changes**\n- The stop-list is removed by setting THRESHOLD to 1.01, so no 4-gram is skipped any more.\n- VOCAB rises from 24,000 to 30,000.\n- The exact bitmap of the most frequent 4-grams now also covers the former stop 4-grams.\n\n**Why it might help**\n- Each former stop 4-gram costs only 1 bit per partition.\n- Partitions that lack such a 4-gram can now be skipped. This should mostly help the common and medium queries, which were weakest.\n- The shared summary stays near the same size, because the stop-list is replaced by vocab entries of 4 bytes each.\n\n**Risk**\n- The hashed Bloom region for the remaining rarer 4-grams shrinks.\n- This could lower the absent and rare scores, so the change may not pay off overall.\n\n**Soundness**\n- Every 4-gram of the text is either set exactly in the vocab bitmap or set in the hashed region.\n- So a partition is only skipped if one of the query's 4-grams is truly missing from it.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:13:23.968721",
+  "llm_cost": 0.091548,
+  "llm_model": "claude-opus-5-5"
+}

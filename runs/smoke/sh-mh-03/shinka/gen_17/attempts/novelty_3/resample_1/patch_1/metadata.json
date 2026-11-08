@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 3,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "streaming_tiers_step4",
+  "patch_description": "This crossover keeps both programs' summary design and changes only how train() reads the data. I expect a score of about 0.536, the same as the inspiration program, and have not run it.\n\nWhat the summary is (unchanged from both parents):\n- A shared stop-list of 4-grams found in at least 99% of sampled partitions.\n- A shared dictionary of the 27,000 next-most-frequent 4-grams. Each partition records these with one exact bit per 4-gram.\n- A one-hash Bloom filter for all remaining 4-grams, filling the rest of the byte budget.\n\nWhat comes from each parent:\n- From the current program: the streaming, chunked frequency counter. It holds only a merged running count rather than every sampled partition's 4-gram set at once, so memory stays bounded as the rules ask.\n- From the inspiration program: sampling every fourth partition (STEP=4). In the reported runs this gave the slightly better score (0.5359 against 0.5349) and faster training (35 s against 60 s).\n\nThe only other change is a small speed-up in may_contain: each partition summary is turned into an integer once per call, so each bit test is a shift and mask instead of two byte indexings.\n\nSoundness is unchanged:\n- Stop-listed 4-grams are never used to rule a partition out.\n- Exact-bit and Bloom checks only ever report \"absent\" for 4-grams that the partition does not contain.\n- Queries shorter than 4 bytes have no 4-grams to check, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:37:59.676772",
+  "llm_cost": 0.09824,
+  "llm_model": "claude-opus-5-5"
+}

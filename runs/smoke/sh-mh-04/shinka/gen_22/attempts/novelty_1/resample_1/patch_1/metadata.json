@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_khash_tracked_bloom",
+  "patch_description": "The two programs are identical, so this crossover keeps their shared design and changes one detail.\n\n**Shared design (unchanged)**\n- A stop-list of 4-grams found in at least 90% of partitions.\n- An exact bitmap over the most frequent tracked 4-grams. It is zlib-compressed and capped at 50% of the budget.\n- A Bloom filter for the remaining 4-grams.\n\n**Change: adaptive number of hash functions**\n- The Bloom filter used to have exactly one hash function. Now `build` picks the number per partition: k = round(ln2 \u00b7 m/n), clamped to 1..6, where m is the filter's size in bits and n is the number of 4-grams it holds.\n- k is stored in one header byte, so `may_contain` reads it back from the summary.\n- The k positions come from double hashing: h1 + j\u00b7h2, with h2 odd.\n\n**Expected effect**\n- Partitions with few untracked 4-grams get several hashes and a lower false-positive rate.\n- Dense partitions stay at k = 1, so they behave exactly as before.\n- I have not run this version, so the score gain is untested.\n\n**Soundness**\n- Every 4-gram that is neither stopped nor tracked is inserted at all k positions.\n- `may_contain` returns False only when one of those positions is unset, so it never skips a partition that contains the query.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:26:29.992818",
+  "llm_cost": 0.131724,
+  "llm_model": "claude-opus-5-5"
+}

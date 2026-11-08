@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tracked_bitmap_cap_060",
+  "patch_description": "The current program and the inspiration program are identical, so a real crossover is not possible. I made one parameter change instead and have not tested it, so I don't know whether it helps.\n\nThe program keeps two filters:\n- **Tracked bitmap.** An exact, zlib-compressed bitmap over the trained vocabulary of 4-grams that are frequent but not on the stop-list. It never gives a false positive for these 4-grams.\n- **Bloom filter.** A one-hash filter, built in the bytes left over, that holds the remaining 4-grams. It can give false positives.\n\nThe change raises `TRACK_CAP_FRAC` from 0.5 to 0.6. A larger share of the summary then goes to the exact bitmap, so more 4-grams are covered without false positives. These are the 4-grams that fill the Bloom filter in most partitions. The shared summary and all other logic are unchanged.\n\nSoundness is unchanged. Every 4-gram in a partition goes either into the bitmap (if its rank is below k) or into the Bloom filter, so a partition is only skipped when one of the query's 4-grams is missing from it.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:24:57.113536",
+  "llm_cost": 0.119528,
+  "llm_model": "claude-opus-5-5"
+}

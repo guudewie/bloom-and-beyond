@@ -1,0 +1,22 @@
+<NAME>
+mid_30000</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. It raises MID, the number of frequent 4-grams stored as exact bits, from 27,000 to 30,000.
+
+Why it might help:
+- The frequent 4-grams just outside the current exact list go into the 1-hash Bloom filter.
+- By my rough estimate (I haven't measured it), that filter is about two-thirds full.
+- Moving these 4-grams into exact bits should take enough load off the filter to offset the 3,000 extra bits (375 bytes) per summary.
+
+The program stays sound because the query logic is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 27000
+=======
+MID = 30000
+>>>>>>> REPLACE
+
+</DIFF>

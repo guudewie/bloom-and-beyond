@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "layout_class_dict24k",
+  "patch_description": "This is a reorganisation, not a new filtering idea. The pruning logic is the same 4-gram design: a stop-list, a trained dictionary of frequent 4-grams with one exact bit each, and a 1-hash Bloom filter for the rest. I expect a small gain at best, and I have not measured this version.\n\n**Changes:**\n- **One `Layout` object holds the summary geometry.** It parses the shared bytes once and maps a 4-gram to its bit position. `build` and `may_contain` both call it, so their position logic cannot drift apart. That matters for soundness.\n- **The two sides are separate.**\n  - `build` uses a vectorised numpy path.\n  - `may_contain` uses a scalar path with prebuilt hash sets, cached per shared summary.\n- **Dictionary size is 24,000.** This setting scored 0.525 in an earlier version, against 0.523 for the current 20,000. It balances exact dictionary bits against Bloom fill and the per-partition charge for the shared summary.\n\n**Soundness:** each n-gram position is computed one way only, so a gram the text contains always has its bit set. Stop-listed grams are never used to skip. Queries shorter than 4 bytes always answer True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:32:26.066932",
+  "llm_cost": 0.080624,
+  "llm_model": "claude-opus-5-5"
+}

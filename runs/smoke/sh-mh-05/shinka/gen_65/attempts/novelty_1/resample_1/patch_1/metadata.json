@@ -1,0 +1,14 @@
+{
+  "generation": 65,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict5_stoppairs",
+  "patch_description": "This keeps the n-gram filter design rather than replacing it. It reuses the best prior program (score 0.547) with retuned sizes. The change is a learned 5-gram dictionary that targets the common-query weakness.\n\n- **Stop 4-grams.** These 4-grams are in at least 97% of training partitions. They are left out, as before.\n- **Medium-frequency 4-grams.** About 20,000 of these get one exact bit each, from a dictionary that train() builds. This avoids collisions for exactly the grams that would crowd a Bloom filter.\n- **5-grams made of two stop 4-grams.** About 8,000 of these get one exact bit each, from a second dictionary. They partly record the order of common grams, so common queries made only of stop 4-grams can still rule a partition out.\n- **Remaining rare 4-grams.** These go into a one-hash Bloom filter in the leftover space.\n\nEvery check only fails when a query gram is known to be absent from the partition, so the summary stays sound.\n\nI have not tested these settings. They move about 2,000 bits from the 4-gram dictionary to the 5-gram dictionary, compared with the 0.547 program.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:39:39.708004",
+  "llm_cost": 0.115512,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,52 @@
+{
+  "active_proposals_at_start": 1,
+  "api_costs": 0.17416,
+  "archive_inspiration_ids": [
+    "b05845b8-57ad-46fd-b327-cd9cb7739df6"
+  ],
+  "artifacts": {
+    "attempt_dir": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/attempts/novelty_3/resample_1/patch_1",
+    "attempt_metadata_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/attempts/novelty_3/resample_1/patch_1/metadata.json",
+    "attempt_patch_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/attempts/novelty_3/resample_1/patch_1/patch.txt",
+    "generated_code_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/main.py",
+    "generation_diff_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/edit.diff",
+    "generation_dir": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16",
+    "generation_original_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/original.py",
+    "generation_search_replace_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/search_replace.txt",
+    "llm_response_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/attempts/novelty_3/resample_1/patch_1/llm_response.txt",
+    "results_dir": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/results"
+  },
+  "attempts": {
+    "novelty_attempt": 3,
+    "patch_attempt": 1,
+    "resample_attempt": 1
+  },
+  "code_embedding_available": true,
+  "downstream_eval_submitted": false,
+  "embed_cost": 0.000804,
+  "error_attempt": null,
+  "failure_class": "novelty_rejected",
+  "failure_json_path": "/Users/philippthiessen/Developer/University/bloom-and-beyond/.gitworktree/cc-runs/runs/smoke/sh-mh-03/shinka/gen_16/failure.json",
+  "failure_reason": "**NOT_NOVEL**\n\nThe two snippets are identical except for two hyperparameter-level values:\n\n1. **`THRESHOLD`**: changed from `0.9` to `0.97`. This controls the cutoff for a gram to be classified as a \"stop\" gram, meaning it appears in at least `ceil(THRESHOLD * len(sampled))` sampled partitions. Raising it makes the stop set smaller and more selective, so fewer grams are excluded from the summary and more go into the vocab/hashed portion. This is a real behavioral change in what the summary encodes, but it is a tuning of an existing parameter, not a new algorithm or structure.\n\n2. **`VOCAB`**: changed from `24000` to `32000`. This sets how many of the non-stop grams get dedicated bit slots. It is likewise a capacity hyperparameter that trades off exact membership against hash collisions in the shared bit budget.\n\nEverything else, including the training procedure, the `build` and `may_contain` logic, the hashing scheme, and the data layout, is unchanged. Since the change is limited to tuning two constants within the same design, it is not a meaningfully different approach. It may still affect performance, so it is worth evaluating empirically, but under the stated criteria it is a hyperparameter variation rather than a novel implementation.",
+  "failure_stage": "novelty",
+  "generated_code_available": true,
+  "generation": 16,
+  "language": "python",
+  "last_error_msg": null,
+  "max_similarity": 0.9955037236213684,
+  "node_kind": "failed_proposal",
+  "novelty_checks_performed": 1,
+  "novelty_cost": 0.0019034,
+  "novelty_explanation": "**NOT_NOVEL**\n\nThe two snippets are identical except for two hyperparameter-level values:\n\n1. **`THRESHOLD`**: changed from `0.9` to `0.97`. This controls the cutoff for a gram to be classified as a \"stop\" gram, meaning it appears in at least `ceil(THRESHOLD * len(sampled))` sampled partitions. Raising it makes the stop set smaller and more selective, so fewer grams are excluded from the summary and more go into the vocab/hashed portion. This is a real behavioral change in what the summary encodes, but it is a tuning of an existing parameter, not a new algorithm or structure.\n\n2. **`VOCAB`**: changed from `24000` to `32000`. This sets how many of the non-stop grams get dedicated bit slots. It is likewise a capacity hyperparameter that trades off exact membership against hash collisions in the shared bit budget.\n\nEverything else, including the training procedure, the `build` and `may_contain` logic, the hashing scheme, and the data layout, is unchanged. Since the change is limited to tuning two constants within the same design, it is not a meaningfully different approach. It may still affect performance, so it is worth evaluating empirically, but under the stated criteria it is a hyperparameter variation rather than a novel implementation.",
+  "parent_id": "2b642b9d-6f31-4e8d-b36a-b98a2378bb35",
+  "patch_description": "This goes back to the best stop-list threshold seen so far and enlarges the direct-bit vocabulary.\n\n- **Threshold:** set back to 0.97. The prior run with 0.97 scored 0.536, against 0.525 at the current 0.9.\n- **Vocabulary:** raised from 24,000 to 32,000 grams. These are the most frequent non-stop 4-grams, and each gets its own bit in every summary, so it is never confused with another gram.\n- **Why this should help:** the Bloom part is heavily saturated. A gram found in many partitions costs only one exact bit when it has its own slot. Moving more of these frequent grams out of the Bloom filter lowers its fill and so its false positives.\n- **Cost:** the shared summary grows by about 32 KB, which takes roughly 5 more bytes from every summary.\n- **Risk:** the right vocabulary size is a guess, not measured. If 32,000 is too many, the Bloom filter loses more space than it gains; the next score will show which way it went.",
+  "patch_name": "threshold97_vocab32k",
+  "patch_type": "diff",
+  "proposal_started_at": 1794159358.02455,
+  "sampling_worker_id": null,
+  "system_prompt_id": null,
+  "timestamp": "2026-11-08T18:36:46.965862",
+  "top_k_inspiration_ids": [
+    "9a6ecbc2-cf7e-403a-9aca-d944f5b08e2e"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary_4gram",
+  "patch_description": "This is a parameter change, not a new design, and it has not been run, so the gain is a guess. The best prior run used a 24,000-entry dictionary and scored 0.525. The current program uses 20,000 and scores 0.523.\n\nThe design stays the same:\n- **Stop-list:** 4-grams found in at least 90% of the sampled partitions are left out, as before.\n- **Dictionary:** the next most frequent 4-grams each get their own exact bit in every summary. An exact bit has no hash collisions, so it rules a partition out whenever that 4-gram is missing.\n- **Bloom filter:** all other 4-grams go into a Bloom filter in the remaining bits.\n\nThe change raises the dictionary from 20,000 to 34,000 entries. The reasoning is a rough estimate:\n- The Bloom filter is heavily filled, so a rare 4-gram in it probably rules a partition out only about 25% of the time.\n- A medium-frequency 4-gram with its own bit rules out every partition that lacks it, often more than half of them.\n- Each extra dictionary entry costs only about 4/6926 bytes per partition through the shared summary.\n\nSo moving bits from the Bloom filter to exact dictionary bits should prune more. Soundness is unchanged: a False answer still needs a 4-gram of the query to be truly missing from the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:25:31.106672",
+  "llm_cost": 0.08186,
+  "llm_model": "claude-opus-5-5"
+}

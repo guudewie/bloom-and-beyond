@@ -1,0 +1,23 @@
+<NAME>
+larger_exact_dictionary
+</NAME>
+
+<DESCRIPTION>
+This only retunes two settings, extending the trend from the last run; it is not a new design. Lowering the dictionary threshold from 0.35 to 0.30 raised the score from 0.523 to 0.534, so I push it further: threshold 0.22 and up to 28,000 dictionary grams.
+
+Dictionary 4-grams get one exact bit each in every summary, so they never give false positives. 4-grams that appear in 20-30% of partitions are frequent enough that an exact bit costs less than storing them in the single-hash Bloom filter. Moving them out of the Bloom filter also leaves fewer entries in it, which should lower its false-positive rate for rare 4-grams.
+
+The cost is about 32 KB more shared summary, which takes roughly 5 bytes from each partition's budget. The dictionary bitmap also grows to 3,500 bytes, so the Bloom filter shrinks. I have not measured whether the gain outweighs that.
+
+Soundness does not change: every 4-gram of the partition still sets either its dictionary bit or its Bloom bit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_T = 0.30
+DICT_MAX = 20000
+=======
+DICT_T = 0.22
+DICT_MAX = 28000
+>>>>>>> REPLACE
+</DIFF>

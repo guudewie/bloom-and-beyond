@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_wider",
+  "patch_description": "This is a parameter retune of the current program, not the fundamentally new algorithm the brief asked for. I have not run it, so I don't know whether it helps.\n\nThe design is unchanged. A per-partition summary has two parts:\n- **Exact bitmap.** The trained shared summary contains a dictionary of mid-to-high-frequency 4-grams. Each partition records one exact bit per dictionary gram, so these grams cause no collisions.\n- **Bloom filter.** The remaining non-stop 4-grams go into a one-hash Bloom filter in the space that is left.\n\nThe change is a larger dictionary: grams found in at least 30% of partitions, up to 20,000 of them, instead of 35% and 16,000. The reasoning is that a gram present in about a third of partitions costs about as much as one dictionary bit when hashed into a heavily loaded Bloom filter. Moving more such grams into the exact bitmap should lower the Bloom fill. This tradeoff is a guess and is not confirmed.\n\nThe cost is a larger shared summary of about 105 KB. That charges 16 bytes per partition, so each summary may be 6,234 bytes. The bitmap takes 2,500 of those, which leaves about 3,700 bytes, or 29,900 bits, for the Bloom filter.\n\nSoundness should be unchanged:\n- Every non-stop 4-gram of the partition is recorded, either as an exact bit or in the Bloom filter.\n- Queries shorter than 4 bytes, and queries made only of stop-list grams, always return True.\n- The parsing is unchanged. The shared summary is still stored as 4-byte grams, which holds the 4-byte codes exactly.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:58:29.577983",
+  "llm_cost": 0.091908,
+  "llm_model": "claude-opus-5-5"
+}

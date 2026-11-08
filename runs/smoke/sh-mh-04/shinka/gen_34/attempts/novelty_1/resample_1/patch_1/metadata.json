@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_pipeline_refactor",
+  "patch_description": "This version reorganises the code into an explicit two-tier pipeline. It keeps the same algorithm as the current program, so the score should stay about the same, around 0.543. It does not attempt a new filtering idea.\n\n- **Tier 1, the exact bitmap.** The shared vocabulary of frequent 4-grams is stored as a compressed bitmap. Tier 1 keeps as many of these grams as fit in a byte cap, found by binary search.\n- **Tier 2, the Bloom filter.** Every other non-stop 4-gram goes into a Bloom filter that uses the remaining bytes.\n\n`build` assembles the summary as header, tier 1, then tier 2. A single `Decoded` object, cached per summary, answers gram lookups for `may_contain`. Each 4-gram of the query goes through the stop-list, then tier 1 if the gram is covered there, then tier 2.\n\nSoundness is unchanged:\n- Grams on the stop-list are skipped, never used to rule a partition out.\n- Every non-stop gram in the partition is inserted into exactly one tier.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:45:17.275622",
+  "llm_cost": 0.124072,
+  "llm_model": "claude-opus-5-5"
+}

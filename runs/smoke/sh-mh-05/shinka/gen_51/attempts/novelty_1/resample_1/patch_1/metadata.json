@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 9,
+  "patch_name": "add_5gram_dictionary",
+  "patch_description": "Common and medium queries are made almost entirely of stop-listed 4-grams, so the current filter learns nothing from them. This edit adds an exact dictionary of frequent 5-grams whose two 4-gram halves are both stop-listed. These are the joins the 4-gram filter cannot see.\n\n- **Training:** `train` keeps every 20th partition's text, which is about 87 MB. After the stop list is known, it counts these 5-grams across those partitions. It keeps up to 6,000 of them that occur in between 10% and 97% of partitions.\n- **Summary:** each partition stores one exact presence bit per dictionary 5-gram. To pay for these bits, `DMAX` drops to 22,000.\n- **Query:** `may_contain` additionally checks every query 5-gram found in the dictionary.\n\nThis is sound because a bit is set exactly when that 5-gram occurs in the partition. Answering a query only ever adds rejection checks.\n\nI have not measured the trade-off. Removing 4,000 4-gram dictionary entries frees about 500 bytes, and the 6,000 new bits cost about 750 bytes. The extra 6,000-entry dictionary also enlarges the shared summary by about 48 KB, which costs roughly 7 more bytes per partition. Whether the gain on common and medium queries outweighs a slightly fuller Bloom filter will only show in the score.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:34:18.359633",
+  "llm_cost": 0.11588,
+  "llm_model": "claude-opus-5-5"
+}

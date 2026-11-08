@@ -1,0 +1,14 @@
+{
+  "generation": 27,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "retune_stop_dict",
+  "patch_description": "This is a parameter retune, not a new design. It moves the stop-list cut and the exact-bitmap dictionary range between the two settings tried so far.\n\n- **Stop-list threshold, 0.90 \u2192 0.95.** The 0.97 run scored better on common queries, because grams found in 90\u201397% of partitions can still rule some partitions out.\n- **Dictionary floor, 0.15 \u2192 0.20, and size cap, 24,000 \u2192 20,000.** The dictionary keeps one exact bit per partition for each of its grams. Grams found in only 15\u201320% of partitions sit in it at 1 bit each, every partition, while being absent most of the time. Moving them back to the Bloom filter frees about 500 bytes of filter space per partition. That should lower collisions for the rare grams that carry absent and rare queries.\n\nSoundness is unchanged: every gram is still either in the stop-list, given an exact bit, or hashed into the filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:26:20.610118",
+  "llm_cost": 0.065884,
+  "llm_model": "claude-opus-5-5"
+}

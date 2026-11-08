@@ -1,0 +1,14 @@
+{
+  "generation": 52,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dictionary_4g5g_bloom",
+  "patch_description": "The summary now has three parts, all built from one shared layout:\n\n1. **A 4-gram dictionary bitmap.** It has one exact bit for each mid-frequency 4-gram (about 22,000 of them). Because the bits are exact, they give no false positives.\n2. **A new 5-gram dictionary bitmap.** It has one exact bit for each of the 6,000 most common 5-grams found in 20\u201380% of partitions.\n   - A 5-gram records which characters follow each other, so it captures some order information. This targets the medium and common query groups, where the 4-gram filter is weakest.\n   - The 5-gram codes are 40 bits wide, so they are stored as u64 in the shared summary.\n3. **A Bloom filter (one hash) over the rare 4-grams.** It uses the remaining bytes.\n\nTraining gets the 4-gram and 5-gram statistics from one streaming pass over a 10% sample.\n\n`may_contain` checks 4-gram windows against the stop-list, the dictionary and the Bloom filter. It also checks every 5-gram window that is in the 5-gram dictionary.\n\nThe program stays sound. It returns False only when an exact dictionary bit is unset, or when the Bloom bit for a non-stop 4-gram is unset.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:34:47.831912",
+  "llm_cost": 0.1071,
+  "llm_model": "claude-opus-5-5"
+}

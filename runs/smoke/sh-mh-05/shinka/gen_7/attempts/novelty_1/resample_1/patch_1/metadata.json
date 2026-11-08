@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "bigger_dict_u4",
+  "patch_description": "This is a parameter retune, not a new idea, and the gain is a guess I haven't tested. The current program keeps a shared dictionary of mid-frequency 4-grams, and each partition records them as exact bits instead of in the Bloom filter. That dictionary is what moved the score from 0.476 to 0.519.\n\nThe change has two parts:\n- **Wider dictionary.** It now takes 4-grams found in at least 15% of partitions, down from 25%, and holds up to 32,000 entries, up from 16,000. A 4-gram this common sets a Bloom bit in a large share of summaries anyway. One exact bit per partition costs little more than that, and it no longer adds false positives for the rarer 4-grams in the filter.\n- **Smaller shared summary.** A 4-gram fits in 32 bits, so the stop-list and dictionary are stored as 4-byte integers instead of 8-byte ones. This halves the per-partition charge for the shared summary.\n\nThe cost is about 4,000 bytes of each summary for dictionary bits, out of about 6,200, which leaves a smaller Bloom filter for everything else. Whether the trade pays off is the open question.\n\nSoundness is unchanged: every 4-gram of the text is either in the stop-list (always passes), set as its exact dictionary bit, or inserted in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:19:40.070190",
+  "llm_cost": 0.057484,
+  "llm_model": "claude-opus-5-5"
+}

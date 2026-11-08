@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compressed_shared_tracked_mid_params",
+  "patch_description": "This crossover joins the two programs. It has not been run, so its score is unknown.\n\n- **From the inspiration program:** the shared summary is stored compressed. Grams are delta-coded in frequency bins of a quarter of a log2 step, then compressed with zlib. That made the inspiration's shared summary less than half the current program's size (184 KB vs 439 KB), lowering the charge per partition and raising the per-partition budget. Because the stored order is still roughly by frequency, the prefix-k bitmap stays efficient.\n- **From the current program:** the tracking settings are kept: VMAX=100000, VMIN_FRAC=0.005 and TRACK_CAP_FRAC=0.5. This is the slightly better of the two parameter sets (0.5247 vs 0.5243).\n\nExpected result: the current program's settings with about 37 more bytes per partition for the Bloom filter.\n\nSoundness is unchanged. Grams are only skipped when they are stop grams (true positives assumed), or when they are tracked and their bit is clear. All other grams are checked in the Bloom filter, which contains every gram of the partition. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:12:30.039609",
+  "llm_cost": 0.118372,
+  "llm_model": "claude-opus-5-5"
+}

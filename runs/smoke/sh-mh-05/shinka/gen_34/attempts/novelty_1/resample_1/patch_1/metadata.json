@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "query_plan_codec",
+  "patch_description": "This is mainly a restructuring. The scoring logic is the same as the best prior variant, so I expect a score of about 0.53, not a gain.\n\nWhat changes:\n- **Encoder and query planner are now separate.** The encoder still turns a partition's distinct 4-grams into a summary in three tiers:\n  - 4-grams on the shared stop-list are dropped.\n  - 4-grams in the shared mid-frequency dictionary each get an exact bit.\n  - All other 4-grams go into a Bloom filter with one hash.\n- **Queries are compiled once into a plan.** The planner turns each query into a sorted, de-duplicated tuple of (byte, mask) bit tests and caches it. Each (partition, query) check then only scans that tuple, with no repeated hashing or dictionary lookups. That cuts answering time.\n- **The settings are the best ones from earlier runs:** stop threshold 0.95, dictionary floor 0.2, at most 20,000 dictionary entries.\n\nWhy it stays sound:\n- Stop-list 4-grams never rule anything out.\n- Every other 4-gram of the partition sets the bit the planner will test.\n- Queries shorter than 4 bytes produce an empty plan, so the answer is always True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:28:46.771870",
+  "llm_cost": 0.09428,
+  "llm_model": "claude-opus-5-5"
+}

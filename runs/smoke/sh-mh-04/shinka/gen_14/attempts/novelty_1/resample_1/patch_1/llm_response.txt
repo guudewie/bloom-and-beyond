@@ -1,0 +1,90 @@
+I can't measure this before scoring, so it is a bet: it may score lower if the reserved space costs more than the 8-grams save. It targets the part the current filter can't handle: queries made entirely of very common 4-grams.
+
+<NAME>
+sampled_frequent_8grams</NAME>
+
+<DESCRIPTION>
+**Problem.** Common and medium queries are made of frequent 4-grams: the stop-listed ones and the dictionary ones. Every partition has these somewhere, so checking each 4-gram alone almost never rules a partition out. What the filter misses is order: it can't tell whether two frequent 4-grams appear next to each other.
+
+**Change.** I reserve 1,800 bytes of each summary for a second Bloom filter. It holds 8-grams whose two 4-gram halves are both frequent, so it records adjacency between common pieces.
+
+**Sampling.** There are too many such 8-grams to store them all, so each one is kept or dropped by its hash: only those whose top 3 hash bits are zero, about 1 in 8, are recorded.
+
+**Why it stays sound.**
+- At query time, `may_contain` checks only the query's 8-grams that pass the same hash test and whose halves are both frequent.
+- Every such 8-gram that occurs in the partition was inserted by `build`, so a missing bit proves the query absent.
+- Queries shorter than 8 bytes skip this check, so short queries are unaffected.
+
+The 4-gram filters are unchanged; the main 4-gram Bloom filter gives up the 1,800 bytes.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CONST = 0x9E3779B97F4A7C15
+=======
+CONST = 0x9E3779B97F4A7C15
+B8 = 1800
+M64 = (1 << 64) - 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return dbytes, (total - dbytes) * 8
+=======
+    return dbytes, (total - dbytes - B8) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    ins, _ = member(stop, codes)
+=======
+    allc = codes_of(text)
+    b8 = np.zeros(B8 * 8, dtype=bool)
+    if len(allc) > 4:
+        fs, _ = member(stop, allc)
+        fd, _ = member(dic, allc)
+        f = fs | fd
+        ok = f[:-4] & f[4:]
+        g = allc[:-4][ok] | (allc[4:][ok] << np.uint64(32))
+        h = g * np.uint64(CONST)
+        sel = (h >> np.uint64(61)) == 0
+        p8 = ((h[sel] >> np.uint64(20)) % np.uint64(B8 * 8)).astype(np.int64)
+        b8[p8] = True
+    codes = np.unique(allc)
+    ins, _ = member(stop, codes)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes()
+            + np.packbits(b8, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stopset:
+            continue
+=======
+    freq = []
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stopset:
+            freq.append(code)
+            continue
+        freq.append(code if code in dmap else None)
+    base8 = dbytes + bsize // 8
+    for i in range(len(freq) - 4):
+        a, b = freq[i], freq[i + 4]
+        if a is None or b is None:
+            continue
+        h = ((a | (b << 32)) * CONST) & M64
+        if (h >> 61) != 0:
+            continue
+        p = (h >> 20) % (B8 * 8)
+        if not (summary[base8 + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stopset:
+            continue
+>>>>>>> REPLACE
+</DIFF>

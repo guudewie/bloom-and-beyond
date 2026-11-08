@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_threshold_retune",
+  "patch_description": "This is only a small retune, not a new design. It raises the exact-bitmap dictionary threshold from 0.25 to 0.35 and lifts its size cap.\n\nThe reasoning is a cost estimate, not a measurement:\n- **Bloom load (estimated).** A partition likely has about 40k distinct 4-grams that are neither stop-listed nor in the dictionary. They go into about 26k Bloom bits, which would make the filter heavily overloaded.\n- **Cost per dictionary gram.** A gram in the dictionary costs 1 bit in every summary. If it sits in the Bloom filter instead, it adds about df bits of load per partition.\n- **Implication.** Grams with low df are too expensive as exact bits. Raising the threshold to 0.35 should free Bloom space and lower the false-positive rate.\n\nI have not run this. The earlier settings may already have been tuned, so the gain could be small or negative.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T20:03:21.711635",
+  "llm_cost": 0.060808,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_exact_bitmap_bloom",
+  "patch_description": "This adds a second tier to the starting program; I have not run or measured it. The idea is to stop the frequent-but-not-universal 4-grams from crowding the Bloom filter.\n\n**What train() stores.** It samples every 5th partition and counts in how many each 4-gram occurs. The shared summary holds two sorted lists:\n- the stop-list: 4-grams found in at least 90% of partitions;\n- a \"mid\" list: the next 16,000 most frequent 4-grams.\n\nEach 4-gram is stored as a 4-byte code instead of 8 bytes, so the shared summary stays small: about 15 bytes are charged per partition.\n\n**What build() stores per partition.**\n- A 2,000-byte bitmap with one bit per mid 4-gram, recording exactly whether that 4-gram occurs in the partition.\n- A Bloom filter with one hash function over the remaining 4-grams that are on neither list, using the rest of the budget.\n\n**Why this should help.** The mid-frequency 4-grams are the ones that occur in many partitions. Answering them exactly removes false positives for medium and common queries. Taking them out of the Bloom filter also lowers its fill, which helps absent and rare queries.\n\n**Soundness.** may_contain() skips stop-list 4-grams, and uses the exact bit for mid 4-grams and the Bloom bit for all others. Every 4-gram of the partition is either on the stop-list, exactly recorded, or inserted into the Bloom filter. So a False answer always proves the query absent. Queries shorter than 4 bytes have no 4-gram to test and always get True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:06:30.649533",
+  "llm_cost": 0.093428,
+  "llm_model": "claude-opus-5-5"
+}

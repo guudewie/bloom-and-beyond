@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compressed_tracked_bitmap",
+  "patch_description": "Each summary has two parts: an exact, compressed presence bitmap for a large learned vocabulary, and a small Bloom filter for everything else.\n\n**Shared summary.** train() learns two lists from a sample of partitions:\n- a stop-list of 4-grams found in at least 90% of partitions (left out of every summary, as before);\n- a vocabulary of up to 100,000 mid-frequency 4-grams (0.5% to 90% of partitions), ordered by frequency, most frequent first.\n\n**Tracked bitmap.** Each partition stores one presence bit per vocabulary gram for a prefix of that ordered vocabulary, compressed with zlib. Mid-frequency grams are sparse in any one partition, so the bitmap compresses well. A gram in the stored prefix is answered exactly, with no false positives and no collisions with other grams.\n\n**Bloom filter.** The remaining grams go into the Bloom filter, which uses all leftover bytes:\n- the rare grams outside the vocabulary;\n- the vocabulary grams beyond the stored prefix.\n\n**Choosing the prefix.** The prefix length is the largest that keeps the compressed bitmap within about half the budget. It is found by binary search and stored in the header, so every partition adapts its own split.\n\n**Answering.** may_contain caches each decompressed summary, so the time per check stays small. A query is skipped only if one of its non-stop 4-grams is proven absent: a zero tracked bit, or a zero Bloom bit.\n\n**Soundness.** Every 4-gram of the text is recorded in the stop-list, the tracked bitmap or the Bloom filter. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:00:08.493225",
+  "llm_cost": 0.127292,
+  "llm_model": "claude-opus-5-5"
+}

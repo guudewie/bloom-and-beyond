@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "layered_dictionary_bloom",
+  "patch_description": "This version reorganises the program around a single `Layout` object and changes one parameter. I have not run it, so the score effect is untested.\n\n**Layout object.** The shared summary has a 12-byte header (stop count, dictionary count, version) and then two code arrays. `Layout` parses it once per process and caches the parsed form. It also computes the bit-layout split from that header:\n- an exact dictionary bitmap for mid-frequency 4-grams;\n- a 1-hash Bloom filter for the remaining rare 4-grams.\n\n`build` and `may_contain` both use this one code path, so their offset arithmetic cannot drift apart.\n\n**Larger dictionary.** The dictionary tier now covers 4-grams found in 15% to 90% of sampled partitions, up to 24,000 of them. In the dictionary, each such gram costs exactly 1 bit per partition and never gives a false positive. In the overloaded Bloom filter it would add fill and push up the false-positive rate for the rare grams. Moving more of them into the dictionary should leave the Bloom filter emptier, which should help rare, medium and common queries most.\n\n**Soundness.** A partition is skipped only when a non-stop 4-gram of the query is provably absent:\n- if the gram is in the dictionary, its exact bit is 0;\n- otherwise, its Bloom bit is 0.\n\nQueries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:22:18.055995",
+  "llm_cost": 0.091948,
+  "llm_model": "claude-opus-5-5"
+}

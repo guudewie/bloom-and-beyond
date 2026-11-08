@@ -1,0 +1,81 @@
+<NAME>
+dual_gram_filter</NAME>
+
+<DESCRIPTION>
+This is a guess I have not tested. It may score below the current 0.476.
+
+The change splits the summary's bits into two Bloom filters, each with one hash function:
+- **First filter:** the current 4-gram filter with its stop-list, given about 60% of the bits.
+- **Second filter:** a filter over 8-grams, given the remaining bits. A query of 8 bytes or more must also pass a check on all its 8-grams.
+
+The second filter is meant to add some ordering information. A partition whose 4-grams match only at unrelated places is unlikely to also contain all the query's 8-grams. Most 8-grams are rare, so they rule partitions out well.
+
+Soundness is kept:
+- Both checks are pure membership tests. Every 4-gram not on the stop-list and every 8-gram of the text is inserted, so a partition that contains the query passes both.
+- Queries of 1-3 bytes are never skipped.
+
+The cost is fewer bits for the 4-gram filter, so it fills up more. That may hurt the 6-byte queries.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def codes_of(data: bytes) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+=======
+FRAC = 0.6
+N2 = 8
+C2 = 0xD6E8FEB86659FD93
+
+
+def codes_of(data: bytes, n: int = N) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - n + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(n):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def sizes(shared):
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    s1 = (int(total * FRAC) // 8) * 8
+    return s1, total - s1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+=======
+    size, size2 = sizes(shared)
+    codes = codes_of(text)
+    c8 = codes_of(text, N2)
+    bits2 = np.zeros(size2, dtype=bool)
+    p2 = ((c8 * np.uint64(C2)) >> np.uint64(32)) % np.uint64(size2)
+    bits2[p2.astype(np.int64)] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(np.concatenate([bits, bits2]), bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size, size2 = sizes(shared)
+    for i in range(len(query) - N2 + 1):
+        code = int.from_bytes(query[i:i + N2], "little")
+        position = size + ((((code * C2) % (1 << 64)) >> 32) % size2)
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

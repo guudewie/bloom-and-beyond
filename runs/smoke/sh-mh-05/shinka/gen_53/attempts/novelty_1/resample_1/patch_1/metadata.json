@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "retune_dictionary_band",
+  "patch_description": "This edit only retunes three settings and is unlikely to gain much. It changes the stop-list threshold from 0.95 to 0.97 and widens the band of mid-frequency 4-grams that get exact per-partition bits (DLOW from 0.15 to 0.12, DMAX from 26,000 to 28,000).\n\nThis is the setting of the best prior program (0.5354). That program had the same summary layout as the current one (0.5311), with only small differences in the code around it. The expected gain is therefore at most about 0.004.\n\nWhy these settings should help:\n- **Stop-list threshold:** at 0.97, fewer 4-grams are dropped as uninformative. Among the prior programs, those with 0.97 scored better on common queries (6-byte common: 0.304 and 0.310) than the current program with 0.95 (0.249).\n- **Dictionary band:** more frequent 4-grams get an exact presence bit. That lowers the false positives for medium-frequency 4-grams, at a small cost in Bloom filter space.\n\nThis does not address the order limit described in the task.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:34:46.249387",
+  "llm_cost": 0.061628,
+  "llm_model": "claude-opus-5-5"
+}

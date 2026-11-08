@@ -1,0 +1,22 @@
+<NAME>
+larger_dict_higher_stop</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. The prior run with `DICT_CAP` 24000 scored 0.525, above 0.518 at 16000, which suggests a larger dictionary still pays. A 4-gram in the dictionary gets its own exact bit. That removes its collisions from the Bloom part, and the only extra cost is a small share of the shared summary per partition.
+
+The change makes two edits:
+- **Larger dictionary:** `DICT_CAP` goes from 16000 to 40000. That adds about 96 KB to the shared summary, roughly 14 bytes less per partition summary.
+- **Higher stop-list threshold:** `THRESHOLD` goes from 0.9 to 0.95. 4-grams found in 90–95% of the training sample move from the stop-list into the exact dictionary, so they can now prove a common query absent instead of being ignored.
+
+I have not tested these values; the score will show whether they help.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+DICT_CAP = 16000
+=======
+THRESHOLD = 0.95
+DICT_CAP = 40000
+>>>>>>> REPLACE
+</DIFF>

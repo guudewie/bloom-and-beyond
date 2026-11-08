@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "threshold097_vocab30k",
+  "patch_description": "This restores the stop-list threshold of 0.97, the best setting seen so far (0.5356), and keeps the larger vocabulary of 30,000 4-grams that the current program uses. It is a settings change, not a new design, so any gain will be small.\n\nThe vocabulary is a list of frequent 4-grams learned in training. Each one gets its own exact bit in every summary, so it never collides with another 4-gram.\n\n- **Expected effect:** the larger vocabulary should improve the medium and common cells. The stop-list at 0.97 should recover the absent and rare cells, which dropped in the current program at threshold 1.01.\n- **Risk:** the 30,000 vocabulary bits come out of the same 6,232-byte summary. That leaves about 19,800 bits for the hashed 4-grams instead of about 25,800, so their false positives rise. If that cost outweighs the exact bits, the score will fall back below 0.5356.\n- **Soundness:** this is unchanged. A partition is still skipped only when a 4-gram of the query is definitely missing from it.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:20:25.772816",
+  "llm_cost": 0.050856,
+  "llm_model": "claude-opus-5-5"
+}

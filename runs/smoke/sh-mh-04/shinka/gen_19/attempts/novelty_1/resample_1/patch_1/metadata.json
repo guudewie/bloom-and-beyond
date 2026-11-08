@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wider_tracked_vocab_compressed",
+  "patch_description": "This builds on the best prior program (0.526): a compressed shared vocabulary of tracked 4-grams in frequency order, plus a per-partition compressed exact bitmap over that vocabulary, plus a Bloom filter for the 4-grams left over. I have not run this version, so its effect on the score is unknown.\n\nKey parameters and the new settings:\n- **Vocabulary size (VMAX):** raised from 90k to 250k.\n- **Minimum frequency (VMIN_FRAC):** lowered from 0.5% to 0.2%.\n- **Bitmap budget share (TRACK_CAP_FRAC):** raised from 0.5 to 0.65 of the summary.\n\nWhy this should help:\n- **Fewer false positives on frequent grams.** In the Bloom filter, each moderately frequent 4-gram costs about one bit and adds false positives. In the zlib-compressed exact bitmap, a gram present in a fraction p of partitions costs about H(p) bits, which is small for these grams, and it gives no false positives.\n- **Less load on the Bloom filter.** Moving more of these grams into the exact bitmap empties the Bloom filter, so the remaining rare grams get fewer false positives.\n- **Small shared cost per partition.** The shared vocabulary is delta-encoded and zlib-compressed, as in the best prior, so it should charge only a few tens of bytes per summary.\n- **Soundness is unchanged.** The bitmap is exact. Tracked grams that do not fit within the bitmap cap go to the Bloom filter, as in the prior programs.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:22:03.767302",
+  "llm_cost": 0.115056,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 66,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "sampled_rare_gram_bloom",
+  "patch_description": "This keeps the earlier design: a stop-list of near-universal 4-grams and an exact bit dictionary for the 30,000 most frequent remaining 4-grams. It changes how the rare 4-grams go into the hashed region, which is overloaded: a partition has far more rare 4-grams than there are free bits, so the region fills up and rules out little.\n\n- **Change:** only the rare 4-grams in a fixed hash class are recorded, which is half of them (a sampling idea taken from winnowing and minimizer indexes). This halves the load, so far fewer bits are set.\n- **Query:** `may_contain` checks only the rare 4-grams of the query that fall in the same class.\n- **Soundness:** whether a gram is sampled depends only on the gram itself, never on the partition. Any sampled gram of a query that occurs in a partition was therefore recorded, and the filter can never wrongly skip.\n- **Trade-off:** long queries have many grams, so they still get several checks, each against a much sparser filter. This should raise pruning for 10- and 16-byte queries. Short queries get fewer checks, but they still use the exact dictionary bits.\n- **Untested:** I have not run this program. Whether halving helps on balance depends on how full the hashed region actually is, which I estimated rather than measured.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:39:57.764763",
+  "llm_cost": 0.092448,
+  "llm_model": "claude-opus-5-5"
+}

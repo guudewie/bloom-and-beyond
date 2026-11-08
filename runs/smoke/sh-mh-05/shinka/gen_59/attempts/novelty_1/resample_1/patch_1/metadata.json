@@ -1,0 +1,14 @@
+{
+  "generation": 59,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_cap_32k",
+  "patch_description": "Raising the dictionary cap from 16k to 24k improved the score. I am taking that trend one step further, to 32k exact dictionary bits. Each dictionary 4-gram gets its own bit, so it causes no false positives. Moving more of the mid-frequency 4-grams out of the hashed area also relieves its crowding. I have not measured this setting; it extends the trend from the two scored runs.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:37:05.897334",
+  "llm_cost": 0.04964,
+  "llm_model": "claude-opus-5-5"
+}

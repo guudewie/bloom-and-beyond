@@ -1,0 +1,120 @@
+<NAME>
+exact_dict_bitmap_plus_bloom</NAME>
+
+<DESCRIPTION>
+This is a hybrid summary that splits 4-grams into three tiers by how many partitions contain them. I have not run it, so I have no score yet and the cap of 20,000 is an untested guess.
+
+**How train() splits the grams.** It counts, on a sample of the partitions, how many partitions contain each 4-gram:
+- **Stop-list:** grams in at least 90% of partitions. Both functions ignore them, as in the starting program.
+- **Dictionary D:** the 20,000 most frequent remaining grams. Each gets an exact presence bit in every summary, indexed by its rank in the sorted dictionary.
+- **Bloom filter:** all other grams, which are rarer, go into a one-hash Bloom filter in the rest of the budget.
+
+**Why this should help.** The mid-frequency grams are what fill the starting program's Bloom filter. A gram in many partitions costs Bloom space wherever it occurs, but costs only one bit as an exact bitmap entry. Moving those grams out has two effects:
+- The Bloom filter becomes much emptier, so rare grams rule out partitions more often.
+- The dictionary grams give exact answers with no false positives. That should help medium and common queries in particular.
+
+**Shared summary.** Stored as uint32 codes: a header with the stop-list size, then the stop-list, then D. It is about 120 KB, which costs about 18 bytes per partition.
+
+**Soundness.**
+- Every non-stop gram of the partition is recorded, either exactly in the bitmap or in the Bloom filter.
+- may_contain answers "absent" only when a query gram's bit is 0.
+- Queries shorter than 4 bytes have no 4-gram, so they always return True.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 6926
+STEP = 10
+N = 4
+THRESHOLD = 0.9
+DICT_CAP = 20000
+C1 = 0x9E3779B97F4A7C15
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def parse(shared):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    arr = np.frombuffer(shared, dtype="<u4")
+    ns = int(arr[0])
+    return arr[1:1 + ns].astype(np.uint64), arr[1 + ns:].astype(np.uint64)
+
+
+def layout(shared, ndict):
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    return total - ndict  # bloom bits
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    lim = math.ceil(THRESHOLD * len(sampled))
+    stop = grams[counts >= lim]
+    rest = grams[counts < lim]
+    rc = counts[counts < lim]
+    order = np.argsort(-rc, kind="stable")[:DICT_CAP]
+    d = np.sort(rest[order])
+    out = np.concatenate([np.array([len(stop)], np.uint64), stop, d]).astype("<u4")
+    return out.tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, d = parse(shared)
+    nb = layout(shared, len(d))
+    codes = np.unique(codes_of(text))
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    dbits = np.zeros(len(d), dtype=bool)
+    if len(d) and len(codes):
+        at = np.minimum(np.searchsorted(d, codes), len(d) - 1)
+        hit = d[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(nb, dtype=bool)
+    if len(codes):
+        pos = ((codes * np.uint64(C1)) >> np.uint64(32)) % np.uint64(nb)
+        bits[pos.astype(np.int64)] = True
+    return np.packbits(np.concatenate([dbits, bits]), bitorder="little").tobytes()
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    c = _CACHE.get(shared)
+    if c is None:
+        stop, d = parse(shared)
+        c = (frozenset(stop.tolist()), {v: i for i, v in enumerate(d.tolist())},
+             len(d), layout(shared, len(d)))
+        _CACHE[shared] = c
+    stop, dmap, nd, nb = c
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dmap.get(code)
+        if idx is not None:
+            p = idx
+        else:
+            p = nd + ((((code * C1) % (1 << 64)) >> 32) % nb)
+        if not (summary[p >> 3] >> (p & 7)) & 1:
+            return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

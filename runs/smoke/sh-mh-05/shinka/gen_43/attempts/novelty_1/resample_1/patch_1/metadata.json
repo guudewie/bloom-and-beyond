@@ -1,0 +1,14 @@
+{
+  "generation": 43,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_dict_bloom_097",
+  "patch_description": "This is a retuned version of the earlier tiered design, not a fundamentally new algorithm. I did not build or test a new approach here.\n\nThe design has three tiers, set by how many training partitions contain each 4-gram:\n- **Stop-list:** 4-grams in at least 97% of partitions get no space in any summary.\n- **Exact bit:** 4-grams in 15% to 97% of partitions get one exact bit each, at a fixed position in a learned shared dictionary. These bits have no collisions, so frequent grams never cause false positives for the rare grams.\n- **Bloom filter:** all remaining grams go into a 1-hash Bloom filter that uses the rest of the budget.\n\nThe changes from the earlier runs are a 0.97 stop threshold and a larger dictionary (up to 26,000 grams, lower cutoff 0.15). The earlier versions using 0.97/0.12 and 0.90/0.15 both scored about 0.53. So I expect at most a small gain over 0.53, and this setting may not beat them at all.\n\nSoundness: the stop-list and the dictionary are fixed once in train() and shared, so build and may_contain classify every gram the same way. Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:31:23.952132",
+  "llm_cost": 0.095736,
+  "llm_model": "claude-opus-5-5"
+}

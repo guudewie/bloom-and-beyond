@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "threshold097_vocab18k",
+  "patch_description": "This is a small parameter change, not a new design. It moves toward the best prior program, which scored 0.5356.\n\n1. **Stop-list threshold from 0.90 to 0.97.** The 0.97 threshold scored better before, and the gain was clearest on common queries (6/common 0.305 against 0.213 now). A 4-gram is then dropped only if it appears in at least 97% of training partitions. More 4-grams stay in the summaries, so more partitions can be ruled out.\n2. **Exact-bit vocabulary from 24,000 to 18,000 4-grams.** These are the most frequent non-stop 4-grams, and each gets its own exact bit in every summary. Going from 24,000 to 30,000 lowered the score, which suggests a smaller vocabulary may help. A smaller vocabulary does two things:\n   - It frees bits for the hashed part of the summary, so the hashed 4-grams collide less often.\n   - It shrinks the shared summary, which slightly raises each partition's byte budget.\n\nSoundness is unchanged: `may_contain` still returns False only when a 4-gram's own bit or hash bit is unset.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:39:32.655429",
+  "llm_cost": 0.051628,
+  "llm_model": "claude-opus-5-5"
+}

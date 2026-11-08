@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_30000",
+  "patch_description": "This is a guess at a parameter change, not a new design. It raises MID, the number of frequent 4-grams stored as exact per-partition bits, from 27,000 to 30,000.\n\nWhy it might help: each mid gram costs one bit and gives a membership test with no false positives. The remaining rarer grams share a smaller Bloom filter.\n\nWhy it might not: those extra 3,000 bits (375 bytes) come out of that Bloom filter, which leaves it about 2,480 bytes instead of about 2,855. A smaller Bloom filter gives more false positives for the rare grams.\n\nI have not run this or estimated the trade-off; only the evaluation score will show which way it goes. The change does not affect soundness.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:36:09.742850",
+  "llm_cost": 0.058732,
+  "llm_model": "claude-opus-5-5"
+}

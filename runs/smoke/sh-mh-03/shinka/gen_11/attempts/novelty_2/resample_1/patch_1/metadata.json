@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 2,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dictionary_4gram_8gram_exact_bitmaps",
+  "patch_description": "This version adds order information, which a 4-gram filter cannot record, by giving exact bits to frequent 8-grams.\n\n**Shared summary (learned by `train`)**\n- A stop-list of 4-grams found in at least 99% of partitions. These are ignored.\n- A dictionary of 15,000 mid-frequency 4-grams. Each gets an exact bit, so there are no hash collisions for them.\n- A dictionary of 16,000 8-grams with document frequency between 2% and 75%. Each also gets an exact bit.\n  - An 8-gram fits in 64 bits, so it is used as its own code with no hashing.\n  - In training, only 8-grams whose mixed hash falls in a fixed 1/8 slice are counted. This keeps memory small.\n  - Counts are merged chunk by chunk, so the partitions are never all held at once.\n\n**Why the 8-grams help**\nCommon and medium queries are mostly made of frequent 4-grams. These sit in nearly every partition at unrelated places, so a 4-gram filter cannot skip them. Many of those queries contain an 8-gram from the dictionary, and its exact bit is set only where those eight bytes actually occur in sequence. This lets the summary prove a common query absent.\n\n**Per-partition summary (from `build`)**\n- the 4-gram dictionary bitmap;\n- the 8-gram dictionary bitmap;\n- a Bloom filter with one hash function, in the remaining bytes, over the other non-stop 4-grams.\n\n**Soundness**\nEvery bit test corresponds to a gram that would have been set if it were present:\n- dictionary bits are exact;\n- the Bloom filter has only false positives;\n- stop 4-grams and 8-grams outside the dictionary are skipped;\n- queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:25:32.602487",
+  "llm_cost": 0.13032,
+  "llm_model": "claude-opus-5-5"
+}

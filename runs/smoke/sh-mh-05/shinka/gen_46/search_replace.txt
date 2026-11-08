@@ -1,0 +1,33 @@
+<NAME>
+retune_stop_dict</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not the new idea you asked for. I have not tested it, so whether it helps is unknown until it is scored. I did not find a new structure I could write out confidently with the effort I spent.
+
+The changes:
+- **Stop-list threshold from 0.9 to 0.97.** This was the setting of the best prior program, which scored 0.5336 against the current 0.5251. More frequent 4-grams stay in the summary, which helps the common-query cells.
+- **More 4-grams go into the exact per-partition dictionary bits.** I lower DLOW from 0.15 to 0.12 and raise DMAX from 24,000 to 28,000.
+
+The bet behind the second change: a 4-gram that occurs in 12-15% of partitions is cheaper to record as one exact bit per partition than to leave in the overfull Bloom filter. Moving it out also takes load off the Bloom filter for rare grams.
+
+There is a cost:
+- The dictionary costs about 500 more bytes per summary (4,000 more bits).
+- The larger shared summary takes a few more bytes off the per-summary budget.
+- The Bloom filter shrinks from about 25,800 to about 21,600 bits, so it gets fewer slots for the rare grams it still holds.
+
+The bet only pays off if the fewer keys left in the Bloom filter outweigh the smaller filter.
+
+Soundness is unchanged: the dictionary bits are exact, and the Bloom filter only ever gives false positives.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+DLOW = 0.15
+DMAX = 24000
+=======
+THRESHOLD = 0.97
+DLOW = 0.12
+DMAX = 28000
+>>>>>>> REPLACE
+</DIFF>

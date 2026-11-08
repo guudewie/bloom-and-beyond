@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "modular_tiered_ngram_summary",
+  "patch_description": "This is mainly a reorganisation of the best prior design. The tuning returns to that program's settings, which scored 0.543 (stop-list threshold 0.98, 120,000 tracked 4-grams, minimum frequency 0.004, half the budget for the bitmap). I have not run this version, so I expect it to score about 0.54, not more.\n\n**Design**\n- **Shared summary from train():** a stop-list and a vocabulary of tracked 4-grams, ordered by frequency bucket so the bitmap compresses well.\n- **Exact tier:** a compressed bitmap of which tracked 4-grams occur in the partition. It holds a prefix of the vocabulary that fits half the budget, compressed with zlib or bz2, whichever is smaller.\n- **Bloom tier:** every remaining non-stop 4-gram goes into a Bloom filter that uses the rest of the budget. The number of hash functions is chosen per partition from its fill.\n\n**Code organisation**\n- `train`, `build` and `may_contain` are split into small helpers:\n  - a single shared-summary parser, cached;\n  - separate helpers for the exact tier (`_bitmap_tier`) and the Bloom tier (`_bloom_tier`);\n  - a cached summary decoder.\n- The query check is one pass over the query's 4-grams, and it stops at the first proof of absence.\n\n**Soundness**\n- Queries shorter than 4 bytes always return True.\n- A 4-gram on the stop-list is skipped and never rules a partition out.\n- Every other 4-gram of the partition is in exactly one tier: the exact tier if its rank is inside the stored prefix, otherwise the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:41:58.128604",
+  "llm_cost": 0.127688,
+  "llm_model": "claude-opus-5-5"
+}

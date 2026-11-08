@@ -1,0 +1,18 @@
+<NAME>
+widen_dictionary_band</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new idea. It copies the setting from the best prior program, which scored 0.525 against 0.521 for the current one.
+
+It lowers DLOW from 0.25 to 0.15 and raises DMAX from 18,000 to 24,000. More mid-frequency 4-grams then get exact presence bits instead of sharing the Bloom filter. That lowers the Bloom filter's false-positive rate for the grams that stay in it. The cost is a slightly larger shared summary, about 20 bytes per partition instead of 17.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DLOW = 0.25
+DMAX = 18000
+=======
+DLOW = 0.15
+DMAX = 24000
+>>>>>>> REPLACE
+</DIFF>

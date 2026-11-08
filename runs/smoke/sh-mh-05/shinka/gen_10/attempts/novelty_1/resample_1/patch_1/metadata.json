@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "u4_dict_bloom_tuned",
+  "patch_description": "This keeps the design of the best prior program and stores its shared tables more compactly. That program scored 0.519 with a dense dictionary of 16,000 mid-frequency 4-grams (DLOW 0.25) next to a Bloom filter.\n\n**Change: 32-bit storage.** A 4-gram fits in 32 bits, so the stop-list and dictionary are stored as 4-byte integers instead of 8-byte ones. This roughly halves the shared summary. That lowers the per-partition charge and leaves more bits for each Bloom filter.\n\n**Settings.** I went back to the earlier settings (DLOW 0.25, DMAX 16000). The current program's 32,000-entry dictionary took Bloom bits away and lowered the absent-query scores.\n\n**Soundness.** The answering logic is unchanged and still sound:\n- Stop-listed 4-grams are skipped.\n- Dictionary 4-grams are checked exactly against their bit.\n- All other 4-grams go through the Bloom filter.\n- Queries shorter than 4 bytes always return True.\n\nI have not run this version; I expect it to score slightly above 0.519 because of the extra Bloom bits.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:20:51.674409",
+  "llm_cost": 0.079916,
+  "llm_model": "claude-opus-5-5"
+}

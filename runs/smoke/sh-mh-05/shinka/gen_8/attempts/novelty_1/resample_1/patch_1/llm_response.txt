@@ -1,0 +1,33 @@
+<NAME>
+fold_digits_4gram_bloom</NAME>
+
+<DESCRIPTION>
+The idea is to make the saturated 4-gram filter sparser by folding every digit to '0' before taking n-grams, in train, build and may_contain alike. Military-history text is full of years, dates, unit numbers and casualty counts, so its many distinct digit 4-grams fill a large share of the bits.
+
+With digits folded those 4-grams collapse into a few patterns. These patterns are mostly common enough to land in the stop-list. That lowers the fill of the 1-hash Bloom filter, which cuts false positives for all queries.
+
+The change is sound. The same byte map is applied to the text and to the query, so any substring of the text maps to a substring of the folded text. The cost is lower power for queries that contain digits. Whether that trade pays off is untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def codes_of(data: bytes) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data, dtype=np.uint8)
+=======
+FOLD = bytes(0x30 if 0x30 <= i <= 0x39 else i for i in range(256))
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data.translate(FOLD), dtype=np.uint8)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    query = query.translate(FOLD)
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

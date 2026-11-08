@@ -1,0 +1,14 @@
+<NAME>
+mid_tier_34000</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design, and its effect is a guess. The exact-bit "mid" tier gives one exact bit per learned 4-gram, with no false positives for those grams. The hashed tail filter with one hash function looks close to full, so its bits rule out little. If so, moving more of the frequent grams into the exact tier should help. This raises MID from 27000 to 34000 grams. If it scores lower, revert to 27000.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 27000
+=======
+MID = 34000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,12 @@
+<NAME>
+mid_30000</NAME>
+
+<DESCRIPTION>MID 24000 gives 0.534 and MID 27000 gives 0.536, so a larger exact-bit dictionary of frequent 4-grams looks helpful. This edit raises it to 30000 to check whether the trend continues. Soundness is unchanged: every non-stop 4-gram is still recorded, either as an exact bit or in the Bloom filter.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 24000
+=======
+MID = 30000
+>>>>>>> REPLACE
+</DIFF>

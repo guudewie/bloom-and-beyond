@@ -1,0 +1,20 @@
+<NAME>
+mid_30000</NAME>
+
+<DESCRIPTION>
+This is a guess at a parameter change, not a new design. It raises MID, the number of frequent 4-grams stored as exact per-partition bits, from 27,000 to 30,000.
+
+Why it might help: each mid gram costs one bit and gives a membership test with no false positives. The remaining rarer grams share a smaller Bloom filter.
+
+Why it might not: those extra 3,000 bits (375 bytes) come out of that Bloom filter, which leaves it about 2,480 bytes instead of about 2,855. A smaller Bloom filter gives more false positives for the rare grams.
+
+I have not run this or estimated the trade-off; only the evaluation score will show which way it goes. The change does not affect soundness.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 27000
+=======
+MID = 30000
+>>>>>>> REPLACE
+</DIFF>

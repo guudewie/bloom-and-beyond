@@ -1,0 +1,63 @@
+<NAME>
+compressed_shared_bucketed_vocab</NAME>
+
+<DESCRIPTION>
+The shared summary is charged per partition, and it is mostly raw 4-byte codes. This edit makes it smaller so the vocabulary can grow.
+
+- **Bucketed order:** tracked 4-grams are ordered by quantized frequency bucket (quarter-steps of log2), and by code within each bucket. The order stays roughly by frequency, which the per-partition truncated bitmaps need.
+- **Compressed storage:** the stop-list and the tracked list are stored as uint32 deltas (mod 2^32) and then zlib-compressed. Within a bucket the codes are sorted, so the deltas are small and compress well.
+- **Bigger vocabulary:** with the space saved, VMAX rises to 150k and VMIN to 0.3%. More mid-frequency grams then get exact bitmap bits instead of Bloom bits.
+
+`parse` restores the codes exactly with a cumulative sum, so soundness is unchanged. I have not run this version, so the gain is not measured.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+VMAX = 60000
+VMIN_FRAC = 0.01
+=======
+VMAX = 150000
+VMIN_FRAC = 0.003
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    order = np.argsort(-cf, kind="stable")[:VMAX]
+    tracked = cg[order]
+    hdr = np.array([len(stop), len(tracked)], dtype="<u4").tobytes()
+    return hdr + stop.astype("<u4").tobytes() + tracked.astype("<u4").tobytes()
+=======
+    order = np.argsort(-cf, kind="stable")[:VMAX]
+    tg = cg[order]
+    tb = np.floor(np.log2(cf[order]) * 4).astype(np.int64)
+    o2 = np.lexsort((tg, -tb))
+    tracked = tg[o2]
+    hdr = np.array([len(stop), len(tracked)], dtype="<u4").tobytes()
+
+    def dl(a):
+        a = a.astype(np.uint32)
+        if len(a) == 0:
+            return b""
+        d = np.diff(a, prepend=np.uint32(0)).astype("<u4")
+        return d.tobytes()
+    return zlib.compress(hdr + dl(stop) + dl(tracked), 9)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if len(shared) < 8:
+        r = (np.zeros(0, np.uint64), np.zeros(0, np.uint64), np.zeros(0, np.int64), frozenset(), {})
+    else:
+        ns, nt = np.frombuffer(shared[:8], dtype="<u4").tolist()
+        stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+        tr = np.frombuffer(shared[8 + 4 * ns:8 + 4 * ns + 4 * nt], dtype="<u4").astype(np.uint64)
+=======
+    if len(shared) < 8:
+        r = (np.zeros(0, np.uint64), np.zeros(0, np.uint64), np.zeros(0, np.int64), frozenset(), {})
+    else:
+        raw = zlib.decompress(shared)
+        ns, nt = np.frombuffer(raw[:8], dtype="<u4").tolist()
+
+        def ud(b):
+            d = np.frombuffer(b, dtype="<u4").astype(np.uint64)
+            return (np.cumsum(d) & np.uint64(0xFFFFFFFF)).astype(np.uint64)
+        stop = ud(raw[8:8 + 4 * ns])
+        tr = ud(raw[8 + 4 * ns:8 + 4 * ns + 4 * nt])
+>>>>>>> REPLACE
+</DIFF>

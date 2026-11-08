@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_codec_tracked_bitmap",
+  "patch_description": "This keeps the current two-tier design. The shared summary holds a learned 4-gram vocabulary: a stop-list plus a list of tracked 4-grams ordered by how often they occur. Each partition stores an exact bitmap over a prefix of the tracked list, followed by an adaptive k-hash Bloom filter for all remaining 4-grams.\n\nThe new part is how the tracked bitmap is compressed. Each partition now tries both zlib and bz2 and keeps the smaller one, recording the choice in a flag byte. bz2's BWT and Huffman stages often compress sparse, skewed bitmaps better than zlib does. A smaller encoding lets the binary search cover a longer exact-tracked prefix within the same byte cap. Exact membership has no false positives, so this helps the medium and common query groups most. Those are the groups where the Bloom filter currently loses most.\n\nWhy it stays sound:\n- Decoding is lossless.\n- The Bloom filter's sizing is unchanged.\n- Every 4-gram is either in the stop-list (always passes), in the tracked bitmap prefix, or in the Bloom filter.\n- Queries shorter than 4 bytes always pass.\n\nThis is a small, untested change; I have no measured score for it yet.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:35:05.742769",
+  "llm_cost": 0.127704,
+  "llm_model": "claude-opus-5-5"
+}

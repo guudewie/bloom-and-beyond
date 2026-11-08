@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_cap_20k",
+  "patch_description": "This is a parameter retune, not a new idea: I only lower `DICT_CAP` from 34,000 to 20,000.\n\nThe trend in the prior runs points this way. `DICT_CAP` sets how many common 4-grams get a dedicated exact bit in every summary, and those bits are taken out of the Bloom filter.\n- With a 24,000-gram dictionary, the program scored 0.525.\n- With 34,000 (the current program), it scored 0.509.\n\nGoing from 24,000 to 34,000 hurt, so the larger dictionary seems to leave too few bits for the Bloom filter. Each extra dictionary bit also costs more than one bit per summary, because the dictionary is stored in the shared summary and every partition is charged for it. A smaller dictionary of 20,000 should give the Bloom filter more room and shrink that shared charge, though the next run has to confirm it.\n\nSoundness does not change: a 4-gram either has its own exact bit or is hashed into the Bloom filter, so no partition containing the query is skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:27:41.692581",
+  "llm_cost": 0.052552,
+  "llm_model": "claude-opus-5-5"
+}

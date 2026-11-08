@@ -1,0 +1,20 @@
+<NAME>
+larger_mid_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter change, not a new design. It enlarges the exact bitmap for frequent 4-grams from 24,000 to 30,000 entries. Those 4-grams then get one exact bit each instead of colliding in the saturated Bloom part.
+
+The evidence for it is the earlier step: going from 16,000 to 24,000 entries (made together with a stricter stop-list cutoff) raised the score from 0.518 to 0.534, mostly on common and medium queries.
+
+The cost is that the Bloom part shrinks to about 2,450 bytes. That could make absent and rare queries worse. I have not measured whether 30,000 is better or worse than 24,000; only the evaluation will show that.
+
+Soundness is unaffected: build and may_contain use the same lists, so a partition is only skipped when a query 4-gram's bit is unset.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 24000
+=======
+MID = 30000
+>>>>>>> REPLACE
+</DIFF>

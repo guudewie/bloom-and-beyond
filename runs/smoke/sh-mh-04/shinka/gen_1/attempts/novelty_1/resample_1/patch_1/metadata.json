@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rarity_minimizer_bloom",
+  "patch_description": "The summary is a Bloom filter that stores only \"minimizer\" 4-grams instead of every 4-gram.\n\n1. **Rank 4-grams by rarity.** train() counts, on sampled partitions, how many partitions contain each 4-gram. It stores the 4-grams that appear in at least 3% of partitions, each with a frequency tier. Every 4-gram then gets a unique rank key: its tier, then a bijective 32-bit scramble of the 4-gram, so no two 4-grams share a key.\n2. **Keep one 4-gram per window.** For every window of 3 consecutive 4-grams (6 bytes of text), the partition keeps the 4-gram with the smallest key, which is the rarest one. Only these minimizers go into the Bloom filter. 4-grams in the top tier (in at least 90% of partitions) are never inserted.\n3. **Why this is sound.** Any query of at least 6 bytes that occurs in the text contains complete windows that are also windows of the text. The minimizer of each such window is the same 4-gram in the query and in the text. So every minimizer of the query must be in the filter, and if one is missing the partition can be skipped. Queries shorter than 6 bytes always answer True. Top-tier minimizers are skipped on both sides, so that choice cannot break soundness either.\n4. **Why it should do better.** Each partition inserts far fewer items, so the filter is less full and has fewer false positives. The items that are kept are the rarest 4-grams, which are the most discriminating ones. This addresses the frequency problem directly and adds some order information, because the minimizers are chosen over adjacent 4-grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:52:20.025401",
+  "llm_cost": 0.113328,
+  "llm_model": "claude-opus-5-5"
+}

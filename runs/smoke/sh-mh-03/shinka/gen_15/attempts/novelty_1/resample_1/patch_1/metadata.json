@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "vocab18k_stop097",
+  "patch_description": "This keeps the design shared by the two parent programs: a stop-list of near-universal 4-grams, an exact bitmap over a learned vocabulary of frequent 4-grams, and a one-hash Bloom filter for all other 4-grams. It takes the stop threshold of 0.97 from the better parent (score 0.5356), then cuts the shared vocabulary from 24,000 to 18,000 entries.\n\nThe change follows a trend I extrapolated from the scores; this exact setting has not been run, so whether it scores higher is untested. Shrinking the vocabulary from 30,000 to 24,000 entries raised the score from 0.530 to 0.5356, so I continued in the same direction.\n\nA smaller vocabulary helps in two ways:\n- The exact bitmap uses one bit per vocabulary entry, so fewer entries leave more bits for the Bloom section that holds the rarer 4-grams. Its false positive rate drops, and rare and absent queries should be skipped more often.\n- The shared summary gets smaller, so less of each partition's budget is charged for it.\n\nThe cost is that some medium-frequency 4-grams move from exact bits into the Bloom filter. Soundness is unchanged: each partition sets a bit for every 4-gram it contains that is not on the stop-list, and may_contain returns False only when one of the query's 4-grams has its bit clear.\n\nI also added an empty-input guard to `_member`.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:33:57.440531",
+  "llm_cost": 0.086768,
+  "llm_model": "claude-opus-5-5"
+}

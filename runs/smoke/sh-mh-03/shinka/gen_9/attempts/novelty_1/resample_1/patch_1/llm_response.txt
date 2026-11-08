@@ -1,0 +1,21 @@
+<NAME>
+threshold097_vocab30k</NAME>
+
+<DESCRIPTION>
+This restores the stop-list threshold of 0.97, the best setting seen so far (0.5356), and keeps the larger vocabulary of 30,000 4-grams that the current program uses. It is a settings change, not a new design, so any gain will be small.
+
+The vocabulary is a list of frequent 4-grams learned in training. Each one gets its own exact bit in every summary, so it never collides with another 4-gram.
+
+- **Expected effect:** the larger vocabulary should improve the medium and common cells. The stop-list at 0.97 should recover the absent and rare cells, which dropped in the current program at threshold 1.01.
+- **Risk:** the 30,000 vocabulary bits come out of the same 6,232-byte summary. That leaves about 19,800 bits for the hashed 4-grams instead of about 25,800, so their false positives rise. If that cost outweighs the exact bits, the score will fall back below 0.5356.
+- **Soundness:** this is unchanged. A partition is still skipped only when a 4-gram of the query is definitely missing from it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 1.01
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_dict_bitmap_plus_bloom",
+  "patch_description": "This is a hybrid summary that splits 4-grams into three tiers by how many partitions contain them. I have not run it, so I have no score yet and the cap of 20,000 is an untested guess.\n\n**How train() splits the grams.** It counts, on a sample of the partitions, how many partitions contain each 4-gram:\n- **Stop-list:** grams in at least 90% of partitions. Both functions ignore them, as in the starting program.\n- **Dictionary D:** the 20,000 most frequent remaining grams. Each gets an exact presence bit in every summary, indexed by its rank in the sorted dictionary.\n- **Bloom filter:** all other grams, which are rarer, go into a one-hash Bloom filter in the rest of the budget.\n\n**Why this should help.** The mid-frequency grams are what fill the starting program's Bloom filter. A gram in many partitions costs Bloom space wherever it occurs, but costs only one bit as an exact bitmap entry. Moving those grams out has two effects:\n- The Bloom filter becomes much emptier, so rare grams rule out partitions more often.\n- The dictionary grams give exact answers with no false positives. That should help medium and common queries in particular.\n\n**Shared summary.** Stored as uint32 codes: a header with the stop-list size, then the stop-list, then D. It is about 120 KB, which costs about 18 bytes per partition.\n\n**Soundness.**\n- Every non-stop gram of the partition is recorded, either exactly in the bitmap or in the Bloom filter.\n- may_contain answers \"absent\" only when a query gram's bit is 0.\n- Queries shorter than 4 bytes have no 4-gram, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:19:55.550387",
+  "llm_cost": 0.089636,
+  "llm_model": "claude-opus-5-5"
+}

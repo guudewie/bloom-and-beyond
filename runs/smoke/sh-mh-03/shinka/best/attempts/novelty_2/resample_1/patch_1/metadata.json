@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 2,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stop97_vocab27k",
+  "patch_description": "I combined the two programs by taking the best stop-list threshold and a vocabulary size between theirs. This is a parameter blend, not a new design, so expect a small gain if any. I have not run it, so the score below is a prediction.\n\n- **Starting score:** threshold 0.97 scored best of the three variants seen (0.536).\n- **Threshold:** keep 0.97. A higher threshold (no stop-list at all) helped the 6-byte common queries but hurt the absent ones, because the frequent n-grams then fill up the shared filter.\n- **Vocabulary:** set it to 27,000, between the 24k and 30k of the two parents. The vocabulary is the list of frequent non-stop 4-grams that each get their own exact bit, with no false positives.\n- **Expected result:** around 0.535\u20130.54, roughly the same as the 0.97 parent.\n\nSoundness is unchanged:\n- A 4-gram on the stop-list is skipped and never used to rule a partition out.\n- A 4-gram in the vocabulary uses its exact bit.\n- Any other 4-gram uses the hashed bit, which build sets for every 4-gram in the partition.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:20:47.511800",
+  "llm_cost": 0.0852,
+  "llm_model": "claude-opus-5-5"
+}

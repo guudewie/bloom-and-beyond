@@ -1,0 +1,15 @@
+<NAME>
+dict_cap_32k
+</NAME>
+
+<DESCRIPTION>
+Raising the dictionary cap from 16k to 24k improved the score. I am taking that trend one step further, to 32k exact dictionary bits. Each dictionary 4-gram gets its own bit, so it causes no false positives. Moving more of the mid-frequency 4-grams out of the hashed area also relieves its crowding. I have not measured this setting; it extends the trend from the two scored runs.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 24000
+=======
+DICT_CAP = 32000
+>>>>>>> REPLACE
+</DIFF>

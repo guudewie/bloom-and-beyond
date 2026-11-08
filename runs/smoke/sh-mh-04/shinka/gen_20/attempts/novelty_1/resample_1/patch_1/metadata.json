@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "raise_track_cap",
+  "patch_description": "This is a one-constant tuning change, not a new design. It is untested, and I can't predict whether it will raise or lower the score.\n\nThe change raises `TRACK_CAP_FRAC` from 0.5 to 0.6. That lets each summary spend up to 60% of its bytes on the exact per-gram bitmap over the learned frequent 4-grams, up from 50%. The rest of the summary stays a one-hash Bloom filter.\n\nWhy it might help:\n- The bitmap has no false positives, so it answers exactly for more of the medium-frequency 4-grams.\n- It also takes those grams out of the Bloom filter. That lowers the filter's fill for the rare grams left in it.\n\nWhy it might hurt: the Bloom filter gets fewer bits. The absent and rare rows, which the Bloom filter mostly decides, could get worse.\n\nSoundness is unchanged:\n- A gram tracked in the bitmap is checked exactly.\n- Every other non-stop gram is still inserted into the Bloom filter.\n- Queries shorter than 4 bytes still return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:23:39.113633",
+  "llm_cost": 0.063164,
+  "llm_model": "claude-opus-5-5"
+}

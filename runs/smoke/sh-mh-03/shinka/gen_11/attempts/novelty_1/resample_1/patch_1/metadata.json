@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_30000",
+  "patch_description": "MID 24000 gives 0.534 and MID 27000 gives 0.536, so a larger exact-bit dictionary of frequent 4-grams looks helpful. This edit raises it to 30000 to check whether the trend continues. Soundness is unchanged: every non-stop 4-gram is still recorded, either as an exact bit or in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:24:47.397935",
+  "llm_cost": 0.051596,
+  "llm_model": "claude-opus-5-5"
+}

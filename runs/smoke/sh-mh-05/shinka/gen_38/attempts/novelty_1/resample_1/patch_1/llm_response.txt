@@ -1,0 +1,22 @@
+<NAME>
+retune_dictionary_band</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new structure. It raises DLOW to 0.3 and lowers DMAX to 15000.
+
+Grams found in 20-30% of partitions currently use dense dictionary bits. That costs one bit per dictionary entry in every summary, and those bits are rarely zero. Moving these grams back to the hashed Bloom region should free roughly 600 bytes of summary space for the Bloom filter. The Bloom filter is saturated, so the extra room should lower its false-positive rate for the rare grams that do most of the pruning on absent and rare queries.
+
+The change also makes the shared summary smaller, which raises the per-partition byte budget a little. Soundness is unchanged.
+
+It may not help. An earlier run with DLOW at 0.12 scored the same as the current program, so this band may be near flat.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DLOW = 0.2
+DMAX = 20000
+=======
+DLOW = 0.3
+DMAX = 15000
+>>>>>>> REPLACE
+</DIFF>

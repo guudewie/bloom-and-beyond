@@ -1,0 +1,18 @@
+<NAME>
+shrink_stoplist_track_frequent</NAME>
+
+<DESCRIPTION>
+Raise the stop-list threshold from 0.9 to 0.98. The 4-grams found in 90–98% of partitions then move out of the stop list and into the frequency-ordered tracked bitmap.
+
+In that bitmap they are almost all ones, so zlib compresses them very cheaply. The few partitions that lack one of these grams can now be proven not to contain a query that uses it. Common and medium queries are made of exactly these grams, so they should gain the most.
+
+The bitmap cap and its truncation logic stay as they are, so the change stays within budget. It is also sound: we only answer False when an exact bitmap bit or a Bloom bit is unset. I have not run this change, so the gain is expected, not measured.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_T = 0.9
+=======
+STOP_T = 0.98
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,19 @@
+<NAME>
+larger_exact_dictionary
+</NAME>
+
+<DESCRIPTION>
+Grow the shared dictionary of frequent, non-stopped 4-grams from 24,000 to 36,000 entries. Each 4-gram in the dictionary gets its own exact bit in every summary, so it can never collide with another 4-gram. That moves more of the frequent 4-grams out of the saturated hashed Bloom section, which lowers false positives for the remaining rare 4-grams.
+
+Raising the cap from 16,000 to 24,000 improved the score from 0.518 to 0.525, so the trend is still upward. The extra shared bytes cost about 7 bytes per partition, which is small next to the gain.
+
+Soundness is unchanged: every 4-gram that is not on the stop-list still sets a bit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 24000
+=======
+DICT_CAP = 36000
+>>>>>>> REPLACE
+</DIFF>

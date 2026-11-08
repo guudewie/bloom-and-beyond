@@ -1,0 +1,77 @@
+<NAME>
+multihash_bloom_rest</NAME>
+
+<DESCRIPTION>
+Replace the single-hash Bloom filter for untracked 4-grams with a Bloom filter whose number of hash functions is chosen per partition. The partition picks k = round(ln2 · m/n), clamped to 1..6, and stores it in a header byte. Double hashing derives the k positions from two hashes of the 4-gram.
+
+This change carries over what the 0.5265 prior did differently, while keeping the current larger tracked vocabulary (VMAX 100,000) and track cap (0.6). The prior used multiple hash functions with VMAX 90,000 and cap 0.5. The current program uses one hash function and scores 0.5198.
+
+The idea is that a better-tuned hash count lowers the false-positive rate for the rare n-grams that do the pruning. This should help rare and medium queries most.
+
+Soundness is unchanged:
+- Every untracked, non-stop 4-gram of the partition sets all k of its bits.
+- may_contain checks the same k positions, so a 4-gram present in the partition always passes.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    hdr = np.array([k], dtype="<u4").tobytes() + np.array([len(blob)], dtype="<u2").tobytes()
+    bbytes = tot - len(hdr) - len(blob)
+    bsize = bbytes * 8
+    bbits = np.zeros(max(bsize, 0), dtype=bool)
+    if len(bcodes) and bsize > 0:
+        pos = ((bcodes * np.uint64(HC)) >> np.uint64(32)) % np.uint64(bsize)
+        bbits[pos.astype(np.int64)] = True
+=======
+    bbytes = tot - 7 - len(blob)
+    bsize = bbytes * 8
+    nh = 1
+    if len(bcodes) and bsize > 0:
+        nh = max(1, min(6, int(round(math.log(2) * bsize / len(bcodes)))))
+    hdr = (np.array([k], dtype="<u4").tobytes() + np.array([len(blob)], dtype="<u2").tobytes()
+           + bytes([nh]))
+    bbits = np.zeros(max(bsize, 0), dtype=bool)
+    if len(bcodes) and bsize > 0:
+        h1 = (bcodes * np.uint64(HC)) >> np.uint64(32)
+        h2 = ((bcodes * np.uint64(HC2)) >> np.uint64(32)) | np.uint64(1)
+        for j in range(nh):
+            pos = (h1 + np.uint64(j) * h2) % np.uint64(bsize)
+            bbits[pos.astype(np.int64)] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+HC = 0x9E3779B97F4A7C15
+=======
+HC = 0x9E3779B97F4A7C15
+HC2 = 0xC2B2AE3D27D4EB4F
+M64 = (1 << 64) - 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        tb = zlib.decompress(summary[6:6 + L]) if L else b""
+        boff = 6 + L
+        bsize = (len(summary) - boff) * 8
+        r = (k, tb, boff, bsize)
+=======
+        nh = summary[6]
+        tb = zlib.decompress(summary[7:7 + L]) if L else b""
+        boff = 7 + L
+        bsize = (len(summary) - boff) * 8
+        r = (k, tb, boff, bsize, nh)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k, tb, boff, bsize = decode(summary)
+=======
+    k, tb, boff, bsize, nh = decode(summary)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        p = (((c * HC) % (1 << 64)) >> 32) % bsize
+        if not (summary[boff + (p >> 3)] >> (p & 7)) & 1:
+            return False
+=======
+        h1 = ((c * HC) & M64) >> 32
+        h2 = (((c * HC2) & M64) >> 32) | 1
+        for j in range(nh):
+            p = (h1 + j * h2) % bsize
+            if not (summary[boff + (p >> 3)] >> (p & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

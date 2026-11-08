@@ -1,0 +1,27 @@
+<NAME>
+dict_includes_frequent</NAME>
+
+<DESCRIPTION>
+This edit stores exact presence bits for the frequent 4-grams instead of ignoring them.
+
+At present, 4-grams found in 90–97% of partitions go on the stop-list and are skipped at query time. Yet the 3–10% of partitions that lack such a 4-gram could be skipped for any query that contains it. One exact bit per gram is cheap, so these 4-grams move into the dictionary bitmap.
+
+- **Stop-list:** it now keeps only 4-grams found in every sampled partition (`THRESHOLD = 1.0`).
+- **Dictionary:** it now admits 4-grams from 15% of partitions upward (`DLOW = 0.15`), capped at 26,000 entries (`DMAX`). Before, it covered 25% up to the stop-list threshold, capped at 18,000.
+
+I expect this to mostly help common and medium queries, which tend to be made of frequent 4-grams. A larger dictionary leaves fewer bits for the Bloom filter, so absent and rare queries may lose a little. I have not run it, so the size of both effects is unknown.
+
+Soundness is unchanged: the dictionary bits are exact, and stop-listed grams are still always treated as possibly present.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+DLOW = 0.25
+DMAX = 18000
+=======
+THRESHOLD = 1.0
+DLOW = 0.15
+DMAX = 26000
+>>>>>>> REPLACE
+</DIFF>

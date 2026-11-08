@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4gram_u4_dlow20",
+  "patch_description": "This keeps the current design and changes only two settings. I could not test the change, so the gain is a guess, and it may well be small.\n\nThe design: a shared stop-list removes very common 4-grams. A shared dictionary of mid-frequency 4-grams (in 20% up to 90% of the sampled partitions) gets one exact bit each in every summary. The remaining rare 4-grams go into a Bloom filter with one hash function.\n\nThe two changes:\n- **Smaller shared summary.** The 4-grams are stored as 4-byte integers instead of 8-byte ones. This roughly halves the shared summary, so each partition pays fewer bytes for it and keeps more for its own filter.\n- **Larger dictionary.** It now covers 4-grams found in at least 20% of partitions (was 25%), up to 20,000 of them (was 16,000). These are the frequent 4-grams that collide most in the Bloom filter, so giving them exact bits should help the medium and common queries. The space saved by the smaller shared summary pays for the extra bits.\n\nThe program stays sound. Every 4-gram of the partition is in exactly one place: the stop-list, an exact dictionary bit, or the Bloom filter. So may_contain returns False only when some 4-gram of the query is provably missing. Queries shorter than 4 bytes have no 4-grams and always get True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:20:59.649938",
+  "llm_cost": 0.086452,
+  "llm_model": "claude-opus-5-5"
+}

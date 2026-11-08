@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_bitmap_bloom_wider",
+  "patch_description": "This keeps the existing tiered design and changes three settings. It has not been run, so its effect on the score is unknown.\n\n- **How the design works.** A learned dictionary of frequent 4-grams is stored as an exact per-partition bitmap, one bit per gram, with no collisions. A Bloom filter holds only the rare 4-grams.\n- **Stop-list threshold raised from 0.9 to 0.99.** In the bitmap, a gram costs only 1 bit and never collides with another. So grams found in 90-99% of partitions can now rule partitions out cheaply, instead of being ignored.\n- **Dictionary enlarged from 16k to 24k grams.** This moves more of the dense mid-frequency grams out of the Bloom filter, which should lower its false-positive rate.\n- **Training samples every 4th partition instead of every 5th.** This should give better frequency estimates.\n\nSoundness is unchanged:\n- Every gram that is not stopped is recorded either exactly in the bitmap or in the Bloom filter.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:07:51.918206",
+  "llm_cost": 0.074824,
+  "llm_model": "claude-opus-5-5"
+}

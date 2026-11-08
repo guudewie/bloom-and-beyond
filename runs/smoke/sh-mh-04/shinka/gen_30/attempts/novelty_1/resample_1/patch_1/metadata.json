@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stop_pair_8grams",
+  "patch_description": "The 4-grams on the stop-list (in at least 97% of partitions) are skipped by the filter, so they rule nothing out. This change keeps some order information for them. When two adjacent stop-list 4-grams form an 8-gram, a salted hash of that 8-gram goes into the existing Bloom region.\n\nAt query time, every 8-gram window of the query whose two halves are both stop-list grams is checked. The check is sound: the same 8-gram is inserted for every place it occurs in the text.\n\nThe trade-off is that the Bloom region fills more, which may hurt the rare and absent cells. I have not measured that; the feedback will show whether the gain on common and medium queries outweighs it.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:38:40.395450",
+  "llm_cost": 0.068896,
+  "llm_model": "claude-opus-5-5"
+}

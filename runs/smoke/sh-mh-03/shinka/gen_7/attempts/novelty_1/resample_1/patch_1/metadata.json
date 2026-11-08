@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "vocab_bitmap_plus_rare5gram_bloom",
+  "patch_description": "This keeps the learned stop-list of near-universal 4-grams. It also keeps the exact bitmap for the 24,000 most frequent non-stop 4-grams, one dedicated bit each, so these never collide.\n\nThe change is in the hashed Bloom region for rare 4-grams. A rare 4-gram is no longer inserted alone. Instead the 5-gram that starts with it, the rare 4-gram plus its next byte, is inserted. This records some order information: the query must contain the rare 4-gram followed by the right byte, not just the 4-gram somewhere in the partition. That should cut false positives for rare and medium queries.\n\nSoundness:\n- Every 5-gram whose leading 4-gram is rare (not stop-listed and not in the vocabulary) is inserted.\n- may_contain only tests the 5-grams of the query that lie fully inside it.\n- A rare 4-gram at the very end of the query has no 5-gram inside the query, so it is not checked at all.\n- A trailing 4-gram at the very end of a partition has no following byte, so it is inserted on its own, keyed by a separate marker.\n\nThis is untested. The 5-gram region holds somewhat more distinct items than the old 4-gram region, so it fills up more. That could offset the gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T18:16:35.046666",
+  "llm_cost": 0.100912,
+  "llm_model": "claude-opus-5-5"
+}

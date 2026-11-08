@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_dict_threshold",
+  "patch_description": "This is a small tuning step, not a new design, and its gain is untested. Earlier runs suggest that a lower dictionary threshold helps slightly: 0.30 scored 0.5342, 0.25 scored 0.5356 and 0.22 scored 0.5354, so the curve looks flat.\n\nThe change lowers the threshold to 0.20 and raises the cap to 30,000 entries. More of the medium-frequency 4-grams then get one exact bit each in a shared dictionary. That takes them out of the one-hash Bloom filter, so the Bloom filter is less full and gives fewer false positives for the rarer 4-grams that can rule partitions out.\n\nThe cost is a smaller Bloom filter, since the extra dictionary bits and the larger shared summary use part of the 6,250-byte budget.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:07:29.858120",
+  "llm_cost": 0.057112,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,20 @@
+<NAME>
+larger_dict_cap</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design; I have not run it. Raising DICT_CAP from 20,000 to 24,000 lifted the score from 0.5229 to 0.5251, so this edit raises it further to 32,000.
+
+**Why it might help.** Dictionary 4-grams each get an exact bit, so they never collide with anything. The hashed Bloom section is heavily saturated, so moving more mid-frequency 4-grams out of it into exact bits should lower false positives for the remaining hashed grams.
+
+**Cost.** The shared summary grows by 32 KB, which takes about 5 bytes from each partition's summary. Bigger gains would need a different summary design (for example one that records n-gram order); this edit does not attempt that.
+
+**Soundness.** It is unchanged: every 4-gram of the partition is still either in the stop-list, given its dictionary bit, or hashed into the Bloom bits. `may_contain` returns False only when one of the query's 4-grams is missing.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 20000
+=======
+DICT_CAP = 32000
+>>>>>>> REPLACE
+</DIFF>

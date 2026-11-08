@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_cap_30k",
+  "patch_description": "This combines the faster Layout-class implementation, which answered in 20.6 core-seconds, with a larger exact-bit dictionary of frequent non-stop 4-grams.\n\nThe evidence is one data point: raising the dictionary size (DICT_CAP) from 18,000 to 24,000 raised the score from 0.521 to 0.525. A 4-gram in the dictionary gets its own bit, so it cannot collide with another 4-gram. The 24,000 most frequent non-stop 4-grams are probably the ones most likely to cause false positives in the hashed part.\n\nThis version extends the dictionary to 30,000 entries. That adds about 24 KB of shared summary and costs about 4 bytes of each partition's budget. The trend may not hold at 30,000, so this is a guess to be confirmed by the score.\n\nSoundness is unchanged. Every 4-gram in a partition sets a bit, except stop-listed 4-grams, which may_contain never checks.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:33:32.170674",
+  "llm_cost": 0.083712,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "u4_shared_wider_dict",
+  "patch_description": "This is a parameter tweak, not a new design. It extends the trend from the best prior program; whether it beats 0.5229 is not yet tested.\n\nTwo changes:\n- **Narrower storage.** A 4-gram code fits in 32 bits, so the shared summary stores codes as `<u4` instead of `<u8`. That cuts the per-partition charge for the shared summary from 30 bytes to about 20. The current program's u8 encoding wasted about 12 bytes per partition.\n- **Larger exact-bit dictionary.** The dictionary gives each mid-frequency 4-gram its own exact bit instead of a hashed Bloom position. The threshold goes from 25% of partitions down to 15%, and the cap from 16,000 to 24,000 4-grams. Going from 25% to 20% improved the score (0.518 to 0.523), and this continues that direction.\n\nSoundness is unchanged:\n- A dictionary bit is set for every dictionary 4-gram present in the partition.\n- Every other non-stop 4-gram goes into the Bloom filter.\n- `may_contain` only rejects when a bit is unset.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:23:36.150581",
+  "llm_cost": 0.057848,
+  "llm_model": "claude-opus-5-5"
+}

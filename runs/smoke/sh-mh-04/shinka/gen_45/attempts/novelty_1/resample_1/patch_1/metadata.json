@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_dict_encoding_bloom",
+  "patch_description": "**Key parameters in the current program**\n- n-gram length is N=4.\n- The stop-list keeps 4-grams with df \u2265 0.97.\n- An exact \"dictionary bitmap\" covers up to 24,000 grams with df \u2265 0.25. It takes about 3,000 bytes, roughly half of every summary.\n- A 1-hash Bloom filter over the remaining rare grams gets the rest of the space, and it is heavily saturated.\n\n**Change: encode the dictionary section adaptively, per partition**\nEach summary picks the smallest of three encodings and marks its choice in a flag byte:\n- **Raw bitmap**, as before.\n- **Sorted list of absent dictionary indices** (uint16). Large partitions contain most dictionary grams, so this list is short. That frees up to about 3 KB for the Bloom filter, and large partitions are exactly where the filter saturates worst.\n- **Sorted list of present indices.** Small partitions contain few dictionary grams, so this list is the short one.\n\n**How the Bloom filter uses the freed space**\nThe filter takes all bytes left over and derives its size from the summary length, so build and may_contain always agree on it. Because more bits now go to rare grams, the false-positive rate should fall, with the biggest effect on large partitions.\n\n**Querying and soundness**\nmay_contain checks the absent and present lists by binary search over the summary bytes. Every encoding is exact, so the program stays sound: it never skips a partition that contains the query.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T20:05:19.923178",
+  "llm_cost": 0.119316,
+  "llm_model": "claude-opus-5-5"
+}

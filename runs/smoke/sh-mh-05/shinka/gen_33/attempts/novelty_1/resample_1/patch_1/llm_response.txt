@@ -1,0 +1,14 @@
+<NAME>
+dict_cap_18000</NAME>
+
+<DESCRIPTION>
+Going from 36,000 to 24,000 dictionary entries raised the score from 0.502 to 0.525, so the best value may be smaller still. This edit tries 18,000. Fewer entries also make the shared summary smaller, which leaves more bytes for each partition summary, so the Bloom filter part gets more bits and fewer collisions. The change only resizes the summary, so soundness is unaffected.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 24000
+=======
+DICT_CAP = 18000
+>>>>>>> REPLACE
+</DIFF>

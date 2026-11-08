@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "dual_gram_filter",
+  "patch_description": "This is a guess I have not tested. It may score below the current 0.476.\n\nThe change splits the summary's bits into two Bloom filters, each with one hash function:\n- **First filter:** the current 4-gram filter with its stop-list, given about 60% of the bits.\n- **Second filter:** a filter over 8-grams, given the remaining bits. A query of 8 bytes or more must also pass a check on all its 8-grams.\n\nThe second filter is meant to add some ordering information. A partition whose 4-grams match only at unrelated places is unlikely to also contain all the query's 8-grams. Most 8-grams are rare, so they rule partitions out well.\n\nSoundness is kept:\n- Both checks are pure membership tests. Every 4-gram not on the stop-list and every 8-gram of the text is inserted, so a partition that contains the query passes both.\n- Queries of 1-3 bytes are never skipped.\n\nThe cost is fewer bits for the 4-gram filter, so it fills up more. That may hurt the 6-byte queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:18:27.278230",
+  "llm_cost": 0.066704,
+  "llm_model": "claude-opus-5-5"
+}

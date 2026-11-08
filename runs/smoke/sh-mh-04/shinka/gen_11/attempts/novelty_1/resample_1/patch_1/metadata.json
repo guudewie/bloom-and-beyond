@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "compressed_shared_bucketed_vocab",
+  "patch_description": "The shared summary is charged per partition, and it is mostly raw 4-byte codes. This edit makes it smaller so the vocabulary can grow.\n\n- **Bucketed order:** tracked 4-grams are ordered by quantized frequency bucket (quarter-steps of log2), and by code within each bucket. The order stays roughly by frequency, which the per-partition truncated bitmaps need.\n- **Compressed storage:** the stop-list and the tracked list are stored as uint32 deltas (mod 2^32) and then zlib-compressed. Within a bucket the codes are sorted, so the deltas are small and compress well.\n- **Bigger vocabulary:** with the space saved, VMAX rises to 150k and VMIN to 0.3%. More mid-frequency grams then get exact bitmap bits instead of Bloom bits.\n\n`parse` restores the codes exactly with a cumulative sum, so soundness is unchanged. I have not run this version, so the gain is not measured.",
+  "error_msg": null,
+  "timestamp": "2026-11-08T19:08:57.678024",
+  "llm_cost": 0.084388,
+  "llm_model": "claude-opus-5-5"
+}
