@@ -556,6 +556,22 @@ def test_the_index_has_one_row_per_run(tmp_path):
     assert sum("smoke/sh-mh-01" in line for line in lines) == 1
 
 
+def test_a_proposal_shinka_gave_up_on_is_a_failed_proposal_not_a_program(tmp_path):
+    shinka = tmp_path / "shinka"
+    for generation, score in ((0, 0.4), (1, 0.5)):
+        folder = shinka / f"gen_{generation}"
+        (folder / "results").mkdir(parents=True)
+        (folder / "main.py").write_text("")
+        (folder / "results" / "metrics.json").write_text(json.dumps({"private": {"fitness": score}}))
+    rejected = shinka / "gen_2"
+    rejected.mkdir()
+    (rejected / "main.py").write_text("")  # Shinka leaves the last attempt's code
+    (rejected / "failure.json").write_text(json.dumps({"failure_stage": "novelty"}))
+    (tmp_path / "llm_calls").mkdir()
+    summary = run.summarize(tmp_path)
+    assert summary["programs"] == 2 and summary["scoring_failures"] == 0
+    assert summary["failed_proposals"] == {"novelty": 1} and summary["best_fitness"] == 0.5
+
 def test_stopping_a_run_ends_its_model_call_and_records_the_run(tmp_path, fake_api):
     pytest.importorskip("baselines.grid_search", reason="needs T6")
     data = Path(os.environ.get("BLOOM_DATA", ROOT / "data"))

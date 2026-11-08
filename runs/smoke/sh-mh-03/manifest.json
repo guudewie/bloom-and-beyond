@@ -93,9 +93,12 @@
   },
   "ended": "2026-11-08T17:42:21+00:00",
   "summary": {
-    "programs": 20,
+    "programs": 19,
     "best_fitness": 0.5358648731874398,
-    "scoring_failures": 1,
+    "scoring_failures": 0,
+    "failed_proposals": {
+      "novelty": 1
+    },
     "cpus": {
       "AuthenticAMD 25/1": 16,
       "GenuineIntel 6/85": 3

@@ -145,8 +145,13 @@ def now() -> str:
 
 def summarize(run: Path) -> dict:
     """What the run's files say after it ended. Independent of Shinka's database."""
-    # A folder without main.py is a proposal that failed before it was scored.
-    programs = [folder for folder in (run / "shinka").glob("gen_*") if (folder / "main.py").exists()]
+    # A folder without main.py is a proposal that failed before it was scored. So is one with Shinka's
+    # failure.json, even with a main.py: a proposal it gave up on before evaluating, by the stage that
+    # failed (novelty: the judge rejected every attempt).
+    folders = list((run / "shinka").glob("gen_*"))
+    failed_proposals = Counter(json.loads((folder / "failure.json").read_text()).get("failure_stage", "unknown")
+                               for folder in folders if (folder / "failure.json").exists())
+    programs = [folder for folder in folders if (folder / "main.py").exists() and not (folder / "failure.json").exists()]
     results = []
     failures = 0
     for folder in programs:
@@ -175,7 +180,7 @@ def summarize(run: Path) -> dict:
             | {"thinking_tokens": (usage.get("output_tokens_details") or {}).get("thinking_tokens", 0)})
     cost = proxy.spent(run)
     return {"programs": len(programs), "best_fitness": max((r["fitness"] for r in results), default=None),
-            "scoring_failures": failures, "cpus": dict(cpus),
+            "scoring_failures": failures, "failed_proposals": dict(failed_proposals), "cpus": dict(cpus),
             "images": sorted({r["image_id"] for r in results if r.get("image_id")}),
             "model_calls": calls, "failed_model_calls": failed_calls, "tokens": tokens,
             "cost_by_model_usd": {model: round(usd, 4) for model, usd in cost_by_model.items()},

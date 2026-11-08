@@ -7,6 +7,9 @@ __pycache__/
 .env
 
 # Large or regenerable parts of a run.
+# SQLite's files next to an open database (Shinka's programs.sqlite); they vanish when it closes.
+*.sqlite-shm
+*.sqlite-wal
 runs/*/scratch/
 # The agent's scratch data (cached partitions, counts): keep its scripts and notes only.
 runs/**/scratch/*
