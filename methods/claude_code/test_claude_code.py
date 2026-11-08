@@ -299,6 +299,7 @@ def test_only_scratch_data_stays_on_the_volume():
     assert run.scratch_data("work/scratch/cache/x.npy")
     assert not run.scratch_data("work/scratch/sim.py")
     assert not run.scratch_data("work/scratch/notes.md")
+    assert not run.scratch_data("work/scratch/sweep.log")
     assert not run.scratch_data("work/parts.pkl")
     assert not run.scratch_data("log/stream.jsonl")
 

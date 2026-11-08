@@ -14,7 +14,7 @@ Rules:
   subagents appends brief_subagents.md, which only says that it may use them.
   In the repo it is brief.md, since a CLAUDE.md there would instruct any Claude Code session in it.
   finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
-  so the outer repo can commit the run dir. Of scratch/ it downloads only *.py, *.txt and *.md, and deletes the
+  so the outer repo can commit the run dir. Of scratch/ it downloads only *.py, *.txt, *.md and *.log, and deletes the
   rest from the volume (finish and stop only; resume keeps it). claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
   cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
 - On Modal the run dir lives on a volume of its own, bloom-run-<smoke|final>-<name> (v2, committed
@@ -373,7 +373,7 @@ def download_parts(run: Path, parts: tuple[str, ...]) -> None:
 
 # Of work/scratch/ only the agent's scripts and notes come back: its data (pickles, arrays) ran to 10 GB in
 # smoke/cc-mh-11 and 250 MB in cc-mh-10, and the outer repo would commit it once finish drops .gitignore.
-SCRATCH_KEPT = (".py", ".txt", ".md")
+SCRATCH_KEPT = (".py", ".txt", ".md", ".log")
 
 
 def scratch_data(relative: str) -> bool:
