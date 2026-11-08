@@ -68,6 +68,11 @@
     "db": {
       "num_islands": 2,
       "archive_size": 40
+    },
+    "runner": {
+      "max_evaluation_jobs": 1,
+      "max_proposal_jobs": 2,
+      "max_db_workers": 1
     }
   },
   "port": 57597,

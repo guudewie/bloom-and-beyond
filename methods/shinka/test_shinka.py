@@ -530,8 +530,10 @@ def test_a_scoring_failure_is_retried_and_finally_raised(monkeypatch):
 
 
 def api_config(tmp_path: Path) -> Path:
-    """The run's config through the API route: Sonnet, no novelty filter, full rewrites only."""
+    """The run's config through the API route: Sonnet, no novelty filter, full rewrites only, and two
+    proposals at a time, so that the budget test knows how many calls can be in flight."""
     config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
+    config["runner"] = {"max_evaluation_jobs": 1, "max_proposal_jobs": 2, "max_db_workers": 1}
     config["evo"].update(llm_models=["claude-sonnet-5-5"], embedding_model=None, novelty_llm_models=None,
                          patch_types=["full"], patch_type_probs=[1.0])
     assert config["models"]["claude-sonnet-5-5"]["route"] == "api"
