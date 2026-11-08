@@ -9,9 +9,7 @@ Rules:
   the starting program's score before the agent begins (as ShinkaEvolve scores its seed first), so
   every agent sees the seed's full score. The agent's submissions come after it.
   The brief says what the agent has and the rules, never how to work: no loop, log or strategy.
-  The one exception is a brief variant, chosen with --brief-variant and recorded in the manifest:
-  orchestrator appends brief_orchestrator.md, which asks the agent to delegate the work to subagents;
-  subagents appends brief_subagents.md, which only says that it may use them.
+  Smoke runs cc-mh-11 and 12 appended a brief variant (orchestrator, subagents), recorded in their manifests.
   In the repo it is brief.md, since a CLAUDE.md there would instruct any Claude Code session in it.
   finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
   so the outer repo can commit the run dir. Of scratch/ it downloads only *.py, *.txt, *.md and *.log, and deletes the
@@ -42,7 +40,6 @@ Needs: the deployed scorer (cloud/app.py), the bloom-agent volume (cloud/upload.
 
 Usage, from the repo root:
   uv run python -m methods.claude_code.run start runs/smoke/cc-mh-01 --model claude-sonnet-5-5 --budget 2.5
-  uv run python -m methods.claude_code.run start runs/smoke/cc-mh-02 --brief-variant orchestrator   # delegate to subagents
   uv run python -m methods.claude_code.run status runs/smoke/cc-mh-01   # running or ended, cost so far
   uv run python -m methods.claude_code.run watch runs/smoke/cc-mh-01    # follow the agent live (Ctrl-C leaves it running)
   uv run python -m methods.claude_code.run finish runs/smoke/cc-mh-01   # copy back, manifest, README row
@@ -79,7 +76,6 @@ START_PROMPT = "Find the highest-scoring summary you can. CLAUDE.md has the task
 # Idle rounds in a row (turns ended without a tool call) that end the run; see hooks.py.
 IDLE_STOP = 10
 RESUME_PROMPT = "The run was interrupted. Continue with the task in CLAUDE.md."
-BRIEF_VARIANTS = {"orchestrator": "brief_orchestrator.md", "subagents": "brief_subagents.md"}  # appended to brief.md
 
 APP = "bloom-claude-code"
 RUNS_VOLUME = "bloom-runs"  # shared by the runs up to smoke/ar-mh-04; later runs get their own
@@ -112,23 +108,20 @@ def data_folder(arm: str, split: str) -> str:
     return f"{dataset}/partitions_250kb/{partition_set}"
 
 
-def brief_text(arm: str, data_dir: str, variant: str | None = None) -> str:
+def brief_text(arm: str, data_dir: str) -> str:
     config = json.loads((ROOT / "scoring" / "config.json").read_text())
     unit = "article" if config["arms"][arm]["dataset"] == "wikipedia" else "source file"
     template = (HERE / "brief.md").read_text()
     filled = template.format(task="{task}", data_dir=data_dir, unit=unit,
                              partitions=config["arms"][arm]["training_partitions"])
-    text = filled.replace("{task}", task_text(arm, starting_program(arm)).strip("\n"))
-    if variant:
-        text = text.rstrip("\n") + "\n" + (HERE / BRIEF_VARIANTS[variant]).read_text()
-    return text
+    return filled.replace("{task}", task_text(arm, starting_program(arm)).strip("\n"))
 
 
 def git(folder: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def write_run_dir(run: Path, arm: str, data_dir: str, variant: str | None = None) -> None:
+def write_run_dir(run: Path, arm: str, data_dir: str) -> None:
     from baselines.grid_search import seed_source
 
     work = run / "work"
@@ -136,7 +129,7 @@ def write_run_dir(run: Path, arm: str, data_dir: str, variant: str | None = None
     (run / "claude").mkdir()
     (run / "log").mkdir()
     (work / "summary.py").write_text(initial_program(seed_source(arm)))
-    (work / "CLAUDE.md").write_text(brief_text(arm, data_dir, variant))
+    (work / "CLAUDE.md").write_text(brief_text(arm, data_dir))
     (work / ".gitignore").write_text("scratch/\n__pycache__/\n")
     (work / "scratch").mkdir()
     git(work, "init", "-q", "-b", "main")
@@ -449,19 +442,18 @@ def check_run_name(run: Path) -> str:
     return ARMS[match[1]]
 
 
-def start(run: Path, model: str, budget_usd: float, split: str, local: bool, variant: str | None = None) -> None:
+def start(run: Path, model: str, budget_usd: float, split: str, local: bool) -> None:
     arm = check_run_name(run)
     if run.exists():
         sys.exit(f"{run} exists; a run number is never reused")
     data_dir = f"{os.environ['BLOOM_DATA'] if local else '/data'}/{data_folder(arm, split)}"
-    write_run_dir(run, arm, data_dir, variant)
+    write_run_dir(run, arm, data_dir)
     starting_fitness = score_starting_program(run / "work", arm, split)
     python = sys.executable if local else "python"
     (run / "log" / "settings.json").write_text(json.dumps(settings(python), indent=1))
     manifest = {"run": f"{run.parent.name}/{run.name}", "method": "claude_code", "arm": arm, "split": split,
                 "model": model, "effort": EFFORT, "budget_usd": budget_usd, "idle_stop": IDLE_STOP,
                 "cli_version": CLI_VERSION,
-                **({"brief_variant": variant} if variant else {}),
                 "disallowed_tools": DISALLOWED_TOOLS, "data_dir": data_dir,
                 "commit": git(ROOT, "rev-parse", "HEAD"), "uncommitted": git(ROOT, "status", "--short").splitlines(),
                 "starting_fitness": starting_fitness, "started": now(), "where": "local" if local else "modal"}
@@ -543,12 +535,11 @@ def main() -> None:
     parser.add_argument("--budget", type=float, default=5.0, help="USD at T10's prices (default 5)")
     parser.add_argument("--split", choices=("train", "dev"), default="train", help="dev: check the wiring only")
     parser.add_argument("--local", action="store_true", help="run on this machine, for tests")
-    parser.add_argument("--brief-variant", choices=tuple(BRIEF_VARIANTS), help="append a variant to the brief")
     args = parser.parse_args()
     run = args.run
 
     if args.action == "start":
-        return start(run, args.model, args.budget, args.split, args.local, args.brief_variant)
+        return start(run, args.model, args.budget, args.split, args.local)
     manifest = read_manifest(run)
     if args.action == "watch":
         watch(manifest)
