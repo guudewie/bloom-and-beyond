@@ -1,49 +1,31 @@
-"""Run Claude Code on one arm, in a Modal Sandbox: the agent gets the task as CLAUDE.md and no prescribed workflow.
+"""Run one Claude Code agent on an arm in a Modal Sandbox, and record what it did.
 
-Rules:
-- The run dir's name says the arm: runs/<smoke|final>/cc-<mh|wp|py|cd>-<nn>. Numbers are never
-  reused, and a dir that exists is refused. The agent's sampling can't be seeded, so a run has no seed.
-- The run dir holds three folders. work/ is the agent's current dir and its own git repository:
-  summary.py (the arm's tuned seed, without its docstring, as ShinkaEvolve starts), CLAUDE.md
-  (methods/claude_code/brief.md with the shared task text, T9) and submissions/, which start fills with
-  the starting program's score before the agent begins (as ShinkaEvolve scores its seed first), so
-  every agent sees the seed's full score. The agent's submissions come after it.
-  The brief says what the agent has and the rules, never how to work: no loop, log or strategy.
-  Smoke runs cc-mh-11 and 12 appended a brief variant (orchestrator, subagents), recorded in their manifests.
-  In the repo it is brief.md, since a CLAUDE.md there would instruct any Claude Code session in it.
-  finish keeps that repository as work/work.bundle and removes work/.git and the agent's .gitignore,
-  so the outer repo can commit the run dir. Of scratch/ it downloads only *.py, *.txt, *.md and *.log, and deletes the
-  rest from the volume (finish and stop only; resume keeps it). claude/ is the CLI's config dir, with the transcripts. log/ has the CLI's stream-json output,
-  cpu.jsonl (CPU per tool call) and budget.json (written when the budget stops the run).
-- On Modal the run dir lives on a volume of its own, bloom-run-<smoke|final>-<name> (v2, committed
-  every few seconds), so an agent can't read the runs beside it; runs up to smoke/ar-mh-04 shared
-  bloom-runs. The sandbox mounts it at /runs, and bloom-agent read-only at /data: only the training partitions, no queries or
-  answers. It holds the Claude login (CLAUDE_CODE_OAUTH_TOKEN) and the local Modal token, which
-  submit.py needs to score; with that token the agent could reach more of the workspace, and
-  the brief forbids it (Philipp's choice, T12). WebFetch and WebSearch are disabled (no internet, as
-  in CORAL's reported runs); every other tool of the CLI is on, subagents included.
-- Budget, the stopping rule of both methods: once the run's cost (meter.py, T10's prices) reaches
-  --budget, no new model call starts; a call already running finishes, and the overshoot is
-  recorded. hooks.py checks after every tool call and at the end of every turn. Until then a turn the
-  agent ends is sent back with a neutral message (a watchdog), since a headless session would end there. The CLI's --max-budget-usd is not used: it shows the agent its budget and
-  spend (smoke/ar-mh-03), and the agent is never told either.
-- The CLI is pinned (CLI_VERSION), with the autoupdater off. Effort is medium, as ShinkaEvolve.
-- --local runs the same command on this machine, for tests with a fake `claude`.
+The agent gets the brief as CLAUDE.md, the training partitions and the submit command, and no
+prescribed workflow. The run ends once it has spent its budget, or after the agent ends IDLE_STOP
+turns in a row without calling a tool. hooks.py enforces both, and the brief mentions neither.
 
-Writes, besides the three folders: manifest.json (commit, uncommitted changes, model, effort,
-budget, CLI version, sandbox; after the run the cost by token type, the CLI's own cost, the
-overshoot, the agent's submissions (the starting program's not counted), the starting and best
-fitness, scoring failures and CPU) and a row in runs/README.md.
+A run dir is named runs/<smoke|final>/cc-<mh|wp|py|cd>-<nn>, and a number is never reused:
+  work/          the agent's working dir and git repository: summary.py (the arm's tuned seed),
+                 CLAUDE.md, scratch/, and submissions/, which starts with the seed's score
+  claude/        the CLI's config dir, with the transcripts the cost is computed from
+  log/           the CLI's output, CPU per tool call, and budget.json or idle.json when a rule ended the run
+  manifest.json  the settings at start; finish adds the cost, the submissions and the best score
 
-Needs: the deployed scorer (cloud/app.py), the bloom-agent volume (cloud/upload.py), a Modal secret
-`claude-oauth` holding CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`), and BLOOM_DATA in a worktree.
+On Modal the run dir lives on a volume of its own, mounted at /runs, and the training partitions on
+bloom-agent, read-only at /data. finish copies the run dir back without scratch/'s data files (only
+scripts and notes), keeps the agent's repository as work/work.bundle, and adds a row to runs/README.md.
+
+Needs: the deployed scorer (cloud/app.py), the bloom-agent volume (cloud/upload.py), the Modal
+secret claude-oauth holding CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`), and, in a git
+worktree, BLOOM_DATA set to the data dir.
 
 Usage, from the repo root:
-  uv run python -m methods.claude_code.run start runs/smoke/cc-mh-01 --model claude-sonnet-5-5 --budget 2.5
-  uv run python -m methods.claude_code.run status runs/smoke/cc-mh-01   # running or ended, cost so far
-  uv run python -m methods.claude_code.run watch runs/smoke/cc-mh-01    # follow the agent live (Ctrl-C leaves it running)
-  uv run python -m methods.claude_code.run finish runs/smoke/cc-mh-01   # copy back, manifest, README row
-  uv run python -m methods.claude_code.run stop runs/smoke/cc-mh-01     # end the sandbox now, then finish
+  uv run python -m methods.claude_code.run start runs/smoke/cc-mh-01 --model claude-opus-5-5 --budget 5
+  uv run python -m methods.claude_code.run status runs/smoke/cc-mh-01   # running or ended, spend, submissions
+  uv run python -m methods.claude_code.run watch runs/smoke/cc-mh-01    # follow the agent live; Ctrl-C leaves it running
+  uv run python -m methods.claude_code.run finish runs/smoke/cc-mh-01   # once it has ended: copy back and record
+  uv run python -m methods.claude_code.run stop runs/smoke/cc-mh-01     # end it now, then finish
+  uv run python -m methods.claude_code.run resume runs/smoke/cc-mh-01   # continue an interrupted run
 """
 from __future__ import annotations
 
@@ -70,7 +52,8 @@ ARMS = {"mh": "military_history", "wp": "wikipedia", "py": "python", "cd": "code
 RUN_NAME = re.compile(rf"cc-({'|'.join(ARMS)})-(\d+)")
 MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5")  # Haiku: wiring checks only
 EFFORT = "medium"
-CLI_VERSION = "2.1.316"
+CLI_VERSION = "2.1.316"  # pinned, with the autoupdater off
+# No internet, as in CORAL's reported runs. Every other tool of the CLI is on, subagents included.
 DISALLOWED_TOOLS = ["WebFetch", "WebSearch"]
 START_PROMPT = "Find the highest-scoring summary you can. CLAUDE.md has the task."
 # Idle rounds in a row (turns ended without a tool call) that end the run; see hooks.py.
@@ -109,6 +92,9 @@ def data_folder(arm: str, split: str) -> str:
 
 
 def brief_text(arm: str, data_dir: str) -> str:
+    """The agent's CLAUDE.md: brief.md filled in with the arm's facts and the task text ShinkaEvolve
+    also gets. It is brief.md in the repo, since a CLAUDE.md here would instruct any Claude Code
+    session working on this repo."""
     config = json.loads((ROOT / "scoring" / "config.json").read_text())
     unit = "article" if config["arms"][arm]["dataset"] == "wikipedia" else "source file"
     template = (HERE / "brief.md").read_text()
@@ -166,6 +152,7 @@ def agent_command(run: str, repo: str, python: str, model: str, resume: bool) ->
            "--disallowed-tools", ",".join(DISALLOWED_TOOLS), "--strict-mcp-config",
            "--settings", f"{run}/log/settings.json",
            "--output-format", "stream-json", "--verbose"]
+    # No --max-budget-usd: the CLI would show the agent its budget and spend (smoke/ar-mh-03).
     # mkdir: the volume upload drops empty folders, so scratch/ is made where the agent runs.
     return (f"cd {shlex.quote(run)}/work || {{ echo 'no run dir at {run}' >&2; exit 2; }}; mkdir -p scratch; {shlex.join(cli)} < /dev/null >> ../log/stream.jsonl 2>> ../log/stderr.txt; "
             f"echo $? >> ../log/exit_codes.txt")
@@ -257,6 +244,7 @@ def summarize(run: Path, budget_usd: float) -> dict:
 
 def index_row(run: Path, manifest: dict, summary: dict) -> str:
     best = summary["best_fitness"]
+    # Only smoke runs cc-mh-11 and 12 have a brief variant (orchestrator, subagents).
     method = "Claude Code" + (f" ({manifest['brief_variant']})" if manifest.get("brief_variant") else "")
     return (f"| {run.parent.name}/{run.name} | {method} | {manifest['arm']} | {manifest['split']} "
             f"| {summary['submissions']} | {'' if best is None else f'{best:.4f}'} | {summary['cost_usd']:.2f} "
@@ -299,7 +287,7 @@ def finish(run: Path) -> dict:
 # --- Modal ------------------------------------------------------------------------
 
 def run_volume(run: Path) -> str:
-    """The run's own volume: a run sees no other run's files."""
+    """The run's own volume, so an agent can't read the runs beside it."""
     return f"bloom-run-{run.parent.name}-{run.name}"
 
 
@@ -332,7 +320,9 @@ def image():
 
 
 def modal_token() -> dict:
-    """The local Modal token, for submit.py in the sandbox (Philipp's choice over a scoped endpoint)."""
+    """The local Modal token, which submit.py needs to score from the sandbox. It reaches the whole
+    workspace, not only the scorer; the brief forbids using anything else (chosen over building a
+    scoped scoring endpoint)."""
     import modal.config
     config = modal.config.config
     return {"MODAL_TOKEN_ID": config.get("token_id"), "MODAL_TOKEN_SECRET": config.get("token_secret")}
@@ -448,9 +438,11 @@ def start(run: Path, model: str, budget_usd: float, split: str, local: bool) -> 
         sys.exit(f"{run} exists; a run number is never reused")
     data_dir = f"{os.environ['BLOOM_DATA'] if local else '/data'}/{data_folder(arm, split)}"
     write_run_dir(run, arm, data_dir)
+    # Scored before the agent starts, as ShinkaEvolve scores its seed first.
     starting_fitness = score_starting_program(run / "work", arm, split)
     python = sys.executable if local else "python"
     (run / "log" / "settings.json").write_text(json.dumps(settings(python), indent=1))
+    # No seed: the agent's sampling can't be seeded.
     manifest = {"run": f"{run.parent.name}/{run.name}", "method": "claude_code", "arm": arm, "split": split,
                 "model": model, "effort": EFFORT, "budget_usd": budget_usd, "idle_stop": IDLE_STOP,
                 "cli_version": CLI_VERSION,
@@ -532,7 +524,7 @@ def main() -> None:
     parser.add_argument("action", choices=("start", "status", "watch", "finish", "stop", "resume"))
     parser.add_argument("run", type=Path)
     parser.add_argument("--model", choices=MODELS, default="claude-sonnet-5-5")
-    parser.add_argument("--budget", type=float, default=5.0, help="USD at T10's prices (default 5)")
+    parser.add_argument("--budget", type=float, default=5.0, help="USD at API list prices, methods/cost.py (default 5)")
     parser.add_argument("--split", choices=("train", "dev"), default="train", help="dev: check the wiring only")
     parser.add_argument("--local", action="store_true", help="run on this machine, for tests")
     args = parser.parse_args()
