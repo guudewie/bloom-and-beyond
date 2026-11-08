@@ -8,8 +8,9 @@ Rules:
   it would stay on every program, whatever its code became. The system message has the rules.
 - Scores come from Modal (cloud/client.py). --split dev scores on the dev sample, and --scorer local
   on this machine; both are for checking the wiring only.
-- One evaluation at a time and up to two model calls in flight, as in the pilot, since concurrency
-  decides how much of the population a proposal sees.
+- Concurrency comes from `runner:` in the config: by default one evaluation at a time and up to two
+  model calls in flight, as in the pilot, since concurrency decides how much of the population a
+  proposal sees. Shinka's own defaults are 4 evaluations, 6 proposals and 2 database workers.
 - Shinka has no seed of its own. This seeds Python's and NumPy's generators, but calls run
   concurrently, so a run isn't reproducible call for call.
 - A run ends at its budget (`budget_usd`, or --budget): once it has spent that much, at T10's prices
@@ -304,7 +305,10 @@ def patch_shinka(meter: proxy.Meter) -> None:
     local_openai._extract_costs = lambda model, in_tokens, out_tokens: (getattr(last_cost, "usd", 0.0), 0.0)
 
 
-def run_shinka(run: Path, seed: int, generations: int) -> None:
+RUNNER = {"max_evaluation_jobs": 1, "max_proposal_jobs": 2, "max_db_workers": 1}
+
+
+def run_shinka(run: Path, seed: int, generations: int, runner: dict) -> None:
     from shinka.cli.run import main as shinka_main
 
     random.seed(seed)
@@ -315,7 +319,8 @@ def run_shinka(run: Path, seed: int, generations: int) -> None:
         subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
     code = shinka_main(["--task-dir", str(run / "task"), "--results_dir", str(run / "shinka"),
                         "--num_generations", str(generations), "--config-fname", str(run / "shinka.yaml"),
-                        "--max-evaluation-jobs", "1", "--max-proposal-jobs", "2", "--max-db-workers", "1"])
+                        *[arg for name, value in {**RUNNER, **runner}.items()
+                          for arg in (f"--{name.replace('_', '-')}", str(value))]])
     if code:
         raise SystemExit(code)
 
@@ -408,7 +413,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, stop)
     patch_shinka(meter)
     try:
-        run_shinka(run, seed, args.generations or config["generations"])
+        run_shinka(run, seed, args.generations or config["generations"], config.get("runner") or {})
     finally:
         finish(run)
 

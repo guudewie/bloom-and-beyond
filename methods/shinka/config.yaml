@@ -9,6 +9,7 @@
 #                 max_tokens, thinking and answer together; timeout, seconds to wait for the stream's
 #                 next bytes; cache, 5m to cache the system message for 5 minutes or none. Through
 #                 the CLI: timeout, seconds for the whole call; cache none turns the CLI's caching off
+#   runner        concurrency: evaluations, model calls (proposals) and database workers at a time
 #   evo, db       Shinka's EvolutionConfig and DatabaseConfig. run.py rewrites each model name to
 #                 local/<name>@<proxy>, and adds the system message, the evaluator's arguments and
 #                 the budget as max_api_costs
@@ -21,15 +22,19 @@ models:
   # Through the CLI until the API key is back (sh-mh-03, the Opus-low pilot); then route: api.
   claude-opus-5-5: {route: cli, effort: low, timeout: 900, cache: none}
   claude-sonnet-5-5: {route: api, effort: medium, max_tokens: 64000, timeout: 600, cache: none}
-  claude-haiku-5-5: {route: cli, effort: low, timeout: 300, cache: none}   # the novelty judge
+  claude-haiku-5-5: {route: cli, effort: low, timeout: 300, cache: none}   # the novelty judge until sh-mh-03
+
+runner: {max_evaluation_jobs: 1, max_proposal_jobs: 2, max_db_workers: 1}
 
 evo:
   llm_models: [claude-opus-5-5]
   llm_dynamic_selection: fixed       # one model, so no bandit
   patch_types: [diff, full, cross]
   patch_type_probs: [0.3, 0.5, 0.2]  # more rewrites than Shinka's 0.6, 0.3, 0.1
-  novelty_llm_models: [claude-haiku-5-5]
-  # code_embed_sim_threshold and max_novelty_attempts stay at Shinka's 0.99 and 3.
+  # No novelty judge, Shinka's default: without one nothing is rejected, and embeddings only steer
+  # diversity. In sh-mh-03 the Haiku judge rejected 13 of 31 proposals (42% of the mutation spend),
+  # mostly changes of constants, which left about 37 generations per $5 instead of about 60.
+  novelty_llm_models: null
   embedding_model: gemini-embedding-2   # 8,192 input tokens, so long programs aren't cut off
   use_text_feedback: true
 
