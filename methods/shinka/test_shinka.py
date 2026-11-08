@@ -1,8 +1,9 @@
 """Tests of the ShinkaEvolve method, without Modal, an API key or Gemini.
 
 The model calls go to a fake Messages API on 127.0.0.1 (FakeAPI), which streams like the real one and
-answers with the current program plus a comment. The end-to-end tests run real Shinka and the real
-scorer on the Military history dev sample. They take a few minutes.
+answers with the current program plus a comment, or, on the CLI route, to a fake `claude` on the PATH
+(fake_cli). The end-to-end tests run real Shinka and the real scorer on the Military history dev
+sample, through the API route. They take a few minutes.
 
 Run, from the repo root:
   BLOOM_DATA=$PWD/data PYTHONPATH=. uv run --with pytest python -m pytest methods/shinka
@@ -260,6 +261,174 @@ def test_a_stuck_call_times_out(tmp_path, fake_api):
     assert len(fake_api.requests) == 1, "a timeout may have been paid for, so it isn't tried again here"
 
 
+# --- the CLI route ------------------------------------------------------------------
+
+# What every fake CLI answer used: no caching, as with DISABLE_PROMPT_CACHING=1.
+CLI_USAGE = {"input_tokens": 5000, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0,
+             "output_tokens": 2000, "cache_creation": {"ephemeral_1h_input_tokens": 0, "ephemeral_5m_input_tokens": 0}}
+CLI_CALL_USD = (5000 * 4.00 + 2000 * 20.00) / 1e6  # at Opus's prices
+
+FAKE_CLAUDE = r'''#!PYTHON
+"""A fake claude CLI. Logs each call to calls.jsonl next to it; script.json says how the next call goes:
+"answer", "error", "limit" or "hang"."""
+import json, os, sys, time
+here = os.path.dirname(os.path.abspath(__file__))
+if sys.argv[1:] in (["auth", "status"], ["--version"]):
+    print("9.9.9 (Claude Code)")
+    sys.exit(0)
+script_path = os.path.join(here, "script.json")
+script = json.load(open(script_path)) if os.path.exists(script_path) else []
+step = script.pop(0) if script else "answer"
+json.dump(script, open(script_path, "w"))
+prompt = sys.stdin.read()
+with open(os.path.join(here, "calls.jsonl"), "a") as log:
+    log.write(json.dumps({"argv": sys.argv[1:], "stdin": prompt, "cwd_files": os.listdir("."),
+                          "cwd": os.getcwd(), "env": dict(os.environ)}) + "\n")
+if step == "hang":
+    time.sleep(60)
+usage = USAGE
+results = {
+    "answer": {"type": "result", "subtype": "success", "is_error": False, "result": "the answer", "num_turns": 1,
+               "total_cost_usd": USD, "usage": usage, "modelUsage": {"claude-opus-5-5": {}}},
+    "error": {"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "it broke",
+              "usage": usage, "total_cost_usd": USD},
+    "limit": {"type": "result", "subtype": "success", "is_error": True, "result": "You've hit your limit"},
+}
+print(json.dumps(results[step]))
+'''
+
+
+class FakeCLI:
+    def __init__(self, folder: Path):
+        self.folder = folder
+        folder.mkdir()
+        path = folder / "claude"
+        path.write_text(FAKE_CLAUDE.replace("PYTHON", sys.executable).replace("USAGE", repr(CLI_USAGE))
+                        .replace("USD", repr(CLI_CALL_USD)))
+        path.chmod(0o755)
+
+    def script(self, *steps: str) -> None:
+        (self.folder / "script.json").write_text(json.dumps(list(steps)))
+
+    def calls(self) -> list[dict]:
+        path = self.folder / "calls.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+@pytest.fixture
+def fake_cli(tmp_path, monkeypatch):
+    fake = FakeCLI(tmp_path / "bin")
+    monkeypatch.setenv("PATH", f"{fake.folder}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a key the CLI must not see")
+    monkeypatch.setenv("CLAUDECODE", "1")  # as when started from a Claude Code session
+    monkeypatch.setenv("DISABLE_PROMPT_CACHING", "0")
+    return fake
+
+
+CLI_MODELS = {"claude-opus-5-5": {"route": "cli", "effort": "low", "timeout": 30, "cache": "none"},
+              "claude-haiku-5-5": {"route": "cli", "effort": "low", "timeout": 30, "cache": "default"}}
+
+
+def test_a_cli_call_runs_claude_as_a_plain_model_without_caching_and_is_recorded(tmp_path, fake_cli):
+    port = proxy.serve(CLI_MODELS, tmp_path / "llm_calls")
+    answer = call(port, "claude-opus-5-5")
+
+    assert answer["choices"][0]["message"]["content"] == "the answer"
+    assert answer["usage"] == {"prompt_tokens": 5000, "completion_tokens": 2000, "total_tokens": 7000,
+                               "cost_usd": pytest.approx(CLI_CALL_USD)}
+    [sent] = fake_cli.calls()
+    argv = sent["argv"]
+    assert argv[:2] == ["-p", "--tools"] and argv[2] == "", "no tools"
+    for flag in ("--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"):
+        assert flag in argv
+    assert argv[argv.index("--setting-sources") + 1] == "" and argv[argv.index("--output-format") + 1] == "json"
+    assert argv[argv.index("--model") + 1] == "claude-opus-5-5" and argv[argv.index("--effort") + 1] == "low"
+    assert argv[argv.index("--system-prompt") + 1] == "the system message"
+    assert sent["stdin"] == "the prompt" and sent["cwd_files"] == [], "only the prompt, from an empty dir"
+    assert sent["env"]["DISABLE_PROMPT_CACHING"] == "1"
+    assert "ANTHROPIC_API_KEY" not in sent["env"] and "CLAUDECODE" not in sent["env"]
+
+    [record] = records(tmp_path / "llm_calls")
+    assert record["backend"] == "cli" and record["reasoning_effort"] == "low" and record["reasoning"] == ""
+    assert record["usage"] == CLI_USAGE and record["cost_usd"] == pytest.approx(CLI_CALL_USD)
+    assert record["extra"]["total_cost_usd"] == pytest.approx(CLI_CALL_USD) and record["extra"]["cache"] == "none"
+    assert record["extra"]["modelUsage"] == {"claude-opus-5-5": {}}
+
+
+def test_a_cli_model_with_caching_leaves_the_cli_its_own(tmp_path, fake_cli):
+    port = proxy.serve(CLI_MODELS, tmp_path / "llm_calls")
+    call(port, "claude-haiku-5-5")
+    [sent] = fake_cli.calls()
+    assert "DISABLE_PROMPT_CACHING" not in sent["env"]
+
+
+def test_each_model_goes_its_own_route(tmp_path, fake_api, fake_cli):
+    models = {"claude-opus-5-5": CLI_MODELS["claude-opus-5-5"], "claude-sonnet-5-5": {**MODELS["claude-sonnet-5-5"], "route": "api"}}
+    port = proxy.serve(models, tmp_path / "llm_calls")
+    call(port, "claude-opus-5-5")
+    call(port, "claude-sonnet-5-5")
+    assert len(fake_cli.calls()) == 1 and [r["model"] for r in fake_api.requests] == ["claude-sonnet-5-5"]
+    assert sorted(r["backend"] for r in records(tmp_path / "llm_calls")) == ["api", "cli"]
+
+
+def test_a_failed_cli_call_is_paid_recorded_and_an_error(tmp_path, fake_cli):
+    fake_cli.script("error")
+    meter = proxy.Meter(tmp_path)
+    port = proxy.serve(CLI_MODELS, tmp_path / "llm_calls", meter=meter)
+    with pytest.raises(urllib.error.HTTPError, match="502"):
+        call(port, "claude-opus-5-5")
+    [record] = records(tmp_path / "llm_calls")
+    assert record["response"] == "" and record["extra"]["error_text"] == "it broke"
+    assert meter.total == pytest.approx(CLI_CALL_USD)
+
+
+def test_a_cli_call_at_the_usage_limit_waits_and_is_recorded_once(tmp_path, fake_cli, monkeypatch):
+    fake_cli.script("limit", "limit")
+    monkeypatch.setattr(proxy, "LIMIT_RETRY_SECONDS", 0)
+    port = proxy.serve(CLI_MODELS, tmp_path / "llm_calls")
+    assert call(port, "claude-opus-5-5")["choices"][0]["message"]["content"] == "the answer"
+    assert len(fake_cli.calls()) == 3 and len(records(tmp_path / "llm_calls")) == 1
+
+
+def test_stopping_ends_the_cli_calls_in_flight(tmp_path, fake_cli):
+    fake_cli.script("hang")
+    port = proxy.serve(CLI_MODELS, tmp_path / "llm_calls")
+    failed = []
+    thread = threading.Thread(target=lambda: failed.append(pytest.raises(urllib.error.HTTPError, call, port, "claude-opus-5-5")))
+    started = time.time()
+    thread.start()
+    while not fake_cli.calls() and time.time() - started < 20:
+        time.sleep(0.1)
+    proxy.stop_calls()
+    thread.join(20)
+    assert failed and time.time() - started < 30, "the call ended without waiting out the fake's minute"
+
+
+def test_the_setup_needs_the_api_key_only_for_api_models(tmp_path, fake_cli, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    monkeypatch.setattr(run, "env_files", lambda: [tmp_path / ".env"])
+    config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
+    config["evo"].update(llm_models=["claude-opus-5-5"], novelty_llm_models=["claude-haiku-5-5"], embedding_model=None)
+    config["models"].update(CLI_MODELS)
+    assert run.routes(config) == {"cli"}
+    run.check_setup(config, "local")
+
+    config["evo"]["llm_models"] = ["claude-sonnet-5-5"]
+    assert run.routes(config) == {"api", "cli"}
+    with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"):
+        run.check_setup(config, "local")
+    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=from-the-file\n")
+    run.check_setup(config, "local")
+    assert os.environ["ANTHROPIC_API_KEY"] == "from-the-file"
+
+
+def test_keys_are_also_looked_up_in_the_main_checkouts_env():
+    files = run.env_files()
+    assert files[0] == run.ROOT / ".env"
+    assert all(path.name == ".env" for path in files) and len(files) in (1, 2)
+
+
 SEED = '''"""The seed's docstring.
 
 Second paragraph.
@@ -360,6 +529,17 @@ def test_a_scoring_failure_is_retried_and_finally_raised(monkeypatch):
         evaluate.score_with_retries(broken, "program.py", "military_history", "train")
 
 
+def api_config(tmp_path: Path) -> Path:
+    """The run's config through the API route: Sonnet, no novelty filter, full rewrites only."""
+    config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
+    config["evo"].update(llm_models=["claude-sonnet-5-5"], embedding_model=None, novelty_llm_models=None,
+                         patch_types=["full"], patch_type_probs=[1.0])
+    assert config["models"]["claude-sonnet-5-5"]["route"] == "api"
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(config))
+    return path
+
+
 def test_a_run_name_gives_the_arm_and_the_seed():
     name = run.RUN_NAME.fullmatch("sh-py-07")
     assert run.ARMS[name[1]] == "python" and int(name[2]) == 7
@@ -382,10 +562,7 @@ def test_stopping_a_run_ends_its_model_call_and_records_the_run(tmp_path, fake_a
     if not (data / "wikipedia" / "queries_dev").exists():
         pytest.skip("needs the dev sample")
     fake_api.script = ["hang"]
-    config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
-    config["evo"].update(embedding_model=None, novelty_llm_models=None, patch_types=["full"], patch_type_probs=[1.0])
-    config_path = tmp_path / "config.yaml"
-    config_path.write_text(yaml.safe_dump(config))
+    config_path = api_config(tmp_path)
     folder = tmp_path / "smoke" / "sh-mh-04"
     process = subprocess.Popen([sys.executable, "-m", "methods.shinka.run", str(folder), "--config", str(config_path),
                                 "--split", "dev", "--scorer", "local", "--generations", "2"], cwd=ROOT)
@@ -410,10 +587,7 @@ def test_a_whole_run_on_the_dev_sample(tmp_path, fake_api):
     if not (data / "wikipedia" / "queries_dev").exists():
         pytest.skip("needs the dev sample")
 
-    config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
-    config["evo"].update(embedding_model=None, novelty_llm_models=None, patch_types=["full"], patch_type_probs=[1.0])
-    config_path = tmp_path / "config.yaml"
-    config_path.write_text(yaml.safe_dump(config))
+    config_path = api_config(tmp_path)
     folder = tmp_path / "smoke" / "sh-mh-03"
     fake_api.script = ["max_tokens"]  # paid for, and retried by Shinka
 
@@ -465,10 +639,7 @@ def test_a_run_stops_starting_proposals_at_its_budget(tmp_path, fake_api):
     if not (data / "wikipedia" / "queries_dev").exists():
         pytest.skip("needs the dev sample")
 
-    config = yaml.safe_load((ROOT / "methods/shinka/config.yaml").read_text())
-    config["evo"].update(embedding_model=None, novelty_llm_models=None, patch_types=["full"], patch_type_probs=[1.0])
-    config_path = tmp_path / "config.yaml"
-    config_path.write_text(yaml.safe_dump(config))
+    config_path = api_config(tmp_path)
     folder = tmp_path / "smoke" / "sh-mh-05"
     budget = 1.5 * FAKE_CALL_USD  # reached by the second call
     subprocess.run([sys.executable, "-m", "methods.shinka.run", str(folder), "--config", str(config_path),

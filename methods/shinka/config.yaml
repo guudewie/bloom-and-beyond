@@ -4,9 +4,11 @@
 #   budget_usd    what a run may spend, the same for both methods: no new proposal starts after it
 #                 (methods/shinka/run.py). Priced per token type by methods/cost.py
 #   generations   only a cap, high enough never to end a run before its budget (Sonnet: about 80 at $5)
-#   models        per model, read by methods/shinka/proxy.py: effort; max_tokens, thinking and answer
-#                 together; timeout, seconds to wait for the stream's next bytes; cache, 5m to cache
-#                 the system message for 5 minutes or none
+#   models        per model, read by methods/shinka/proxy.py: route, api (Messages API, ANTHROPIC_API_KEY)
+#                 or cli (claude -p, the Claude login); effort; timeout; cache. Through the API:
+#                 max_tokens, thinking and answer together; timeout, seconds to wait for the stream's
+#                 next bytes; cache, 5m to cache the system message for 5 minutes or none. Through
+#                 the CLI: timeout, seconds for the whole call; cache none turns the CLI's caching off
 #   evo, db       Shinka's EvolutionConfig and DatabaseConfig. run.py rewrites each model name to
 #                 local/<name>@<proxy>, and adds the system message, the evaluator's arguments and
 #                 the budget as max_api_costs
@@ -16,11 +18,13 @@ generations: 500
 
 models:
   # No caching, as in Shinka's own Anthropic provider: every input token is uncached.
-  claude-sonnet-5-5: {effort: medium, max_tokens: 64000, timeout: 600, cache: none}
-  claude-haiku-5-5: {effort: low, max_tokens: 16000, timeout: 300, cache: none}   # the novelty judge
+  # Through the CLI until the API key is back (sh-mh-03, the Opus-low pilot); then route: api.
+  claude-opus-5-5: {route: cli, effort: low, timeout: 900, cache: none}
+  claude-sonnet-5-5: {route: api, effort: medium, max_tokens: 64000, timeout: 600, cache: none}
+  claude-haiku-5-5: {route: cli, effort: low, timeout: 300, cache: none}   # the novelty judge
 
 evo:
-  llm_models: [claude-sonnet-5-5]
+  llm_models: [claude-opus-5-5]
   llm_dynamic_selection: fixed       # one model, so no bandit
   patch_types: [diff, full, cross]
   patch_type_probs: [0.3, 0.5, 0.2]  # more rewrites than Shinka's 0.6, 0.3, 0.1

@@ -31,11 +31,13 @@ Writes to the run dir:
   shinka/        Shinka's own output: its database, one gen_<n>/ per program, its logs
   llm_calls/     every model call, with its cost (methods/shinka/proxy.py)
   embeddings.jsonl  the cost of every embedding, which doesn't go through the proxy
-and a row in runs/README.md when the run ends. Stop a run with SIGTERM or Ctrl-C: that records it, and
-ending the process ends its model calls.
+and a row in runs/README.md when the run ends. Stop a run with SIGTERM or Ctrl-C: that records it and
+ends its model calls. After `kill -9` or a crash, check for a `claude -p` left running.
 
-Needs: ANTHROPIC_API_KEY for the model calls and GEMINI_API_KEY for Shinka's novelty filter, each in
-the environment or .env, and for Modal the deployed scorer. In a worktree, set BLOOM_DATA.
+Needs: for models with `route: api` ANTHROPIC_API_KEY, for models with `route: cli` the Claude login
+(`claude auth status`); GEMINI_API_KEY for Shinka's novelty filter; and for Modal the deployed scorer.
+Keys come from the environment, else .env, else, in a worktree, the main checkout's .env. In a
+worktree, set BLOOM_DATA.
 
 Usage, from the repo root, in the background with a log:
   uv run python -m methods.shinka.run runs/final/sh-mh-01
@@ -155,6 +157,7 @@ def summarize(run: Path) -> dict:
         failures += bool(results[-1].get("container_died"))
     cpus = Counter("{vendor} {family}/{model}".format(**r["cpu"]) for r in results if r.get("cpu"))
     tokens: dict[str, Counter] = {}
+    cost_by_model: Counter = Counter()
     cli_cost = 0.0
     calls = failed_calls = 0
     for path in (run / "llm_calls").glob("*.json"):
@@ -163,6 +166,7 @@ def summarize(run: Path) -> dict:
         failed_calls += not call["response"].strip()
         cli_cost += call["extra"].get("total_cost_usd") or 0.0
         usage = call["usage"] or {}
+        cost_by_model[call["model"]] += call["cost_usd"]
         tokens.setdefault(call["model"], Counter()).update(
             {name: usage.get(name) or 0 for name in ("input_tokens", "cache_creation_input_tokens",
                                                      "cache_read_input_tokens", "output_tokens")}
@@ -173,6 +177,7 @@ def summarize(run: Path) -> dict:
             "scoring_failures": failures, "cpus": dict(cpus),
             "images": sorted({r["image_id"] for r in results if r.get("image_id")}),
             "model_calls": calls, "failed_model_calls": failed_calls, "tokens": tokens,
+            "cost_by_model_usd": {model: round(usd, 4) for model, usd in cost_by_model.items()},
             "cost_usd": round(cost["total_usd"], 4), "embeddings_usd": round(cost["embeddings_usd"], 4),
             # the CLI's own figure, a check on cost_usd's model calls; runs through the API have none
             "cli_cost_usd": round(cli_cost, 4) if cli_cost else None}
@@ -207,16 +212,46 @@ def finish(run: Path) -> None:
 
 # --- running ----------------------------------------------------------------------
 
+def env_files() -> list[Path]:
+    """Where keys are looked up after the environment: this checkout's .env, then the main checkout's."""
+    main = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+    return list(dict.fromkeys([ROOT / ".env", main / ".env"]))
+
+
+def require_key(name: str, needed_by: str) -> None:
+    """Put the key into the environment, where the proxy's client and Shinka read it, or stop."""
+    for path in env_files():
+        value = os.environ.get(name) or (dotenv_values(path).get(name) if path.exists() else None)
+        if value:
+            os.environ[name] = value
+            return
+    sys.exit(f"{needed_by} needs {name}, which is neither set nor in {' or '.join(map(str, env_files()))}")
+
+
+def routes(config: dict) -> set[str]:
+    """The routes of the models the run uses."""
+    used = [model for key in ("llm_models", "novelty_llm_models") for model in config["evo"].get(key) or []]
+    return {proxy.route(config["models"][model]) for model in used}
+
+
+def cli_version() -> str:
+    return subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()
+
+
 def check_setup(config: dict, scorer: str) -> None:
     """Stop here instead of in Shinka's retries."""
-    # The proxy's client reads the key from the environment; Shinka loads .env only later.
-    key = os.environ.get("ANTHROPIC_API_KEY") or dotenv_values(ROOT / ".env").get("ANTHROPIC_API_KEY")
-    if not key:
-        sys.exit(f"the model calls need ANTHROPIC_API_KEY, which is neither set nor in {ROOT / '.env'}")
-    os.environ["ANTHROPIC_API_KEY"] = key
+    if "api" in routes(config):
+        require_key("ANTHROPIC_API_KEY", "the models with route api")
+    if "cli" in routes(config):
+        if not shutil.which("claude"):
+            sys.exit("the models with route cli need the claude CLI, which isn't on the PATH")
+        status = subprocess.run(["claude", "auth", "status"], capture_output=True, text=True,
+                                env=proxy.cli_environment("none"))
+        if status.returncode:
+            sys.exit("claude isn't logged in: run claude auth login")
     embedding = config["evo"].get("embedding_model") or ""
-    if embedding.startswith("gemini") and not (os.environ.get("GEMINI_API_KEY") or dotenv_values(ROOT / ".env").get("GEMINI_API_KEY")):
-        sys.exit(f"{embedding} needs GEMINI_API_KEY, which is neither set nor in {ROOT / '.env'}")
+    if embedding.startswith("gemini"):
+        require_key("GEMINI_API_KEY", embedding)
     if scorer == "modal":
         import modal
 
@@ -299,8 +334,9 @@ def start(run: Path, config: dict, arm: str, seed: int, split: str, scorer: str,
         "run": run.name, "method": "shinka", "arm": arm, "seed": seed, "split": split, "scorer": scorer,
         "budget_usd": budget, "models": config["models"], "config": config, "port": port, "started": now(),
         **repo_state(),
-        "versions": {"shinka": version("shinka-evolve"),
-                     "anthropic": version("anthropic")},
+        "routes": sorted(routes(config)),
+        "versions": {"shinka": version("shinka-evolve"), "anthropic": version("anthropic"),
+                     **({"claude": cli_version()} if "cli" in routes(config) else {})},
     }
     write_shinka_config(run, config, port, manifest)
     write_manifest(run, manifest)
@@ -362,7 +398,9 @@ def main() -> None:
                       config["budget_usd"] if args.budget is None else args.budget)
 
     def stop(signum: int, frame: object) -> None:
-        """Record the run and exit, which closes the connections of its model calls and so ends them."""
+        """Record the run and end its model calls: exiting closes the API's connections, and the CLI's
+        processes would otherwise outlive it and keep spending."""
+        proxy.stop_calls()
         finish(run)
         os._exit(128 + signum)
 
