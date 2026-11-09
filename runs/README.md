@@ -27,3 +27,4 @@ One row per run. Each run's manifest.json has the rest.
 | smoke/sh-mh-03 | ShinkaEvolve | military_history | train | 19 | 0.5359 | 2.60 | c36e269 | 2026-11-08 |
 | final/cc-mh-01 | Claude Code | military_history | train | 23 | 0.6471 | 5.02 | b6f7de7 | 2026-11-09 |
 | final/cc-mh-03 | Claude Code | military_history | train | 5 | 0.6562 | 5.02 | 8c9fb8e | 2026-11-09 |
+| final/cc-mh-02 | Claude Code | military_history | train | 4 | 0.5811 | 5.04 | 5aa1cda | 2026-11-09 |
