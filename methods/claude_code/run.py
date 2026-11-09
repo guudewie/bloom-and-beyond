@@ -55,7 +55,9 @@ MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5")  # Haiku: 
 EFFORT = "medium"
 CLI_VERSION = "2.1.316"  # pinned, with the autoupdater off
 # No internet, as in CORAL's reported runs. Every other tool of the CLI is on, subagents included.
-DISALLOWED_TOOLS = ["WebFetch", "WebSearch"]
+# SendToProject(Context), switched on server-side after final/cc-mh-03 despite the pinned CLI, send to the
+# account's claude.ai projects: off, so every run has the tools cc-mh-01 and 03 had.
+DISALLOWED_TOOLS = ["WebFetch", "WebSearch", "SendToProject", "SendToProjectContext"]
 START_PROMPT = "Find the highest-scoring summary you can. CLAUDE.md has the task."
 # Idle rounds in a row (turns ended without a tool call) that end the run; see hooks.py.
 IDLE_STOP = 10

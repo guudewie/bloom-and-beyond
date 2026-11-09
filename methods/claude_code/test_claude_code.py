@@ -212,7 +212,8 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     argv = seen["argv"]
     assert argv[argv.index("--model") + 1] == "claude-opus-5-5" and argv[argv.index("--effort") + 1] == "medium"
     assert argv[argv.index("--permission-mode") + 1] == "bypassPermissions"
-    assert set(argv[argv.index("--disallowed-tools") + 1].split(",")) == {"WebFetch", "WebSearch"}  # subagents are on
+    assert set(argv[argv.index("--disallowed-tools") + 1].split(",")) == {
+        "WebFetch", "WebSearch", "SendToProject", "SendToProjectContext"}  # subagents are on
     assert "--max-budget-usd" not in argv  # the CLI would show the agent its budget (smoke/ar-mh-03)
     assert Path(seen["cwd"]) == (run_dir / "work").resolve()
     assert int(seen["environment"]["CLAUDE_CODE_STOP_HOOK_BLOCK_CAP"]) >= 1000
