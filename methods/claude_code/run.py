@@ -8,7 +8,8 @@ A run dir is named runs/<smoke|final>/cc-<mh|wp|py|cd>-<nn>, and a number is nev
   work/          the agent's working dir and git repository: summary.py (the arm's tuned seed),
                  CLAUDE.md, scratch/, and submissions/, which starts with the seed's score
   claude/        the CLI's config dir, with the transcripts the cost is computed from
-  log/           the CLI's output, CPU per tool call, and budget.json or idle.json when a rule ended the run
+  log/           the CLI's output, CPU per tool call, budget.json or idle.json when a rule ended the run,
+                 and on Modal earlyoom.txt, the memory watchdog's report
   manifest.json  the settings at start; finish adds the cost, the submissions and the best score
 
 On Modal the run dir lives on a volume of its own, mounted at /runs, and the training partitions on
@@ -67,8 +68,11 @@ SANDBOX_HOURS = 24  # Modal's maximum
 # Billed at max(request, use): a small request while the agent waits on the model, bursting when it studies data.
 SANDBOX_CPU = (1.0, 8.0)
 # 32 GiB limit: an n-gram count over all of an arm's partitions takes about 14 GB of hashes before
-# sorting, and scripts may run in parallel (subagents, background tasks). Going over kills the run.
+# sorting, and scripts may run in parallel (subagents, background tasks). Going over kills the whole
+# sandbox, CLI included (final/cc-mh-02), so on Modal a watchdog kills the largest process instead once
+# less than 10% is free, never the CLI: the agent sees its script killed and the run goes on.
 SANDBOX_MEMORY = (4096, 32768)
+WATCHDOG = "earlyoom -m 10 -r 60 --avoid '^(claude|node)$'"
 INDEX_HEADER = ("# Runs\n\nOne row per run. Each run's manifest.json has the rest.\n\n"
                 "| Run | Method | Arm | Split | Programs | Best fitness | Cost (USD) | Commit | Ended |\n"
                 "|---|---|---|---|---:|---:|---:|---|---|\n")
@@ -310,6 +314,8 @@ def image():
                           "git config --global user.email claude-code@localhost")
             .uv_sync()
             .env({"DISABLE_AUTOUPDATER": "1"})
+            # Last, so the layers above stay those of the runs before it (final/cc-mh-03 and earlier).
+            .apt_install("earlyoom")
             # Only what the agent runs: the submit command and its scorer client, and the hooks.
             .add_local_file(ROOT / "methods" / "feedback.py", "/repo/methods/feedback.py")
             .add_local_file(ROOT / "methods" / "cost.py", "/repo/methods/cost.py")
@@ -415,7 +421,9 @@ def start_sandbox(run: Path, manifest: dict, resume: bool) -> str:
     import modal
     remote = f"/runs{volume_path(run)}"
     environment = agent_environment(remote, "/repo", manifest["arm"], manifest["split"], manifest["budget_usd"])
-    command = agent_command(remote, "/repo", "python", manifest["model"], resume)
+    # The watchdog only here: earlyoom is Linux-only, and a local run has no memory limit.
+    command = (f"{WATCHDOG} >> {shlex.quote(remote)}/log/earlyoom.txt 2>&1 & "
+               + agent_command(remote, "/repo", "python", manifest["model"], resume))
     app = modal.App.lookup(APP, create_if_missing=True)
     sandbox = modal.Sandbox.create(
         "bash", "-c", command, app=app, image=image(), env=environment, name=run.name,
@@ -575,6 +583,10 @@ def main() -> None:
         if left <= 0:
             sys.exit("the budget is spent")
         manifest.pop("ended", None)
+        # The code may have changed since the start (final/cc-mh-02 resumed with the memory watchdog).
+        manifest.setdefault("resumes", []).append(
+            {"started": now(), "commit": git(ROOT, "rev-parse", "HEAD"),
+             "uncommitted": git(ROOT, "status", "--short").splitlines()})
         if manifest["where"] == "local":
             run_locally(run, manifest, resume=True)
             print(json.dumps(finish(run), indent=1))
