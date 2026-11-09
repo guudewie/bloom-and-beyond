@@ -210,7 +210,7 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
 
     seen = json.loads((fake_claude / "argv.json").read_text())
     argv = seen["argv"]
-    assert argv[argv.index("--model") + 1] == "claude-sonnet-5-5" and argv[argv.index("--effort") + 1] == "medium"
+    assert argv[argv.index("--model") + 1] == "claude-opus-5-5" and argv[argv.index("--effort") + 1] == "medium"
     assert argv[argv.index("--permission-mode") + 1] == "bypassPermissions"
     assert set(argv[argv.index("--disallowed-tools") + 1].split(",")) == {"WebFetch", "WebSearch"}  # subagents are on
     assert "--max-budget-usd" not in argv  # the CLI would show the agent its budget (smoke/ar-mh-03)
@@ -230,7 +230,7 @@ def test_a_local_run_stops_at_its_budget_and_is_recorded(fake_claude):
     starting = [json.loads(path.read_text()) for path in (run_dir / "work" / "submissions").glob("*.json")]
     assert sum(1 for s in starting if s.get("starting")) == 1 and len(starting) == 2
     assert summary["tool_calls"] == 3
-    assert manifest["model"] == "claude-sonnet-5-5" and manifest["budget_usd"] == budget
+    assert manifest["model"] == "claude-opus-5-5" and manifest["budget_usd"] == budget
 
     work = run_dir / "work"
     assert (work / "CLAUDE.md").exists() and not (work / "results.tsv").exists() and '"""' not in (work / "summary.py").read_text()[:5]
@@ -283,7 +283,8 @@ def test_only_scratch_data_stays_on_the_volume():
     assert run.scratch_data("work/scratch/cache/x.npy")
     assert not run.scratch_data("work/scratch/sim.py")
     assert not run.scratch_data("work/scratch/notes.md")
-    assert not run.scratch_data("work/scratch/sweep.log")
+    assert not run.scratch_data("work/scratch/b/exp.py")  # scripts in subfolders too
+    assert run.scratch_data("work/scratch/sweep.log")  # a script's output: in the transcript already
     assert not run.scratch_data("work/parts.pkl")
     assert not run.scratch_data("log/stream.jsonl")
 

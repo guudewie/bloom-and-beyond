@@ -20,7 +20,7 @@ secret claude-oauth holding CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`),
 worktree, BLOOM_DATA set to the data dir.
 
 Usage, from the repo root:
-  uv run python -m methods.claude_code.run start runs/smoke/cc-mh-01 --model claude-opus-5-5 --budget 5
+  uv run python -m methods.claude_code.run start runs/smoke/cc-mh-01 --budget 5     # Opus unless --model
   uv run python -m methods.claude_code.run status runs/smoke/cc-mh-01   # running or ended, spend, submissions
   uv run python -m methods.claude_code.run watch runs/smoke/cc-mh-01    # follow the agent live; Ctrl-C leaves it running
   uv run python -m methods.claude_code.run finish runs/smoke/cc-mh-01   # once it has ended: copy back and record
@@ -356,7 +356,10 @@ def download_parts(run: Path, parts: tuple[str, ...]) -> None:
 
 # Of work/scratch/ only the agent's scripts and notes come back: its data (pickles, arrays) ran to 10 GB in
 # smoke/cc-mh-11 and 250 MB in cc-mh-10, and the outer repo would commit it once finish drops .gitignore.
-SCRATCH_KEPT = (".py", ".txt", ".md", ".log")
+# No *.log: a script's output. What the agent read of it is in the transcript (final/cc-mh-01 left out
+# only the per-cell lines of its sweep logs, which it filtered out itself).
+# The root .gitignore keeps the same files.
+SCRATCH_KEPT = (".py", ".txt", ".md")
 
 
 def scratch_data(relative: str) -> bool:
@@ -523,7 +526,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=("start", "status", "watch", "finish", "stop", "resume"))
     parser.add_argument("run", type=Path)
-    parser.add_argument("--model", choices=MODELS, default="claude-sonnet-5-5")
+    parser.add_argument("--model", choices=MODELS, default="claude-opus-5-5")
     parser.add_argument("--budget", type=float, default=5.0, help="USD at API list prices, methods/cost.py (default 5)")
     parser.add_argument("--split", choices=("train", "dev"), default="train", help="dev: check the wiring only")
     parser.add_argument("--local", action="store_true", help="run on this machine, for tests")

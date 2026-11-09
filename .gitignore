@@ -14,8 +14,10 @@ __pycache__/
 *.sqlite-shm
 *.sqlite-wal
 runs/*/scratch/
-# The agent's scratch data (cached partitions, counts): keep its scripts and notes only.
-runs/**/scratch/*
-!runs/**/scratch/*.py
-!runs/**/scratch/*.txt
-!runs/**/scratch/*.md
+# The agent's scratch data (cached partitions, counts, script output): keep its scripts and notes
+# only, in subfolders too, as methods/claude_code/run.py's SCRATCH_KEPT does.
+runs/**/scratch/**
+!runs/**/scratch/**/
+!runs/**/scratch/**/*.py
+!runs/**/scratch/**/*.txt
+!runs/**/scratch/**/*.md
