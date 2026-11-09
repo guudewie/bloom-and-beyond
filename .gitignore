@@ -5,8 +5,9 @@ __pycache__/
 *.tmp
 .DS_Store
 .env
-# Personal notes, kept out of the repo.
+# Personal notes and editor settings, kept out of the repo.
 /notes/
+/.vscode/
 
 # Large or regenerable parts of a run.
 # SQLite's files next to an open database (Shinka's programs.sqlite); they vanish when it closes.
