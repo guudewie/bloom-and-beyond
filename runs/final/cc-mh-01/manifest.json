@@ -1,0 +1,109 @@
+{
+  "run": "final/cc-mh-01",
+  "started_as": "smoke/cc-mh-15",
+  "method": "claude_code",
+  "arm": "military_history",
+  "split": "train",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "budget_usd": 5.0,
+  "idle_stop": 10,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/military_history_train",
+  "commit": "b6f7de73b6f0633971d28bfa6b130ef3917d5409",
+  "uncommitted": [
+    "?? runs/smoke/cc-mh-15/"
+  ],
+  "starting_fitness": 0.4758473588630878,
+  "started": "2026-11-08T19:54:49+00:00",
+  "where": "modal",
+  "volume": "bloom-run-smoke-cc-mh-15",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      32768
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M6YBMRZXNXGP2FA35KQ0AVTA"
+    ]
+  },
+  "ended": "2026-11-09T00:28:41+00:00",
+  "summary": {
+    "submissions": 23,
+    "starting_fitness": 0.4758473588630878,
+    "best_fitness": 0.6470841211380643,
+    "scoring_failures": 0,
+    "cost_usd": 5.020385,
+    "budget_usd": 5.0,
+    "over_budget_usd": 0.020385,
+    "stopped_by_budget": true,
+    "stopped_by_idle": false,
+    "model_calls": 88,
+    "models": {
+      "claude-opus-5-5": {
+        "calls": 88,
+        "cost_usd": 5.020385,
+        "tokens": {
+          "input_tokens": 178,
+          "cache_write_1h": 148741,
+          "cache_write_5m": 0,
+          "cache_read_input_tokens": 9031623,
+          "output_tokens": 101171
+        }
+      }
+    },
+    "cli_cost_usd": 5.020385,
+    "sessions": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 89,
+        "duration_ms": 16397700,
+        "total_cost_usd": 5.0203846,
+        "stop_reason": "tool_use",
+        "result": ""
+      }
+    ],
+    "tool_calls": 87,
+    "tool_cpu_seconds": 12651.5,
+    "scoring_cpu_seconds": 8636.0,
+    "cpus": [
+      "{\"family\": \"25\", \"mhz\": \"2449.994\", \"model\": \"1\", \"region\": \"eu-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2449.998\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2450.000\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2871.783\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"2875.692\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3018.208\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3073.358\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3079.124\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3082.435\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3092.885\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3094.869\", \"model\": \"1\", \"region\": \"uk\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3116.033\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3698.761\", \"model\": \"17\", \"region\": \"ap\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3699.567\", \"model\": \"17\", \"region\": \"eu-north\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3699.675\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3700.234\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3700.618\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3701.874\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"6\", \"mhz\": \"2699.998\", \"model\": \"143\", \"region\": \"eu-west\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3099.982\", \"model\": \"85\", \"region\": \"ap-northeast\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3500.000\", \"model\": \"106\", \"region\": \"us-west\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3599.964\", \"model\": \"85\", \"region\": \"ap-south\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3599.995\", \"model\": \"85\", \"region\": \"ap-south\", \"vendor\": \"GenuineIntel\"}",
+      "{\"family\": \"6\", \"mhz\": \"3600.278\", \"model\": \"85\", \"region\": \"ap-south\", \"vendor\": \"GenuineIntel\"}"
+    ],
+    "images": [
+      "im-RuF6i18orRyK8YJzHn5LKg"
+    ]
+  }
+}
