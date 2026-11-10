@@ -1,0 +1,94 @@
+{
+  "run": "final/cc-wp-03",
+  "method": "claude_code",
+  "arm": "wikipedia",
+  "split": "train",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "budget_usd": 5.0,
+  "idle_stop": 10,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch",
+    "SendToProject",
+    "SendToProjectContext"
+  ],
+  "data_dir": "/data/wikipedia/partitions_250kb/evolution_wikipedia",
+  "commit": "1c6338e26f046eacc40713f0ce7f12725b2a6555",
+  "uncommitted": [
+    "?? runs/final/cc-wp-01/",
+    "?? runs/final/cc-wp-02/",
+    "?? runs/final/cc-wp-03/"
+  ],
+  "starting_fitness": 0.4792046478575917,
+  "started": "2026-11-09T21:42:43+00:00",
+  "where": "modal",
+  "volume": "bloom-run-final-cc-wp-03",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      32768
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M71473V3FZBP610QN0F7GTNW"
+    ]
+  },
+  "ended": "2026-11-10T00:30:46+00:00",
+  "summary": {
+    "submissions": 5,
+    "starting_fitness": 0.4792046478575917,
+    "best_fitness": 0.5801022595603037,
+    "scoring_failures": 0,
+    "cost_usd": 5.020261,
+    "budget_usd": 5.0,
+    "over_budget_usd": 0.020261,
+    "stopped_by_budget": true,
+    "stopped_by_idle": false,
+    "model_calls": 69,
+    "models": {
+      "claude-opus-5-5": {
+        "calls": 69,
+        "cost_usd": 5.020261,
+        "tokens": {
+          "input_tokens": 138,
+          "cache_write_1h": 155567,
+          "cache_write_5m": 0,
+          "cache_read_input_tokens": 6969163,
+          "output_tokens": 119067
+        }
+      }
+    },
+    "cli_cost_usd": 5.020261,
+    "sessions": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 72,
+        "duration_ms": 9963273,
+        "total_cost_usd": 5.0202606,
+        "stop_reason": "tool_use",
+        "result": ""
+      }
+    ],
+    "tool_calls": 69,
+    "tool_cpu_seconds": 7254.8,
+    "scoring_cpu_seconds": 6169.3,
+    "cpus": [
+      "{\"family\": \"23\", \"mhz\": \"3221.407\", \"model\": \"49\", \"region\": \"ap\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3014.723\", \"model\": \"1\", \"region\": \"ap-northeast\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3087.648\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3092.347\", \"model\": \"1\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3097.190\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3686.034\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}"
+    ],
+    "images": [
+      "im-S3MeFeCBDKc1T7OAmtkHS5"
+    ]
+  }
+}

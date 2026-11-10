@@ -1,0 +1,1 @@
+- [Progress](partition-summary-progress.md) — scores so far, what failed, scratch tooling
