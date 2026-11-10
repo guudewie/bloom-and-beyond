@@ -29,3 +29,4 @@ One row per run. Each run's manifest.json has the rest.
 | final/cc-mh-03 | Claude Code | military_history | train | 5 | 0.6562 | 5.02 | 8c9fb8e | 2026-11-09 |
 | final/cc-mh-02 | Claude Code | military_history | train | 4 | 0.5811 | 5.04 | 5aa1cda | 2026-11-09 |
 | final/cc-wp-01 | Claude Code | wikipedia | train | 2 | 0.6159 | 5.01 | 1c6338e | 2026-11-10 |
+| final/cc-wp-02 | Claude Code | wikipedia | train | 6 | 0.6644 | 5.16 | 1c6338e | 2026-11-10 |
