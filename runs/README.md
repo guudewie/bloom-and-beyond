@@ -35,3 +35,4 @@ One row per run. Each run's manifest.json has the rest.
 | final/cc-py-02 | Claude Code | python | train | 9 | 0.8746 | 5.10 | 84aade2 | 2026-11-10 |
 | final/cc-py-03 | Claude Code | python | train | 3 | 0.8471 | 5.01 | 84aade2 | 2026-11-10 |
 | final/cc-cd-01 | Claude Code | code | train | 4 | 0.9306 | 5.11 | 30834ff | 2026-11-10 |
+| final/cc-cd-02 | Claude Code | code | train | 4 | 0.9245 | 5.02 | 30834ff | 2026-11-10 |
