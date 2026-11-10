@@ -31,3 +31,4 @@ One row per run. Each run's manifest.json has the rest.
 | final/cc-wp-01 | Claude Code | wikipedia | train | 2 | 0.6159 | 5.01 | 1c6338e | 2026-11-10 |
 | final/cc-wp-02 | Claude Code | wikipedia | train | 6 | 0.6644 | 5.16 | 1c6338e | 2026-11-10 |
 | final/cc-wp-03 | Claude Code | wikipedia | train | 5 | 0.5801 | 5.02 | 1c6338e | 2026-11-10 |
+| final/cc-py-01 | Claude Code | python | train | 6 | 0.8873 | 5.08 | 84aade2 | 2026-11-10 |

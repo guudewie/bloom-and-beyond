@@ -1,0 +1,77 @@
+RW = 128
+RMASK = (1 << RW) - 1
+SALTS = (0x1234567, 0x7654321, 0x5555555)
+OVER = 1.005
+
+
+def keyhash(codes, salt):
+    h = (codes + np.uint64(salt)) * np.uint64(0x9E3779B97F4A7C15)
+    h ^= h >> np.uint64(29)
+    h2 = h * np.uint64(0xBF58476D1CE4E5B9)
+    h2 ^= h2 >> np.uint64(32)
+    h3 = h2 * np.uint64(0x94D049BB133111EB)
+    h3 ^= h3 >> np.uint64(29)
+    h4 = h3 * np.uint64(0xD6E8FEB86659FD93)
+    h4 ^= h4 >> np.uint64(31)
+    c = [a | (b << 64) for a, b in zip((h2 | np.uint64(1)).tolist(), h4.tolist())]
+    return (h >> np.uint64(32)), c, ((h3 >> np.uint64(40)) & np.uint64(1))
+
+
+def subset_u(codes, sh=None):
+    h = (codes ^ np.uint64(0x2545F4914F6CDD1D)) * np.uint64(0xD6E8FEB86659FD93)
+    h ^= h >> np.uint64(32)
+    u = (h >> np.uint64(48))  # 16-bit uniform
+    if sh is not None and sh.mid is not None and len(sh.mid) and len(codes):
+        k = np.minimum(np.searchsorted(sh.mid, codes), len(sh.mid) - 1)
+        inm = sh.mid[k] == codes
+        if PREF == 'rare':
+            inm = ~inm
+        u = np.where(inm, np.uint64(32768) + (u >> np.uint64(1)), u >> np.uint64(1))
+    return u
+
+
+def ribbon_build(codes, m, salt):
+    hs, cs, bs = keyhash(codes, salt)
+    starts = ((hs * np.uint64(m - RW + 1)) >> np.uint64(32)).tolist()
+    rows = [0] * m
+    rhs = [0] * m
+    for s, c, b in zip(starts, cs, bs.tolist()):
+        while True:
+            r = rows[s]
+            if r == 0:
+                rows[s] = c
+                rhs[s] = b
+                break
+            c ^= r
+            b ^= rhs[s]
+            if c == 0:
+                if b:
+                    return None
+                break
+            tz = (c & -c).bit_length() - 1
+            s += tz
+            c >>= tz
+    sol = bytearray((m + 7) // 8)
+    wv = 0
+    wm = (1 << (RW - 1)) - 1
+    for i in range(m - 1, -1, -1):
+        r = rows[i]
+        bit = (rhs[i] ^ (((r >> 1) & wv).bit_count() & 1)) if r else 0
+        if bit:
+            sol[i >> 3] |= 1 << (i & 7)
+        wv = ((wv << 1) | bit) & wm
+    return bytes(sol)
+
+
+def ribbon_fit(codes, maxbits, salt):
+    """smallest working m (>=) around OVER*n; returns (m, sol) or None"""
+    n = len(codes)
+    m = max(int(n * OVER) + RW, RW + 8)
+    while m <= maxbits:
+        sol = ribbon_build(codes, m, salt)
+        if sol is not None:
+            return m, sol
+        m = int(m * 1.005) + 8
+    return None
+
+

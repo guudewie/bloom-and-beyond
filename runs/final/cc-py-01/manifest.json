@@ -1,0 +1,94 @@
+{
+  "run": "final/cc-py-01",
+  "method": "claude_code",
+  "arm": "python",
+  "split": "train",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "budget_usd": 5.0,
+  "idle_stop": 10,
+  "cli_version": "2.1.316",
+  "disallowed_tools": [
+    "WebFetch",
+    "WebSearch",
+    "SendToProject",
+    "SendToProjectContext"
+  ],
+  "data_dir": "/data/theStack/partitions_250kb/python_train",
+  "commit": "84aade27288d2c4f488decbac91d77a7700d9401",
+  "uncommitted": [
+    "?? runs/final/cc-py-01/",
+    "?? runs/final/cc-wp-03/"
+  ],
+  "starting_fitness": 0.7560286437679646,
+  "started": "2026-11-10T00:22:39+00:00",
+  "where": "modal",
+  "volume": "bloom-run-final-cc-py-01",
+  "sandbox": {
+    "cpu": [
+      1.0,
+      8.0
+    ],
+    "memory_mib": [
+      4096,
+      32768
+    ],
+    "hours": 24,
+    "ids": [
+      "sb-01M71DBXPFMR781D6XVKAFKFWH"
+    ]
+  },
+  "ended": "2026-11-10T11:11:58+00:00",
+  "summary": {
+    "submissions": 6,
+    "starting_fitness": 0.7560286437679646,
+    "best_fitness": 0.887304841306197,
+    "scoring_failures": 0,
+    "cost_usd": 5.081572,
+    "budget_usd": 5.0,
+    "over_budget_usd": 0.081572,
+    "stopped_by_budget": true,
+    "stopped_by_idle": false,
+    "model_calls": 71,
+    "models": {
+      "claude-opus-5-5": {
+        "calls": 71,
+        "cost_usd": 5.081572,
+        "tokens": {
+          "input_tokens": 142,
+          "cache_write_1h": 158439,
+          "cache_write_5m": 0,
+          "cache_read_input_tokens": 7152661,
+          "output_tokens": 119148
+        }
+      }
+    },
+    "cli_cost_usd": 5.081572,
+    "sessions": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 73,
+        "duration_ms": 9037661,
+        "total_cost_usd": 5.081572200000001,
+        "stop_reason": "tool_use",
+        "result": ""
+      }
+    ],
+    "tool_calls": 71,
+    "tool_cpu_seconds": 4493.9,
+    "scoring_cpu_seconds": 12749.7,
+    "cpus": [
+      "{\"family\": \"25\", \"mhz\": \"2550.037\", \"model\": \"17\", \"region\": \"ap\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3091.829\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3092.906\", \"model\": \"1\", \"region\": \"ap-northeast\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3099.750\", \"model\": \"1\", \"region\": \"us-west\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3697.871\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3699.247\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}",
+      "{\"family\": \"25\", \"mhz\": \"3700.093\", \"model\": \"17\", \"region\": \"us-east\", \"vendor\": \"AuthenticAMD\"}"
+    ],
+    "images": [
+      "im-S3MeFeCBDKc1T7OAmtkHS5"
+    ]
+  }
+}

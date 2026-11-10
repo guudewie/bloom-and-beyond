@@ -1,0 +1,82 @@
+# ---------------- bit coding
+def gamma_bits(v):  # v>=1
+    nb = v.bit_length()
+    return [0] * (nb - 1) + [(v >> (nb - 1 - i)) & 1 for i in range(nb)]
+
+
+def gamma_read(bits, pos):
+    z = 0
+    while bits[pos + z] == 0:
+        z += 1
+    v = 0
+    for i in range(z + 1):
+        v = (v << 1) | int(bits[pos + z + i])
+    return v, pos + 2 * z + 1
+
+
+def rice_cost(pos_list, u, k):
+    n = len(pos_list)
+    if n == 0:
+        return 0
+    gaps = np.diff(np.concatenate(([-1], pos_list))) - 1
+    return int((gaps >> k).sum()) + n * (k + 1)
+
+
+def encode_bin(x, out):
+    """x: bool array. append bits to out (list of np arrays)."""
+    u = len(x)
+    if u == 0:
+        return
+    ones = np.flatnonzero(x)
+    zeros = np.flatnonzero(~x)
+    best = (u + 2, 'raw', None, None)
+    for kind, lst in (('o', ones), ('z', zeros)):
+        n = len(lst)
+        for k in range(0, 8):
+            c = rice_cost(lst, u, k) + 2 + 3 + 2 * (n + 1).bit_length() - 1
+            if c < best[0]:
+                best = (c, kind, k, lst)
+    _, kind, k, lst = best
+    if kind == 'raw':
+        out.append(np.array([0, 0], np.uint8)); out.append(x.astype(np.uint8)); return
+    out.append(np.array([1, 0] if kind == 'o' else [0, 1], np.uint8))
+    out.append(np.array([(k >> i) & 1 for i in range(3)], np.uint8))
+    out.append(np.array(gamma_bits(len(lst) + 1), np.uint8))
+    n = len(lst)
+    if n == 0:
+        return
+    gaps = np.diff(np.concatenate(([-1], lst))) - 1
+    q = gaps >> k
+    un = np.zeros(int(q.sum()) + n, np.uint8)
+    un[np.cumsum(q + 1) - 1] = 1
+    out.append(un)
+    if k:
+        out.append(((gaps[:, None] >> np.arange(k)) & 1).astype(np.uint8).ravel())
+
+
+def decode_bin(bits, pos, u):
+    if u == 0:
+        return np.zeros(0, bool), pos
+    m = (int(bits[pos]), int(bits[pos + 1])); pos += 2
+    if m == (0, 0):
+        return bits[pos:pos + u].astype(bool), pos + u
+    k = int(bits[pos]) | int(bits[pos + 1]) << 1 | int(bits[pos + 2]) << 2; pos += 3
+    n, pos = gamma_read(bits, pos); n -= 1
+    x = np.zeros(u, bool)
+    if n:
+        ones = np.flatnonzero(bits[pos:])[:n]
+        q = np.diff(np.concatenate(([-1], ones))) - 1
+        pos += int(ones[-1]) + 1
+        if k:
+            r = (bits[pos:pos + n * k].reshape(n, k).astype(np.int64) << np.arange(k)).sum(1)
+            pos += n * k
+        else:
+            r = 0
+        gaps = (q << k) | r
+        x[np.cumsum(gaps + 1) - 1] = True
+    if m == (0, 1):
+        x = ~x
+    return x, pos
+
+
+def coded_mask(sh, li, prev):
