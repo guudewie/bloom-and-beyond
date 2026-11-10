@@ -1,0 +1,340 @@
+"""Hybrid partition summary.
+
+Frequent n-grams (lengths in SPEC, document frequency above a threshold learned by train) form a
+shared dictionary; each partition stores, exactly, which dictionary entries it lacks (or has, for
+bands where presence is the rarer event) as Rice-coded gap lists per df band. All 4-grams outside the
+dictionary go into a one-hash Bloom filter that fills the remaining bytes.
+
+may_contain returns False only when some n-gram of the query is a dictionary entry the partition
+provably lacks, or a non-dictionary 4-gram whose Bloom bit is clear.
+"""
+import math
+import struct
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 9423
+STEP = 3
+CHUNK = 150
+# (n, df threshold) of the exact dictionary
+SPEC = ((4, 0.25), (6, 0.6), (8, 0.6), (12, 0.6), (16, 0.6))
+BLOOM_N = 4
+EDGES = (0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.98, 0.995, 1.01)
+M64 = (1 << 64) - 1
+P_HASH = 0x100000001B3
+C_BLOOM = 0x9E3779B97F4A7C15
+
+
+def codes_of(buf: np.ndarray, n: int) -> np.ndarray:
+    w = max(len(buf) - n + 1, 0)
+    if n <= 8:
+        c = np.zeros(w, dtype=np.uint64)
+        for j in range(n):
+            c |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+        return c
+    h = np.zeros(w, dtype=np.uint64)
+    for j in range(n):
+        h = (h * np.uint64(P_HASH)) ^ buf[j:j + w].astype(np.uint64)
+    return h
+
+
+def code_py(s: bytes, n: int) -> int:
+    if n <= 8:
+        return int.from_bytes(s, "little")
+    h = 0
+    for b in s:
+        h = ((h * P_HASH) & M64) ^ b
+    return h
+
+
+def keyhash_np(codes):
+    return (codes * np.uint64(2654435761 + BLOOM_N * 1000003)) ^ (codes >> np.uint64(29))
+
+
+def keyhash_py(c):
+    return ((c * (2654435761 + BLOOM_N * 1000003)) & M64) ^ (c >> 29)
+
+
+# ---------------------------------------------------------------- train
+
+def train(partitions) -> bytes:
+    acc = {n: [] for n, _ in SPEC}
+    raw = {n: {} for n, _ in SPEC}
+    pending = {n: [] for n, _ in SPEC}
+    texts = []
+    total = 0
+
+    def flush():
+        for n, t in SPEC:
+            if not pending[n]:
+                continue
+            g, c = np.unique(np.concatenate([u for u, _ in pending[n]]), return_counts=True)
+            keep = c >= max(1, int(0.5 * t * len(texts)))
+            g, c = g[keep], c[keep]
+            acc[n].append((g, c))
+            if n > 8:
+                missing = np.array([x for x in g.tolist() if x not in raw[n]], dtype=np.uint64)
+                for (u, first), buf in zip(pending[n], texts):
+                    if not len(missing):
+                        break
+                    at = np.minimum(np.searchsorted(u, missing), len(u) - 1)
+                    hit = u[at] == missing
+                    for x, p in zip(missing[hit].tolist(), first[at[hit]].tolist()):
+                        raw[n][x] = bytes(buf[p:p + n])
+                    missing = missing[~hit]
+            pending[n] = []
+        texts.clear()
+
+    for i, text in enumerate(partitions):
+        if i % STEP:
+            continue
+        buf = np.frombuffer(text, dtype=np.uint8)
+        for n, _ in SPEC:
+            if n > 8:
+                pending[n].append(np.unique(codes_of(buf, n), return_index=True))
+            else:
+                pending[n].append((np.unique(codes_of(buf, n)), None))
+        texts.append(buf)
+        total += 1
+        if len(texts) == CHUNK:
+            flush()
+    if texts:
+        flush()
+    out = [struct.pack("<I", len(SPEC))]
+    for n, t in SPEC:
+        g = np.concatenate([a for a, _ in acc[n]])
+        c = np.concatenate([b for _, b in acc[n]])
+        g, inv = np.unique(g, return_inverse=True)
+        cnt = np.bincount(inv, weights=c)
+        f = cnt / max(total, 1)
+        sel = f >= t
+        g, f = g[sel], f[sel]
+        order = np.argsort(-f, kind="stable")
+        g, f = g[order], f[order]
+        q = np.minimum(np.round(f * 1000), 1000).astype("<u2")
+        if n <= 8:
+            rawb = b"".join(int(x).to_bytes(8, "little")[:n] for x in g.tolist())
+        else:
+            rawb = b"".join(raw[n][x] for x in g.tolist())
+        out.append(struct.pack("<II", n, len(g)))
+        out.append(rawb)
+        out.append(q.tobytes())
+    return b"".join(out)
+
+
+# ---------------------------------------------------------------- shared parsing
+
+_SHARED = {}
+
+
+def parse_shared(shared: bytes):
+    got = _SHARED.get(shared)
+    if got is not None:
+        return got
+    (ns,) = struct.unpack_from("<I", shared, 0)
+    off = 4
+    dicts = []
+    for _ in range(ns):
+        n, cnt = struct.unpack_from("<II", shared, off)
+        off += 8
+        rawb = shared[off:off + n * cnt]
+        off += n * cnt
+        q = np.frombuffer(shared, dtype="<u2", count=cnt, offset=off).astype(np.float64) / 1000
+        off += 2 * cnt
+        strings = [rawb[i * n:(i + 1) * n] for i in range(cnt)]
+        g = np.array([code_py(x, n) for x in strings], dtype=np.uint64)
+        b = np.searchsorted(np.array(EDGES), q, side="right")
+        bands = []
+        start = 0
+        while start < cnt:
+            end = start
+            while end < cnt and b[end] == b[start] and end - start < 60000:
+                end += 1
+            polarity = 1 if q[start:end].mean() >= 0.5 else 0  # 1: store absent ids
+            bands.append((start, end, polarity))
+            start = end
+        sorter = np.argsort(g)
+        lookup = {int(x): i for i, x in enumerate(g.tolist())}
+        # sub-gram dependencies on smaller dictionaries: (dict index, ids array (cnt, k) with -1 = none)
+        deps = []
+        for dj, (m, _, _, _, lk, _, _) in enumerate(dicts):
+            k = n - m + 1
+            sub = np.full((cnt, k), -1, dtype=np.int64)
+            for i, x in enumerate(strings):
+                for o in range(k):
+                    v = lk.get(code_py(x[o:o + m], m))
+                    if v is not None:
+                        sub[i, o] = v
+            deps.append((dj, sub))
+        dicts.append((n, g[sorter], sorter, bands, lookup, deps, strings))
+    got = dicts
+    _SHARED[shared] = got
+    return got
+
+
+def eligible(deps, pres_list, cnt):
+    """Entries whose sub-grams in smaller dictionaries are all present."""
+    ok = np.ones(cnt, dtype=bool)
+    for dj, sub in deps:
+        p = np.concatenate([pres_list[dj], [True]])
+        ok &= p[sub].all(axis=1)
+    return ok
+
+
+# ---------------------------------------------------------------- bit IO
+
+def rice_encode(ids: np.ndarray, out: list):
+    """Append bits (list of np bool arrays) coding the sorted ids."""
+    k = len(ids)
+    gaps = np.diff(np.concatenate([[-1], ids])) - 1 if k else np.zeros(0, np.int64)
+    best_r, best_c = 0, None
+    for r in range(16):
+        c = k * (r + 1) + int((gaps >> r).sum())
+        if best_c is None or c < best_c:
+            best_r, best_c = r, c
+    r = best_r
+    hdr = np.array([(k >> i) & 1 for i in range(16)] + [(r >> i) & 1 for i in range(4)], dtype=bool)
+    out.append(hdr)
+    if k == 0:
+        return
+    qs = gaps >> r
+    unary = np.zeros(int(qs.sum()) + k, dtype=bool)
+    unary[np.cumsum(qs + 1) - 1] = True
+    out.append(unary)
+    if r:
+        rem = gaps & ((1 << r) - 1)
+        out.append(((rem[:, None] >> np.arange(r)) & 1).astype(bool).ravel())
+
+
+def rice_decode(bits: np.ndarray, pos: int):
+    k = int(bits[pos:pos + 16].dot(1 << np.arange(16)))
+    r = int(bits[pos + 16:pos + 20].dot(1 << np.arange(4)))
+    pos += 20
+    if k == 0:
+        return np.zeros(0, np.int64), pos
+    ones = np.flatnonzero(bits[pos:])[:k]
+    qs = np.diff(np.concatenate([[-1], ones])) - 1
+    pos += int(ones[-1]) + 1
+    if r:
+        rem = bits[pos:pos + k * r].reshape(k, r).astype(np.int64).dot(1 << np.arange(r))
+        pos += k * r
+    else:
+        rem = 0
+    gaps = (qs << r) + rem
+    ids = np.cumsum(gaps + 1) - 1
+    return ids, pos
+
+
+# ---------------------------------------------------------------- build
+
+def build(text: bytes, shared: bytes) -> bytes:
+    budget = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    dicts = parse_shared(shared)
+    buf = np.frombuffer(text, dtype=np.uint8)
+    out = []
+    bloom_codes = None
+    pres_list = []
+    for n, gsorted, sorter, bands, _, deps, _ in dicts:
+        codes = np.unique(codes_of(buf, n))
+        cnt = len(gsorted)
+        present = np.zeros(cnt, dtype=bool)
+        if cnt and len(codes):
+            at = np.minimum(np.searchsorted(gsorted, codes), cnt - 1)
+            hit = gsorted[at] == codes
+            present[sorter[at[hit]]] = True
+            if n == BLOOM_N:
+                bloom_codes = codes[~hit]
+        elif n == BLOOM_N:
+            bloom_codes = codes
+        ok = eligible(deps, pres_list, cnt)
+        assert not (present & ~ok).any()
+        for start, end, polarity in bands:
+            seg = present[start:end][ok[start:end]]
+            ids = np.flatnonzero(~seg if polarity else seg)
+            rice_encode(ids, out)
+        pres_list.append(present)
+    bits = np.concatenate(out) if out else np.zeros(0, bool)
+    head = np.packbits(bits, bitorder="little").tobytes()
+    m = (budget - len(head)) * 8
+    if m <= 0:
+        raise ValueError("exact part over budget")
+    bloom = np.zeros(m, dtype=bool)
+    if bloom_codes is not None and len(bloom_codes):
+        h = keyhash_np(bloom_codes)
+        pos = ((h * np.uint64(C_BLOOM)) >> np.uint64(32)) % np.uint64(m)
+        bloom[pos.astype(np.int64)] = True
+    return head + np.packbits(bloom, bitorder="little").tobytes()
+
+
+# ---------------------------------------------------------------- query
+
+_DECODED = {}
+_QUERIES = {}
+
+
+def decode(summary: bytes, dicts):
+    bits = np.unpackbits(np.frombuffer(summary, dtype=np.uint8), bitorder="little").astype(bool)
+    pos = 0
+    pres = []
+    plist = []
+    for n, gsorted, sorter, bands, _, deps, _ in dicts:
+        present = np.zeros(len(gsorted), dtype=bool)
+        ok = eligible(deps, plist, len(gsorted))
+        for start, end, polarity in bands:
+            idx = start + np.flatnonzero(ok[start:end])
+            ids, pos = rice_decode(bits, pos)
+            if polarity:
+                present[idx] = True
+                present[idx[ids]] = False
+            else:
+                present[idx[ids]] = True
+        plist.append(present)
+        pres.append(np.packbits(present, bitorder="little").tobytes())
+    head = (pos + 7) // 8
+    return pres, head, (len(summary) - head) * 8
+
+
+def query_plan(query: bytes, dicts):
+    checks = []
+    bloom = []
+    L = len(query)
+    for di, (n, _, _, _, lookup, _, _) in enumerate(dicts):
+        seen = set()
+        for i in range(L - n + 1):
+            c = code_py(query[i:i + n], n)
+            if c in seen:
+                continue
+            seen.add(c)
+            idx = lookup.get(c)
+            if idx is not None:
+                checks.append((di, idx >> 3, 1 << (idx & 7)))
+            elif n == BLOOM_N:
+                bloom.append(((keyhash_py(c) * C_BLOOM) & M64) >> 32)
+    return checks, bloom
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    dicts = _SHARED.get(shared)
+    if dicts is None:
+        dicts = parse_shared(shared)
+    plan = _QUERIES.get(query)
+    if plan is None:
+        plan = query_plan(query, dicts)
+        _QUERIES[query] = plan
+    checks, bloom = plan
+    if not checks and not bloom:
+        return True
+    dec = _DECODED.get(summary)
+    if dec is None:
+        dec = decode(summary, dicts)
+        _DECODED[summary] = dec
+    pres, head, m = dec
+    for di, byte, mask in checks:
+        if not pres[di][byte] & mask:
+            return False
+    for h in bloom:
+        p = h % m
+        if not (summary[head + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
