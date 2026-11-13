@@ -26,7 +26,7 @@ Usage, from the repo root:
   uv run python -m methods.claude_code.run watch runs/smoke/cc-mh-01    # follow the agent live; Ctrl-C leaves it running
   uv run python -m methods.claude_code.run finish runs/smoke/cc-mh-01   # once it has ended: copy back and record
   uv run python -m methods.claude_code.run stop runs/smoke/cc-mh-01     # end it now, then finish
-  uv run python -m methods.claude_code.run resume runs/smoke/cc-mh-01   # continue an interrupted run
+  uv run python -m methods.claude_code.run resume runs/smoke/cc-mh-01   # continue an interrupted run; --budget raises it
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ARMS = {"mh": "military_history", "wp": "wikipedia", "py": "python", "cd": "code"}
 RUN_NAME = re.compile(rf"cc-({'|'.join(ARMS)})-(\d+)")
-MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5")  # Haiku: wiring checks only
+MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5", "claude-fable-5-2")  # Haiku: wiring checks only
 EFFORT = "medium"
 CLI_VERSION = "2.1.316"  # pinned, with the autoupdater off
 # No internet, as in CORAL's reported runs. Every other tool of the CLI is on, subagents included.
@@ -537,14 +537,15 @@ def main() -> None:
     parser.add_argument("action", choices=("start", "status", "watch", "finish", "stop", "resume"))
     parser.add_argument("run", type=Path)
     parser.add_argument("--model", choices=MODELS, default="claude-opus-5-5")
-    parser.add_argument("--budget", type=float, default=5.0, help="USD at API list prices, methods/cost.py (default 5)")
+    parser.add_argument("--budget", type=float, help="USD at API list prices, methods/cost.py (default 5); "
+                        "with resume, the run's new total budget")
     parser.add_argument("--split", choices=("train", "dev"), default="train", help="dev: check the wiring only")
     parser.add_argument("--local", action="store_true", help="run on this machine, for tests")
     args = parser.parse_args()
     run = args.run
 
     if args.action == "start":
-        return start(run, args.model, args.budget, args.split, args.local)
+        return start(run, args.model, 5.0 if args.budget is None else args.budget, args.split, args.local)
     manifest = read_manifest(run)
     if args.action == "watch":
         watch(manifest)
@@ -581,14 +582,26 @@ def main() -> None:
             sys.exit("the sandbox is still running")
         if manifest["where"] == "modal":
             download_run_dir(run)
-        left = manifest["budget_usd"] - meter.spent(run / "claude")
-        if left <= 0:
+        budget_usd = manifest["budget_usd"] if args.budget is None else args.budget
+        if budget_usd - meter.spent(run / "claude") <= 0:
             sys.exit("the budget is spent")
         manifest.pop("ended", None)
         # The code may have changed since the start (final/cc-mh-02 resumed with the memory watchdog).
-        manifest.setdefault("resumes", []).append(
-            {"started": now(), "commit": git(ROOT, "rev-parse", "HEAD"),
-             "uncommitted": git(ROOT, "status", "--short").splitlines()})
+        resumed = {"started": now(), "commit": git(ROOT, "rev-parse", "HEAD"),
+                   "uncommitted": git(ROOT, "status", "--short").splitlines()}
+        if budget_usd != manifest["budget_usd"]:
+            # A new budget (smoke/cc-mh-16 got $5 more): the earlier budget stop moves into this record,
+            # so log/budget.json, and with it stopped_by_budget, is only ever about the last stop.
+            resumed["budget_usd"] = {"from": manifest["budget_usd"], "to": budget_usd}
+            stop = run / "log" / "budget.json"
+            if stop.exists():
+                resumed["budget_stop"] = json.loads(stop.read_text())
+                stop.unlink()
+                if manifest["where"] == "modal":
+                    import modal
+                    modal.Volume.from_name(volume_name(run)).remove_file(f"{volume_path(run)}/log/budget.json")
+            manifest["budget_usd"] = budget_usd
+        manifest.setdefault("resumes", []).append(resumed)
         if manifest["where"] == "local":
             run_locally(run, manifest, resume=True)
             print(json.dumps(finish(run), indent=1))
