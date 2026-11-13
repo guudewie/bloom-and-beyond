@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_common_bitmap",
+  "patch_description": "This is a small parameter adjustment, not a new design. It is untested, and I expect at most a small gain or loss.\n\nThe change moves more mid-frequency 4-grams out of the hashed Bloom section and into the exact shared-index bitmap:\n- `LOW` goes from 0.15 to 0.12.\n- `MAXC` goes from 20,000 to 24,000.\n\nExpected benefit:\n- 4-grams found in roughly 12-15% of partitions then get exact, collision-free bits.\n- They also stop adding hash collisions to the Bloom bits that the rarer 4-grams depend on.\n- The adjacent-pair sampling also applies to more grams, which should help ordering-based pruning on common queries.\n\nCost:\n- About 2 extra bytes per partition for the larger shared list.\n- About 500 fewer Bloom bytes per summary, so the Bloom section fills up more. I cannot estimate the net effect without a run.\n\nSoundness is unchanged, because the same membership logic is used in `build` and `may_contain`.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:35:53.664363",
+  "llm_cost": 0.061148,
+  "llm_model": "claude-opus-5-5"
+}

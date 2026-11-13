@@ -1,0 +1,27 @@
+<NAME>
+retune_dict_split</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new idea. It moves summary space from the 6-gram exact-bit dictionary to the 4-gram exact dictionary.
+
+The two runs so far suggest this direction:
+
+| 6-gram dict | 4-gram dict | score |
+|---|---|---|
+| 12000 | 14000 | 0.886 |
+| 8000 | 16000 | 0.892 |
+
+This edit tries 5000 and 17500. The idea is that the space freed from the 6-gram bits lowers false positives for absent, rare and medium queries, at a small cost on common queries.
+
+The total exact bits stay about the same, and the shared summary shrinks slightly. It stays sound: every structure records only grams that actually occur in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_SIZE = 16000
+DICT6 = 8000
+=======
+DICT_SIZE = 17500
+DICT6 = 5000
+>>>>>>> REPLACE
+</DIFF>

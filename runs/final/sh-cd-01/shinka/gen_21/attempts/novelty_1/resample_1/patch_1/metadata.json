@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_dict_list_or_bitmap",
+  "patch_description": "The frequent-gram dictionary is stored per partition either as an exact bitmap or, when sparse, as a sorted list of uint16 indices. This frees bytes for the Bloom filter on sparse partitions. A flag byte selects the mode, and the Bloom size is derived deterministically from it. Training uses STEP=5 for better statistics. Answering is sound: membership is exact in both modes.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:26:36.030467",
+  "llm_cost": 0.099136,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "add_6gram_exact_dictionary",
+  "patch_description": "This edit adds a second exact-bit section for 6-grams, which is what the best prior program did; that program scored 0.891 against 0.879 for the current one.\n\n- **What is added.** `train()` samples the partitions and picks 6,000 hashed 6-grams whose partition frequency is closest to 50% (frequency between 5% and 95%).\n- **Why these 6-grams.** They are the most informative longer pieces, and they partly capture order between adjacent 4-grams. That should help the medium and common groups most, which are the cells where the current program loses the most.\n- **What it costs.** The dictionary takes about 750 bytes per summary, so the 4-gram dictionary shrinks to 17,500 entries to leave room in the budget.\n- **Soundness.** It is unaffected. A 6-gram bit is set whenever any 6-gram of the partition has that dictionary hash, so a query whose 6-gram hash is in the dictionary but whose bit is clear cannot occur in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:41:40.101781",
+  "llm_cost": 0.112988,
+  "llm_model": "claude-opus-5-5"
+}

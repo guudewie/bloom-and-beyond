@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "adaptive_hash_count",
+  "patch_description": "Partitions vary a lot in how many distinct 4-grams they hold, so a single global hash count is wrong for most of them. Each partition now picks its own Bloom hash count from its own number of distinct n-grams n and bit count m, using the optimum k = (m/n)\u00b7ln2, clipped to the range 1..4. The chosen k is stored in a 1-byte header in front of the bit array.\n\n- **Soundness is unchanged.** may_contain reads the header and tests the same k positions that build set.\n- **Expected gain.** Repetitive or small partitions get k = 2..4 and far fewer false positives. Dense partitions keep k = 1, so they are no worse off than now.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:41.493225",
+  "llm_cost": 0.065496,
+  "llm_model": "claude-opus-5-5"
+}

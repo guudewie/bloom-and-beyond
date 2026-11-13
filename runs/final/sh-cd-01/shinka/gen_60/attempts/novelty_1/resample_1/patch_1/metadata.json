@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_gram_filter_refactor",
+  "patch_description": "Same filter design as the current best program, reorganised around a shared layout helper:\n\n- **`_layout`**: computes the bitmap width and filter size once, so `build` and `may_contain` cannot disagree about the summary layout.\n- **`_probes`**: turns a query into a list of check actions, cached per (shared, query). A query is checked against many partitions, so the per-partition work becomes plain bit lookups.\n- **Shorter queries**: queries under 4 bytes have no 4-grams to check, so they always return True, as in the current program.\n\n`_probes` handles common-gram pair sampling with a per-summary threshold by storing the pair hash. The `thr` comparison is then done at check time.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:43:35.244051",
+  "llm_cost": 0.092188,
+  "llm_model": "claude-opus-5-5"
+}

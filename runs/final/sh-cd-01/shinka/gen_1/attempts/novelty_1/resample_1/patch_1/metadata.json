@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "common_gram_bitmap",
+  "patch_description": "Frequent 4-grams fill up the Bloom filter. The idea is to give them exact storage and keep the filter for rare grams only.\n\n- **Training:** train() learns two lists from the sampled partitions.\n  - The existing stop-list: grams present in at least 99% of partitions. These are ignored, as before.\n  - A dictionary of \"common\" grams: those present in between 25% and 99% of partitions, capped at the most frequent 12,000.\n- **Build:** each partition stores an exact bitmap over that dictionary, one bit per common gram saying whether it is present. This costs at most 1,500 bytes. The remaining budget goes to a Bloom filter that now holds only the rarer grams. It has far fewer entries, so its false-positive rate drops sharply.\n- **Query:** a common gram is checked exactly in the bitmap and a rare gram in the filter, so both checks stay sound.\n- **Shared summary:** it grows to about 100 KB, which charges about 11 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:43.892453",
+  "llm_cost": 0.076376,
+  "llm_model": "claude-opus-5-5"
+}

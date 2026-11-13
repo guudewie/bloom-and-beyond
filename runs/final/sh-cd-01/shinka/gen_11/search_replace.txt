@@ -1,0 +1,23 @@
+Let me make one targeted change: give the dictionary bits more coverage by enlarging the dictionary while keeping the overall budget split sensible.
+
+The current setup spends 2,000 bytes on a 16,000-entry exact bitmap and the rest, about 4,243 bytes or 34K bits, on the Bloom filter. A partition of 250 KB has perhaps 30-60K distinct 4-grams, so the Bloom filter is heavily saturated.
+
+A cheap improvement is to add a second Bloom probe only for 5-grams. That would be risky, so instead I will make one simple change: grow DICT_SIZE to 24,000.
+- An exact bit costs 1 bit per dictionary gram.
+- Frequent grams appear in many partitions. Moving them into the exact bitmap removes them from the Bloom filter and lowers its fill.
+- The shared summary grows by 32 KB, which costs only about 3 more bytes per partition.
+
+The trend so far supports this. Going from 8K "dense" grams to a 16K top-frequency dictionary improved the score, so moving to 24K is a plausible gain.
+
+<NAME>
+bigger_dict</NAME>
+
+<DESCRIPTION>Increase the exact-bitmap dictionary of frequent 4-grams from 16,000 to 24,000 entries. These grams then move out of the saturated Bloom filter, which lowers its false-positive rate. The extra shared bytes cost about 3 bytes per partition.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_SIZE = 16000
+=======
+DICT_SIZE = 24000
+>>>>>>> REPLACE
+</DIFF>

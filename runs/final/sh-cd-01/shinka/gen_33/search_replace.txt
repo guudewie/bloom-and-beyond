@@ -1,0 +1,57 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+Choose the number of hash functions for each partition. The Bloom part currently uses one hash function. The best count is about ln2·m/n, and it differs between partitions: those with few distinct uncommon 4-grams have a lower load factor. For those, two to four hashes cut false positives a lot.
+
+The chosen k is stored in one leading byte, and may_contain reads it back. This stays sound because the same positions are set in build and tested in may_contain.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    size = (total - cbytes) * 8
+    codes = np.unique(codes_of(text))
+=======
+    size = (total - 1 - cbytes) * 8
+    codes = np.unique(codes_of(text))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    positions = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+    bits[positions.astype(np.int64)] = True
+    return (np.packbits(cbits, bitorder="little").tobytes()
+=======
+    bits = np.zeros(size, dtype=bool)
+    k = int(max(1, min(len(KC), round(0.693 * size / max(len(codes), 1)))))
+    for c in KC[:k]:
+        positions = ((codes * np.uint64(c)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(cbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+_CACHE = {}
+=======
+_CACHE = {}
+KC = (CONST, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0xD6E8FEB86659FD93)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - cbytes) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (total - 1 - cbytes) * 8
+    k = summary[0]
+    summary = summary[1:]
+    kc = KC[:k]
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        position = (((code * CONST) % (1 << 64)) >> 32) % size
+        if not (summary[cbytes + (position >> 3)] >> (position & 7)) & 1:
+            return False
+=======
+        for c in kc:
+            position = (((code * c) % (1 << 64)) >> 32) % size
+            if not (summary[cbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

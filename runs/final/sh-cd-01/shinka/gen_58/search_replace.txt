@@ -1,0 +1,23 @@
+<NAME>
+tune_common_cut</NAME>
+
+<DESCRIPTION>
+This is a parameter retune of the hybrid layout (exact bitmap for frequent 4-grams, Bloom filter for the rest), not a new design. It is a guess, not a measured improvement.
+
+- **Raise LOW from 0.15 to 0.20.** Grams in only 15-20% of partitions likely cost more as one exact bit in every summary than as Bloom entries. Moving them back to the Bloom filter shrinks the shared bitmap and frees Bloom bits, which should help the 6-byte absent and rare cells.
+- **Raise PAIRMAX from 1300 to 1800.** This adds more sampled adjacent-pair (5-gram) entries, to help the common and medium cells with order information.
+
+Risk: if the cut-off was already near optimal, this may score the same or lower.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.15
+MAXC = 20000
+PAIRMAX = 1300
+=======
+LOW = 0.20
+MAXC = 20000
+PAIRMAX = 1800
+>>>>>>> REPLACE
+</DIFF>

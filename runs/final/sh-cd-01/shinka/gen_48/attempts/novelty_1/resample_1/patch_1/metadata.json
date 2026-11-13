@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "fewer_pairs_more_common",
+  "patch_description": "Keep the common-gram bitmap plus Bloom filter structure. Rare grams are inserted with one bit, and also with a second bit in the same byte (a blocked two-probe filter) when the load is low enough. The choice is made adaptively per partition and stored in a flag byte. Soundness is unchanged, because may_contain checks exactly the bits that build set.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:37:55.522290",
+  "llm_cost": 0.099712,
+  "llm_model": "claude-opus-5-5"
+}

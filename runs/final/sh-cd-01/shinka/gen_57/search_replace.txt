@@ -1,0 +1,56 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+The Bloom filter for the residual 4-grams (those in neither the stop-list nor the dictionary) always uses one hash function. This edit has `build` choose, for each partition, the number of hash functions (1 to 4) that minimises the expected false-positive rate. It uses the standard estimate (1 − e^(−kn/m))^k, where n is the number of residual 4-grams and m the filter size in bits. The probe positions come from double hashing.
+
+The chosen k is stored in the high bits of the existing mode byte: bit 0 is the mode and the bits above it are k. The summary therefore stays the same size and needs no extra byte. `may_contain` reads k back from that byte and checks the same k positions, so the change remains sound.
+
+A prior program with this per-partition k choice scored 0.891, against 0.888 for the current program. That difference may also come from its other settings, though, so the gain from this change alone is not certain.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(bloom_bits, dtype=bool)
+    pos = ((rest * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(bloom_bits)
+    bits[pos.astype(np.int64)] = True
+    return pre + head + np.packbits(bits, bitorder="little").tobytes()
+=======
+    n = len(rest)
+    best_k, best_f = 1, 2.0
+    for kk in range(1, 5):
+        f = (1 - math.exp(-kk * n / bloom_bits)) ** kk
+        if f < best_f:
+            best_f, best_k = f, kk
+    head = bytes([head[0] | (best_k << 1)]) + head[1:]
+    bits = np.zeros(bloom_bits, dtype=bool)
+    h = rest * np.uint64(CONST)
+    h1 = h >> np.uint64(32)
+    h2 = (h & np.uint64(0xFFFFFFFF)) | np.uint64(1)
+    for j in range(best_k):
+        pos = (h1 + np.uint64(j) * h2) % np.uint64(bloom_bits)
+        bits[pos.astype(np.int64)] = True
+    return pre + head + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    mode = summary[0]
+    if mode == 1:
+=======
+    mode = summary[0] & 1
+    nk = summary[0] >> 1
+    if mode == 1:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        p = (((code * CONST) % (1 << 64)) >> 32) % bloom_bits
+        if not (summary[hlen + (p >> 3)] >> (p & 7)) & 1:
+            return False
+=======
+        h = (code * CONST) & M64
+        h1 = h >> 32
+        h2 = (h & 0xFFFFFFFF) | 1
+        for j in range(nk):
+            p = ((h1 + j * h2) & M64) % bloom_bits
+            if not (summary[hlen + (p >> 3)] >> (p & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

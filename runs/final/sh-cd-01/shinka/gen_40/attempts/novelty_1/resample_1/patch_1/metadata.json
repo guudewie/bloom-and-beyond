@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "common_stop_pairs",
+  "patch_description": "Extends the common-gram bitmap plus Bloom design so that adjacent-gram 5-gram pairs also cover common\u2192stop transitions. This adds order information where queries are made of very frequent grams. Pairs are sampled by hash threshold, so the check stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:33:30.263063",
+  "llm_cost": 0.094312,
+  "llm_model": "claude-opus-5-5"
+}

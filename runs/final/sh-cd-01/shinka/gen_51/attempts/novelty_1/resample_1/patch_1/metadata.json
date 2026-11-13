@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "add_6gram_dict_to_sparse",
+  "patch_description": "Add an exact bitmap for 6,000 discriminative 6-gram hashes, placed before the current sparse/dense 4-gram dictionary section.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:39:28.164379",
+  "llm_cost": 0.08868,
+  "llm_model": "claude-opus-5-5"
+}

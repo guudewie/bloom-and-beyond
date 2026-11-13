@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "This keeps the stop-list, the exact dictionary bitmap and the Bloom remainder of the current program. The one change is that each partition picks its own number of Bloom hash functions, k from 1 to 4, by minimising the estimated false-positive rate (1 - e^(-k\u00b7n/m))^k. Here n is the partition's count of distinct 4-grams left for the Bloom part, and m is the number of Bloom bits. The chosen k is stored in the first byte of the summary.\n\n- **Expected gain:** partitions with fewer distinct 4-grams, such as small or repetitive files, get a sparser filter with more hashes and so fewer false positives. Dense partitions stay at k=1, so they should do no worse than before.\n- **Soundness:** this stays sound. Every inserted 4-gram sets all k of its positions, and the query checks exactly those positions.\n- **Cost:** the hashes come from one 64-bit multiply-hash split two ways (double hashing), so answering stays cheap.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:25:13.909921",
+  "llm_cost": 0.097132,
+  "llm_model": "claude-opus-5-5"
+}

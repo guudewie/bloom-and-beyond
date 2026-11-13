@@ -1,0 +1,90 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+Each partition now picks its own number of hash functions for the Bloom part, from 1 to 4. It counts the items it inserts (rare 4-grams plus sampled pairs) and takes the k that minimises (1-exp(-kn/m))^k. It stores k in one header byte.
+
+Small or repetitive partitions fill the filter only lightly. For them two or three hashes cut false positives a lot; heavily loaded partitions keep k=1. The query side reads k from the header and checks all k positions, so the summary stays sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    size = (total - 2 - cbytes) * 8
+    allc = codes_of(text)
+=======
+    size = (total - 3 - cbytes) * 8
+    allc = codes_of(text)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    pos = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+    bits[pos.astype(np.int64)] = True
+    thr = 65535
+=======
+    bits = np.zeros(size, dtype=bool)
+    thr = 65535
+    sel = np.zeros(0, dtype=np.uint64)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            sel = pk[h <= np.uint64(thr)]
+            p2 = ((sel * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+            bits[p2.astype(np.int64)] = True
+    return (thr.to_bytes(2, "little") + np.packbits(cbits, bitorder="little").tobytes()
+=======
+            sel = pk[h <= np.uint64(thr)]
+    items = np.concatenate([codes, sel]).astype(np.uint64)
+    n = len(items)
+    best, k = 2.0, 1
+    for kk in range(1, 5):
+        fp = (1.0 - math.exp(-kk * n / size)) ** kk
+        if fp < best:
+            best, k = fp, kk
+    for j in range(k):
+        p = ((items * np.uint64(KC[j])) >> np.uint64(32)) % np.uint64(size)
+        bits[p.astype(np.int64)] = True
+    return (thr.to_bytes(2, "little") + bytes([k]) + np.packbits(cbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - 2 - cbytes) * 8
+    thr = summary[0] | (summary[1] << 8)
+    base = 2 + cbytes
+=======
+    size = (total - 3 - cbytes) * 8
+    thr = summary[0] | (summary[1] << 8)
+    k = summary[2]
+    base = 3 + cbytes
+    ks = KC[:k]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            if not (summary[2 + (idx >> 3)] >> (idx & 7)) & 1:
+                return False
+            if prev is not None:
+                pk = prev | ((code >> 24) << 32)
+                if ((pk * C2) & M64) >> 48 <= thr:
+                    p = (((pk * CONST) & M64) >> 32) % size
+                    if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                        return False
+=======
+            if not (summary[3 + (idx >> 3)] >> (idx & 7)) & 1:
+                return False
+            if prev is not None:
+                pk = prev | ((code >> 24) << 32)
+                if ((pk * C2) & M64) >> 48 <= thr:
+                    for c in ks:
+                        p = (((pk * c) & M64) >> 32) % size
+                        if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                            return False
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        prev = None
+        p = (((code * CONST) & M64) >> 32) % size
+        if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+            return False
+=======
+        prev = None
+        for c in ks:
+            p = (((code * c) & M64) >> 32) % size
+            if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

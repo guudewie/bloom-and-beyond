@@ -1,0 +1,17 @@
+<NAME>
+adaptive_pair_budget</NAME>
+
+<DESCRIPTION>
+Make the number of stored adjacent-common-gram pairs (5-gram order evidence) adaptive to the partition. Partitions with few rare 4-grams leave the Bloom filter sparse, so they can afford many more pair entries. Dense partitions keep few. The limit becomes min(8000, max(800, 0.45*size - n_rare)). Soundness is unchanged: the threshold is stored per summary, and may_contain only tests pairs whose hash is at or below it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+            if len(pk) > PAIRMAX:
+                thr = int(np.sort(h)[PAIRMAX - 1])
+=======
+            lim = int(min(8000, max(800, int(0.45 * size) - len(codes))))
+            if len(pk) > lim:
+                thr = int(np.sort(h)[lim - 1])
+>>>>>>> REPLACE
+</DIFF>

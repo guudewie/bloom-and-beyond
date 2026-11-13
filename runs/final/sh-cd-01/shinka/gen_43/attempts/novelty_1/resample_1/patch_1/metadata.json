@@ -1,0 +1,14 @@
+{
+  "generation": 43,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "more_6gram_dict",
+  "patch_description": "Shift budget toward the exact-bit dictionary of mid-frequency 6-grams. A 6-gram records more about order than a 4-gram, so it can rule out partitions that hold every 4-gram of a query at unrelated places.\n\nEvidence from the last change: adding about 1,000 bytes of 6-gram bits raised the common groups a lot (6/common 0.737 to 0.876, 10/common 0.805 to 0.921). The cost was a few points on absent queries. The total moved from 0.879 to 0.892.\n\nThis edit grows the 6-gram dictionary from 8,000 to 12,000 entries and trims the 4-gram dictionary from 16,000 to 14,000. Soundness is unchanged, since every recorded item is still checked exactly or through the Bloom filter. The direction of the score change is a guess based on that one data point, not a measured result.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:34:59.769545",
+  "llm_cost": 0.060692,
+  "llm_model": "claude-opus-5-5"
+}

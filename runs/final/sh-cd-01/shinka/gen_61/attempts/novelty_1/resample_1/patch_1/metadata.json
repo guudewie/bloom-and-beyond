@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "higher_low_threshold_pairs",
+  "patch_description": "Key parameters: the n-gram length (4), the stop-list threshold (0.99), the \"common\" band [LOW, 0.99) stored as an exact per-partition bitmap, MAXC, the Bloom filter size with one hash function, and PAIRMAX, the number of sampled adjacent-pair keys.\n\nThe exact bitmap costs 1 bit per listed gram in every partition, whether or not that gram is present. A Bloom insert costs about p \u00d7 (bits per element) in expectation, where p is the share of partitions that contain the gram. Low-frequency grams (p \u2248 0.15\u20130.3) are therefore cheaper in the Bloom filter than in the bitmap, because their bitmap entry is 0 in most partitions and that bit is mostly wasted.\n\nChange: raise LOW from 0.15 to 0.35. Only grams present in more than about a third of partitions keep exact bits.\n- The shared summary shrinks, so less of the budget is charged per partition.\n- The bitmap shrinks, which frees bytes for the Bloom filter.\n- The Bloom filter's fill rate should drop, which should improve short absent and rare queries.\n\nThe adjacent-pair (5-gram) keys still add order information for common queries, and PAIRMAX rises slightly to use the freed space. All membership checks stay sound, because only grams actually seen in the partition are inserted.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:43:51.011656",
+  "llm_cost": 0.105412,
+  "llm_model": "claude-opus-5-5"
+}

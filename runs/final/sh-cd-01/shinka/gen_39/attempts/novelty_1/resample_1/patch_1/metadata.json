@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "ngram_plus_winnowed_6grams",
+  "patch_description": "This is a two-tier summary. The first tier is the existing 4-gram filter, kept unchanged:\n- a stop-list of 4-grams found in almost every partition;\n- an exact bitmap over a learned dictionary of frequent 4-grams;\n- an adaptive-k Bloom filter for the remaining 4-grams.\n\nThe second tier is new and records order. It is a Bloom filter of winnowed 6-grams.\n- Each 6-gram is hashed with an odd 64-bit multiplier. Over 48-bit values this is a bijection, so different 6-grams never tie on hash.\n- For every window of 5 consecutive 6-grams, only the minimum hash is kept. This is a minimizer, which stores about a third of the distinct 6-grams.\n- Soundness: any query of 10 or more bytes contains at least one full window. If the partition contains the query, it contains that exact window, and so it stored that window's minimum. may_contain therefore checks each window minimum of the query against the second tier.\n\nA 6-gram match is far more selective than three overlapping 4-grams. This should help most for common and medium queries of 10 and 16 bytes, where 4-grams scattered across the partition produce false positives. The budget is split so that the 4-gram tier keeps most of the space for 6-byte queries. Queries shorter than 10 bytes only use the first tier, so every query is still answered soundly.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:33:42.192145",
+  "llm_cost": 0.12372,
+  "llm_model": "claude-opus-5-5"
+}

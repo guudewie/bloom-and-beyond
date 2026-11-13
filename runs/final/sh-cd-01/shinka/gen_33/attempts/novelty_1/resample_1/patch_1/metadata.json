@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "Choose the number of hash functions for each partition. The Bloom part currently uses one hash function. The best count is about ln2\u00b7m/n, and it differs between partitions: those with few distinct uncommon 4-grams have a lower load factor. For those, two to four hashes cut false positives a lot.\n\nThe chosen k is stored in one leading byte, and may_contain reads it back. This stays sound because the same positions are set in build and tested in may_contain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:30:46.798465",
+  "llm_cost": 0.070104,
+  "llm_model": "claude-opus-5-5"
+}

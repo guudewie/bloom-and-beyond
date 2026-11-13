@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_pair_budget",
+  "patch_description": "Make the number of stored adjacent-common-gram pairs (5-gram order evidence) adaptive to the partition. Partitions with few rare 4-grams leave the Bloom filter sparse, so they can afford many more pair entries. Dense partitions keep few. The limit becomes min(8000, max(800, 0.45*size - n_rare)). Soundness is unchanged: the threshold is stored per summary, and may_contain only tests pairs whose hash is at or below it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:39:56.075407",
+  "llm_cost": 0.059468,
+  "llm_model": "claude-opus-5-5"
+}

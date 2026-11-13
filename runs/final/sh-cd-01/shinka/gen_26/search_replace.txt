@@ -1,0 +1,24 @@
+<NAME>
+widen_exact_bitmap</NAME>
+
+<DESCRIPTION>
+This is a small retune of the split between the two parts of the summary, not a new design. It is untested, and the expected gain is small and uncertain.
+
+**How the summary is split.** 4-grams found in at least 15% of partitions each get one exact bit in a fixed bitmap. All other 4-grams share the hash-based filter.
+
+**Why move the threshold.** With one bit per partition and no hash collisions, the exact bitmap gives frequent grams more reliable answers. In this filter, each 4-gram's bit is set by hashing. Grams near 12–15% frequency still land in the hash filter in many partitions, and they fill it up.
+
+**The change.** Lower the cutoff to 12% and allow up to 24,000 grams in the bitmap, up from 20,000. This moves those mid-frequency grams into the exact bitmap. The aim is to lower the hash filter's fill and its false positives on rare grams, while keeping enough hash filter space for the rare grams that remain.
+
+**The cost.** The extra 4,000 shared grams add about 16 KB to the shared summary. That takes about 2 bytes from each partition's budget.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.15
+MAXC = 20000
+=======
+LOW = 0.12
+MAXC = 24000
+>>>>>>> REPLACE
+</DIFF>

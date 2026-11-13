@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mixed_gram_exact_dict",
+  "patch_description": "This keeps the 4-gram stop-list and the shared exact-bit dictionary of frequent 4-grams. It adds a second shared dictionary of hashed 6-grams, chosen to be the most discriminating ones: those whose share of partitions is closest to 50%, within 5-95%. Each partition summary stores one exact presence bit per dictionary 6-gram. The bits are exact with no collisions inside the partition, and they also record some order information that 4-grams lose.\n\nWhy it should help: medium and common queries are made of frequent 4-grams, which the 4-gram filter cannot rule out. A 6-gram that occurs in about half the partitions halves the candidate partitions for any query containing it.\n\nWhy it is sound: build sets a dictionary bit whenever any 6-gram in the partition hashes to that 32-bit value. So a hash collision can only cause a missed skip, never a wrong one.\n\nThe remaining bytes go to a k-optimised Bloom filter over the other non-stop 4-grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:32:17.853228",
+  "llm_cost": 0.112648,
+  "llm_model": "claude-opus-5-5"
+}

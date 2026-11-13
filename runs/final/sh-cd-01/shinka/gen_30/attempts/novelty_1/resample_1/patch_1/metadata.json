@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tune_maxc12k_pairs1800",
+  "patch_description": "The design is unchanged: an exact bitmap of common 4-grams, a stop-list, and a Bloom filter for rare 4-grams plus sampled common-pair 5-grams. Only two settings change.\n- MAXC goes from 16,000 to 12,000, a smaller exact bitmap of common 4-grams. This frees about 500 bytes per summary for the Bloom filter and shrinks the shared summary.\n- PAIRMAX goes from 1,200 to 1,800. The extra pair entries record more order, aimed at the medium and common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:29:20.418324",
+  "llm_cost": 0.093788,
+  "llm_model": "claude-opus-5-5"
+}

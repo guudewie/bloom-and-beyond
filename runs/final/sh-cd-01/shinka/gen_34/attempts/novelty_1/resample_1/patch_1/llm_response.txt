@@ -1,0 +1,84 @@
+<NAME>
+adaptive_5gram_pairs</NAME>
+
+<DESCRIPTION>
+The change adds hashed 5-grams of the partition to its Bloom filter, and decides per partition how many to add.
+
+- **Which 5-grams.** Today only 5-grams made of two adjacent *common* 4-grams are added. Now every 5-gram whose two 4-grams are both outside the stop-list can be added.
+- **How many.** Instead of a fixed cap of 1,600, each partition adds as many 5-grams as its filter has room for: about 0.75 × filter bits, minus the 4-grams already inserted. Partitions with a small vocabulary therefore record many 5-grams. Large partitions record few or none, so their 4-gram false positives do not rise much.
+- **Which ones are kept.** The 5-grams kept are those with the smallest hashes, cut at a threshold stored in the summary's first 2 bytes. `may_contain` tests a 5-gram only when its hash is at or below that threshold.
+
+The change adds order information, which helps short (6-byte) and common queries the most.
+
+Soundness holds:
+- A query 5-gram is checked only if both of its 4-grams are non-stop and its hash is within the threshold.
+- In that case `build` inserted it if it occurs in the text.
+- If `build` added no 5-grams, the stored threshold is the sentinel 65535 and every hash is at most 65535. This matches the existing code and is safe: the 5-gram set is empty, so the bit is set only if all 5-grams fit under the cap, which means every one was inserted.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    thr = 65535
+    if len(allc) > 1 and len(common):
+        isc, _ = _member(common, allc)
+=======
+    thr = 65535
+    pairmax = int(size * 0.75) - len(codes) - int(inc.sum()) * 0
+    if len(allc) > 1:
+        iss, _ = _member(stop, allc)
+        isc = ~iss
+=======
+>>>>>>> REPLACE
+</DIFF>
+
+Correction — the diff above is malformed; here is the proper one:
+
+<DIFF>
+<<<<<<< SEARCH
+    thr = 65535
+    if len(allc) > 1 and len(common):
+        isc, _ = _member(common, allc)
+        both = isc[:-1] & isc[1:]
+        a = allc[:-1][both]
+        b = allc[1:][both]
+        pk = np.unique(a | ((b >> np.uint64(24)) << np.uint64(32)))
+        if len(pk):
+            h = (pk * np.uint64(C2)) >> np.uint64(48)
+            if len(pk) > PAIRMAX:
+                thr = int(np.sort(h)[PAIRMAX - 1])
+=======
+    thr = 65535
+    pairmax = max(PAIRMAX // 4, int(size * 0.75) - len(codes))
+    if len(allc) > 1:
+        iss, _ = _member(stop, allc)
+        isc = ~iss
+        both = isc[:-1] & isc[1:]
+        a = allc[:-1][both]
+        b = allc[1:][both]
+        pk = np.unique(a | ((b >> np.uint64(24)) << np.uint64(32)))
+        if len(pk):
+            h = (pk * np.uint64(C2)) >> np.uint64(48)
+            if len(pk) > pairmax:
+                thr = int(np.sort(h)[pairmax - 1])
+>>>>>>> REPLACE
+</DIFF>
+
+<DIFF>
+<<<<<<< SEARCH
+        prev = None
+        p = (((code * C1) & M64) >> 32) % size
+        if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+            return False
+=======
+        p = (((code * C1) & M64) >> 32) % size
+        if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+            return False
+        if prev is not None:
+            pk = prev | ((code >> 24) << 32)
+            if ((pk * C2) & M64) >> 48 <= thr:
+                p = (((pk * C1) & M64) >> 32) % size
+                if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                    return False
+        prev = code
+>>>>>>> REPLACE
+</DIFF>

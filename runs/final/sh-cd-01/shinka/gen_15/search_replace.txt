@@ -1,0 +1,36 @@
+<NAME>
+larger_dict_finer_stats</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak with an uncertain payoff, not a new design.
+
+**The change.** Sample every 5th partition instead of every 10th to get more reliable gram frequencies, and grow the exact dictionary to 32,000 grams.
+
+**Why it might help.** The 1-hash Bloom part looks saturated, though I have not measured it.
+- The space left for the Bloom part is about 26k bits, and I assume a ~250 KB partition has tens of thousands of distinct non-stop 4-grams.
+- If so, most of its bits are set and it rarely rules a partition out.
+- Moving more of the frequent grams into the exact one-bit-per-gram dictionary unloads that Bloom part.
+- Better frequency estimates should pick the dictionary entries more accurately.
+
+**Evidence.** It is weak. Going from 16,000 to 24,000 dictionary grams left the score flat (0.877), so 32,000 may well give nothing.
+
+**Cost.**
+- The shared summary grows to about 128 KB, which leaves each summary about 6,236 bytes.
+- Doubling the sample makes training slower, but it should stay within the 600-second limit.
+
+**Soundness.** Unchanged: every non-stop gram of the partition is still recorded either exactly or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+DICT_SIZE = 24000
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.99
+DICT_SIZE = 32000
+>>>>>>> REPLACE
+</DIFF>

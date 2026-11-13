@@ -1,0 +1,50 @@
+Increase the size of the common 4-gram dictionary, since it gave a solid gain. Each entry costs 8 bytes of shared space, which is ~0.00085 bytes per partition, plus 1 bit in every partition's summary.
+
+Two changes:
+- **Lower LOW to 0.10.** Grams found in at least 10% of partitions now get exact bits. This removes false positives on the n-grams that matter most for medium and common queries.
+- **Store the dictionary more compactly.** At 8 bytes per gram the shared summary would grow. Since 4-grams fit in 32 bits, store them as `<u4`, which halves the shared cost.
+
+**Cost estimate.** Say about 25,000 grams fall in [10%, 99%):
+- Shared summary: 25k × 4 = 100 KB, about 11 bytes per partition.
+- Per-partition bitmap: 25k bits ≈ 3,125 bytes, leaving roughly 3,100 bytes (25k bits) for the Bloom part.
+
+**Why this should help.** The Bloom filter now holds only the rare grams. A partition has about 20–40k distinct grams, and most are common, so perhaps 10–15k rare ones go into the 25k-bit Bloom part. Its false-positive rate goes up somewhat, but common-gram lookups become exact. This trade-off looks risky, so I'll choose a moderate setting: LOW = 0.15, MAXC = 20000.
+
+<NAME>
+bigger_common_dict_u4</NAME>
+<DESCRIPTION>
+- Store the stop-list and common-gram dictionary as uint32, which halves the shared cost.
+- Expand the exact common-gram bitmap to 20k grams with frequency ≥ 15%.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+MAXC = 12000
+=======
+LOW = 0.15
+MAXC = 20000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop)], dtype="<u8")
+    return np.concatenate([head, stop, common]).astype("<u8").tobytes()
+
+
+def _split(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+    if len(arr) == 0:
+        return arr, arr
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+=======
+    head = np.array([len(stop)], dtype=np.uint64)
+    return np.concatenate([head, stop, common]).astype("<u4").tobytes()
+
+
+def _split(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    if len(arr) == 0:
+        return arr, arr
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+>>>>>>> REPLACE
+</DIFF>

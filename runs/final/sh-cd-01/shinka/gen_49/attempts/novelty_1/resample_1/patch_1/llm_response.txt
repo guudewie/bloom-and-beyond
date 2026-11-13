@@ -1,0 +1,19 @@
+<NAME>
+adaptive_pair_budget</NAME>
+
+<DESCRIPTION>
+Choose the number of sampled common-gram pairs per partition from how full its Bloom filter already is, instead of using a fixed PAIRMAX. Small or repetitive partitions have few rare grams. In those partitions the filter has spare bits, so more pairs go in, which improves order-aware pruning for medium and common queries. Partitions that already have many rare grams get fewer pairs, so their false positive rate for absent and rare queries stays low.
+
+This stays sound. Each partition stores its own hash threshold, and may_contain checks a pair only when its hash is at or below that threshold.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+            if len(pk) > PAIRMAX:
+                thr = int(np.sort(h)[PAIRMAX - 1])
+=======
+            lim = int(min(8000, max(800, int(0.45 * size) - len(codes))))
+            if len(pk) > lim:
+                thr = int(np.sort(h)[lim - 1])
+>>>>>>> REPLACE
+</DIFF>

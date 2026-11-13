@@ -1,0 +1,29 @@
+<NAME>
+larger_dict_finer_sampling</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design. It changes two settings:
+
+- **Sampling (`STEP` 10 → 5).** `train()` now reads every 5th partition instead of every 10th. Doubling the sample should give more reliable frequency estimates for the dictionary 4-grams.
+- **Dictionary size (`DICT_SIZE` 22000 → 26000).** The dictionary holds the most frequent 4-grams that are not stop-listed, and each gets one exact bit in every summary.
+
+Expected effect:
+
+- A dictionary 4-gram costs exactly one bit and never collides with another gram. Grams near rank 26k are still fairly frequent, so giving them exact bits should take load off the saturated Bloom region that holds the rarer grams.
+- The cost is about 16 KB more shared summary, which takes roughly 2 bytes from each partition summary.
+- This may help the medium and common cells most, but the earlier runs suggest any gain will be small. Going from 20k to 22k barely changed the score (0.8785 vs 0.8771, though those runs also differed in sampling step).
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+DICT_SIZE = 22000
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.99
+DICT_SIZE = 26000
+>>>>>>> REPLACE
+</DIFF>

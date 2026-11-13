@@ -1,0 +1,14 @@
+Shrink the stop-list so that common grams get their own exact bitmap instead of being thrown away. Raising THRESHOLD to 1.01 removes the stop-list entirely. Grams found in at least 99% of partitions then go into the common bitmap too. Since they occur in almost every partition they rule little out, but they cost only one bit each, and their absence in a partition proves the query absent. I also raise MAXC to cover them.
+
+One caveat: this is weak. A simpler, safer tweak is to make the second hash structure better: in the current program the pair bits share the Bloom filter and raise its false-positive rate, which hurts absent queries (6/absent fell from 0.886 to 0.859). I'll instead reduce PAIRMAX to 1200, which lightens that load.
+
+<NAME>
+fewer_pairs</NAME>
+<DESCRIPTION>Reduce the pair sample so the Bloom filter is less loaded. Absent and rare 6-byte queries regressed when the pairs were added, while common queries gained only modestly. A smaller PAIRMAX should balance the two.</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+PAIRMAX = 2500
+=======
+PAIRMAX = 1200
+>>>>>>> REPLACE
+</DIFF>

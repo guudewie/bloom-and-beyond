@@ -1,0 +1,123 @@
+<NAME>
+gcs_hybrid</NAME>
+
+<DESCRIPTION>
+Each partition now picks one of two encodings, whichever gives the lower false-positive rate within the byte budget.
+
+- **Bloom filter (current):** with one hash function its false-positive rate is about 1 - exp(-n/m), where n is the number of distinct non-stop 4-grams and m the number of bits.
+- **Golomb/Rice-coded set:** stores the sorted 4-gram hashes, scaled to the range n·2^r, compactly. Its false-positive rate is about 2^-r at roughly r+2 bits per gram.
+
+The coded set should win for partitions with fewer distinct 4-grams; I have not measured how many partitions that is.
+
+**Encoding.** The remainders are stored as a fixed-width r-bit array. The quotients are stored as a separate unary stream. This lets numpy decode a whole summary in one vectorized step. Decoded arrays are cached per summary, so each partition is decoded only once while answering.
+
+**Soundness.** Soundness is kept: every non-stop 4-gram of the partition is either set in the Bloom filter or present in the coded set. A query is rejected only if one of its non-stop grams is missing. Queries shorter than 4 bytes are always answered True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+GC = 0x9E3779B97F4A7C15
+
+
+def _gcs(codes, avail):
+    u = np.unique(codes)
+    n = len(u)
+    if n == 0:
+        return b"\x01" + (0).to_bytes(4, "little") * 2 + b"\x00"
+    fb = 1 - math.exp(-n / ((avail - 1) * 8))
+    h = (u * np.uint64(GC)) >> np.uint64(32)
+    for r in range(24, 0, -1):
+        M = n << r
+        if M >= (1 << 32) or 2.0 ** -r >= fb:
+            continue
+        vals = np.unique((h * np.uint64(M)) >> np.uint64(32))
+        c = len(vals)
+        q = (vals >> np.uint64(r)).astype(np.int64)
+        total = 10 + (c * r + 7) // 8 + (c + int(q[-1]) + 7) // 8
+        if total > avail:
+            continue
+        remb = ((vals[:, None] >> np.arange(r, dtype=np.uint64)[None, :]) & np.uint64(1)).astype(bool).ravel()
+        un = np.ones(c + int(q[-1]), dtype=bool)
+        un[q + np.arange(c)] = False
+        return (b"\x01" + n.to_bytes(4, "little") + c.to_bytes(4, "little") + bytes([r])
+                + np.packbits(remb, bitorder="little").tobytes()
+                + np.packbits(un, bitorder="little").tobytes())
+    return None
+
+
+_DEC = {}
+
+
+def _decode(summary):
+    d = _DEC.get(summary)
+    if d is None:
+        n = int.from_bytes(summary[1:5], "little")
+        c = int.from_bytes(summary[5:9], "little")
+        r = summary[9]
+        if c == 0:
+            d = (n, r, np.zeros(0, dtype=np.uint64))
+        else:
+            rl = (c * r + 7) // 8
+            rb = np.unpackbits(np.frombuffer(summary, dtype=np.uint8, offset=10, count=rl), bitorder="little")[:c * r]
+            rem = (rb.reshape(c, r).astype(np.uint64) << np.arange(r, dtype=np.uint64)[None, :]).sum(axis=1, dtype=np.uint64)
+            ub = np.unpackbits(np.frombuffer(summary, dtype=np.uint8, offset=10 + rl), bitorder="little")
+            zeros = np.flatnonzero(ub == 0)[:c]
+            q = (zeros - np.arange(c)).astype(np.uint64)
+            d = (n, r, np.sort((q << np.uint64(r)) | rem))
+        _DEC[summary] = d
+    return d
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    g = _gcs(codes, size // 8 + 1)
+    if g is not None:
+        return g
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    return b"\x00" + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    stop = _STOP_SETS[shared]
+    if len(query) < N:
+        return True
+    if summary[0] == 1:
+        n, r, vals = _decode(summary)
+        M = n << r
+        for i in range(len(query) - N + 1):
+            code = int.from_bytes(query[i:i + N], "little")
+            if code in stop:
+                continue
+            if n == 0:
+                return False
+            v = ((((code * GC) % (1 << 64)) >> 32) * M) >> 32
+            j = int(np.searchsorted(vals, v))
+            if j >= len(vals) or int(vals[j]) != v:
+                return False
+        return True
+    summary = summary[1:]
+    size = len(summary) * 8
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

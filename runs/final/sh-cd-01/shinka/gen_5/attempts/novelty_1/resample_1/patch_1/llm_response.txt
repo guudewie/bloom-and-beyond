@@ -1,0 +1,22 @@
+<NAME>
+widen_exact_bitmap</NAME>
+<DESCRIPTION>
+Move more of the frequent 4-grams out of the Bloom filter and into the exact per-partition bitmap, which is keyed by a dictionary learned in train(). The threshold drops from 25% to 10% of partitions and the cap rises from 12,000 to 30,000 grams.
+
+**Why it should help.** A 4-gram found in many partitions does two kinds of harm in the Bloom filter:
+- It sets a Bloom bit in most summaries.
+- Its own lookup is answered through colliding positions, so it can falsely report presence.
+
+In the bitmap, the same gram costs exactly one bit and is answered without error. It also frees Bloom bits, which lowers the false-positive rate of the rare grams that do the pruning.
+
+**Cost.** The shared summary grows to about 240 KB, so each partition pays about 26 bytes of budget instead of 11.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+MAXC = 12000
+=======
+LOW = 0.10
+MAXC = 30000
+>>>>>>> REPLACE
+</DIFF>

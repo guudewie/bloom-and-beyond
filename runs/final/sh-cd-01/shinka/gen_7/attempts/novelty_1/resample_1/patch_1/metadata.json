@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "bigger_common_dict_u4",
+  "patch_description": "- Store the stop-list and common-gram dictionary as uint32, which halves the shared cost.\n- Expand the exact common-gram bitmap to 20k grams with frequency \u2265 15%.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:20:54.998390",
+  "llm_cost": 0.050616,
+  "llm_model": "claude-opus-5-5"
+}

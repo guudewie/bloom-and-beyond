@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "This is a small parameter change, not a new design. It keeps the current structure:\n- a stop-list of 4-grams found in at least 99% of partitions, which are ignored;\n- an exact one-bit-per-gram bitmap over a learned dictionary of the most frequent remaining 4-grams;\n- a Bloom filter for all other 4-grams, with the number of hash functions chosen per partition.\n\nWhy a larger dictionary should help:\n- A frequent gram costs exactly one bit in the bitmap and never collides there, so it no longer adds load to the Bloom filter.\n- Earlier runs point the same way: 20,000 dictionary entries scored 0.8787 against 0.8781 for 16,000. I extend this to 24,000 entries.\n- Sampling every 10th partition keeps the shared summary small: about 96 KB, charging roughly 11 bytes per partition.\n\nTwo minor efficiency changes:\n- The query's grams are resolved once per query and cached.\n- The parsed context is cached.\n\nSoundness:\n- Every gram that occurs in the partition is recorded either in the bitmap or in the Bloom filter.\n- Stop-listed grams are skipped by both build and may_contain, so they never cause a skip.\n- Queries shorter than 4 bytes produce no grams, so they always answer True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:32:12.550326",
+  "llm_cost": 0.10176,
+  "llm_model": "claude-opus-5-5"
+}

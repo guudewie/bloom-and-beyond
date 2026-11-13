@@ -1,0 +1,72 @@
+<NAME>
+adaptive_rare_sampling
+</NAME>
+
+<DESCRIPTION>
+**Diagnosis.** The single-hash Bloom filter for rare 4-grams is likely overloaded. A 250 KB partition holds tens of thousands of distinct rare 4-grams, but only about 29k bits are left for them, so most bits end up set and each probe rules out little.
+
+**Change: hash-threshold sampling, as already done for pairs.** Each partition inserts only those rare 4-grams whose secondary hash is at most a per-partition threshold. The threshold is chosen so that at most `RAREFRAC * size` grams are inserted (about 60% of the bits), and it is stored in 2 bytes of the summary. `may_contain` checks a rare gram only if its hash is at most that threshold.
+
+**Why this stays sound.** Every gram that passes the threshold was inserted, so a 0 bit for such a gram proves the query absent. Grams above the threshold are simply not checked.
+
+**Why it should help.** With load ratio L (grams per bit), the false-positive rate per checked gram is (1-e^{-sL})^s, where s is the share of grams kept. This is minimised when the filter is about half full. So sampling should lower false positives for queries with several rare grams. Partitions under the cap keep all their grams, so nothing changes for them.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+PAIRMAX = 1200
+=======
+PAIRMAX = 1200
+RAREFRAC = 0.6
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - 2 - cbytes) * 8
+    allc = codes_of(text)
+=======
+    size = (total - 4 - cbytes) * 8
+    allc = codes_of(text)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    codes = codes[~inc]
+    bits = np.zeros(size, dtype=bool)
+=======
+    codes = codes[~inc]
+    rthr = 65535
+    cap = int(size * RAREFRAC)
+    if len(codes) > cap:
+        rh = (codes * np.uint64(C2)) >> np.uint64(48)
+        rthr = int(np.sort(rh)[cap - 1])
+        codes = codes[rh <= np.uint64(rthr)]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (thr.to_bytes(2, "little") + np.packbits(cbits, bitorder="little").tobytes()
+=======
+    return (thr.to_bytes(2, "little") + rthr.to_bytes(2, "little")
+            + np.packbits(cbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - 2 - cbytes) * 8
+    thr = summary[0] | (summary[1] << 8)
+    base = 2 + cbytes
+=======
+    size = (total - 4 - cbytes) * 8
+    thr = summary[0] | (summary[1] << 8)
+    rthr = summary[2] | (summary[3] << 8)
+    base = 4 + cbytes
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            if not (summary[2 + (idx >> 3)] >> (idx & 7)) & 1:
+=======
+            if not (summary[4 + (idx >> 3)] >> (idx & 7)) & 1:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        prev = None
+        p = (((code * C1) & M64) >> 32) % size
+=======
+        prev = None
+        if ((code * C2) & M64) >> 48 > rthr:
+            continue
+        p = (((code * C1) & M64) >> 32) % size
+>>>>>>> REPLACE
+</DIFF>

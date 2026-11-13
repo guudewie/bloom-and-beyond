@@ -1,0 +1,23 @@
+<NAME>
+retune_common_pairs</NAME>
+
+<DESCRIPTION>
+This is a small retune of two settings, not a new design.
+
+- **Shorter list of common 4-grams.** The list drops from 20,000 to 16,000 entries. That frees about 500 bytes, and the Bloom filter for the remaining 4-grams gets them.
+- **Fewer pair entries per summary.** The cap drops from 2,500 to 1,200, the value used by the earlier version that scored better on absent and rare queries.
+
+Both changes should lower the Bloom filter's fill, which is what limits 6-byte absent and rare queries.
+
+Soundness does not change. Every 4-gram is still either in the stop-list or recorded in the summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MAXC = 20000
+PAIRMAX = 2500
+=======
+MAXC = 16000
+PAIRMAX = 1200
+>>>>>>> REPLACE
+</DIFF>

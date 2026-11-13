@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "The Bloom filter for the residual 4-grams (those in neither the stop-list nor the dictionary) always uses one hash function. This edit has `build` choose, for each partition, the number of hash functions (1 to 4) that minimises the expected false-positive rate. It uses the standard estimate (1 \u2212 e^(\u2212kn/m))^k, where n is the number of residual 4-grams and m the filter size in bits. The probe positions come from double hashing.\n\nThe chosen k is stored in the high bits of the existing mode byte: bit 0 is the mode and the bits above it are k. The summary therefore stays the same size and needs no extra byte. `may_contain` reads k back from that byte and checks the same k positions, so the change remains sound.\n\nA prior program with this per-partition k choice scored 0.891, against 0.888 for the current program. That difference may also come from its other settings, though, so the gain from this change alone is not certain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:41:37.711434",
+  "llm_cost": 0.076048,
+  "llm_model": "claude-opus-5-5"
+}

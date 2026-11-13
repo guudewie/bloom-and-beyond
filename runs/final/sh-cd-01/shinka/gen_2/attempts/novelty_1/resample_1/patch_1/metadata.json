@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "gcs_hybrid",
+  "patch_description": "Each partition now picks one of two encodings, whichever gives the lower false-positive rate within the byte budget.\n\n- **Bloom filter (current):** with one hash function its false-positive rate is about 1 - exp(-n/m), where n is the number of distinct non-stop 4-grams and m the number of bits.\n- **Golomb/Rice-coded set:** stores the sorted 4-gram hashes, scaled to the range n\u00b72^r, compactly. Its false-positive rate is about 2^-r at roughly r+2 bits per gram.\n\nThe coded set should win for partitions with fewer distinct 4-grams; I have not measured how many partitions that is.\n\n**Encoding.** The remainders are stored as a fixed-width r-bit array. The quotients are stored as a separate unary stream. This lets numpy decode a whole summary in one vectorized step. Decoded arrays are cached per summary, so each partition is decoded only once while answering.\n\n**Soundness.** Soundness is kept: every non-stop 4-gram of the partition is either set in the Bloom filter or present in the coded set. A query is rejected only if one of its non-stop grams is missing. Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:20:06.863622",
+  "llm_cost": 0.115356,
+  "llm_model": "claude-opus-5-5"
+}

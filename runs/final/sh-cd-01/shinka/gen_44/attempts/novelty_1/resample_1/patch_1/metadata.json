@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_exact4_exact6_rebalanced",
+  "patch_description": "Keeps the 4-gram stop-list, exact-bit 4-gram dictionary and Bloom filter, plus exact bits for hashed 6-grams. The 4-gram dictionary shrinks to 10k, which frees space for the Bloom filter and should recover absent-query pruning. The 6-gram dictionary grows to 10k entries chosen from a wider band (2\u201398% of partitions, ranked by p(1-p)) and is sampled more densely, which should help medium and common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:35:33.366977",
+  "llm_cost": 0.106184,
+  "llm_model": "claude-opus-5-5"
+}

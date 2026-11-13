@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bloom_adaptive_k",
+  "patch_description": "A shared dictionary of common 4-grams gives each one an exact bit per partition. The rare 4-grams go into a Bloom filter whose number of hashes is chosen per partition (stored in one byte). The dictionary size sits midway between the two prior settings, balancing absent and common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:21:56.846573",
+  "llm_cost": 0.083308,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_exact_dict",
+  "patch_description": "Stop-list plus an exact bitmap over the 24,000 most frequent remaining 4-grams (stored compactly as uint32 in the shared summary), with the remaining 4-grams going to a one-hash Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:23:46.429963",
+  "llm_cost": 0.074284,
+  "llm_model": "claude-opus-5-5"
+}

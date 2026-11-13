@@ -1,0 +1,22 @@
+Let me try a targeted change: the common 4-grams get an exact bitmap (20000 bits = 2500 bytes), while the remaining ~3700 bytes form a 1-hash Bloom filter. For short queries (6 bytes, only 3 grams) the weak spot is the Bloom filter's false positive rate. Using two hash functions for rare grams could help or hurt depending on fill.
+
+A safer, cheaper idea is to tune the size of the common dictionary. Partitions hold around 1,000 distinct rare 4-grams that land in a Bloom filter of about 30k bits. I can't measure that here, so I'll pick a modest change instead: also add pairs of a common gram followed by a stop gram, as the second prior did. That gave nearly no gain.
+
+Instead I'll try PAIRMAX 1200 → 1600 together with MAXC 20000 → 16000. That frees 500 bytes, which go to the Bloom filter for rare grams and pairs. This is a moderate risk.
+
+<NAME>
+tune_maxc_pairmax</NAME>
+
+<DESCRIPTION>
+Shrink the exact common-gram bitmap (MAXC 16000) to free ~500 bytes for the Bloom filter. Also raise PAIRMAX to 1500, so more 5-gram pairs are recorded, which mainly helps the common and medium groups.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MAXC = 20000
+PAIRMAX = 1200
+=======
+MAXC = 16000
+PAIRMAX = 1500
+>>>>>>> REPLACE
+</DIFF>

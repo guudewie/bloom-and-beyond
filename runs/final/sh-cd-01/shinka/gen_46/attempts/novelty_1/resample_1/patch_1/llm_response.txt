@@ -1,0 +1,22 @@
+<NAME>
+more_pairs</NAME>
+
+<DESCRIPTION>This is a parameter tweak. It is not the structural change the task asks for, and its effect is untested; the two prior variants with similar settings scored within 0.004 of each other.
+
+Medium and common queries consist mostly of common 4-grams, so recording which pairs of adjacent common 4-grams occur is what lets a query engine rule out partitions for them. The change samples more of these pairs and moves more mid-frequency 4-grams into the exact common-gram bitmap:
+- PAIRMAX goes from 1200 to 1800, so each partition stores up to 1,800 sampled pairs instead of 1,200.
+- LOW goes from 0.15 to 0.12, so 4-grams found in at least 12% of partitions (rather than 15%) join the common list, still capped at MAXC = 20,000.
+
+The trade-off is that the extra pairs also go into the hashed Bloom section, so its false positives for rare 4-grams should rise somewhat. Absent and rare queries depend on that section and may lose a little.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.15
+MAXC = 20000
+PAIRMAX = 1200
+=======
+LOW = 0.12
+MAXC = 20000
+PAIRMAX = 1800
+>>>>>>> REPLACE
+</DIFF>

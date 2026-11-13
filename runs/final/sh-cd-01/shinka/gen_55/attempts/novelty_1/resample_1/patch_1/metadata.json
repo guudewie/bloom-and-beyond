@@ -1,0 +1,14 @@
+{
+  "generation": 55,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_common_bitmap",
+  "patch_description": "Moves more mid-frequency 4-grams out of the overloaded single-hash Bloom filter and into the exact per-gram bitmap. The Bloom filter appears saturated: absent 6-byte queries are pruned only 86%. A gram that occurs in roughly 7\u201312% of partitions costs exactly 1 bit in the bitmap. In the Bloom filter it adds load to many summaries and raises false positives for the rarer grams. This change lowers the frequency cut-off from 12% to 7% (LOW 0.12 \u2192 0.07) and raises the cap on bitmap grams from 20,000 to 28,000 (MAXC). The trade-off is that the Bloom filter shrinks by about 1,000 bytes.\n\nThe shared summary grows by about 32 KB, which costs roughly 3\u20134 more bytes per summary. This is a parameter change, and I have not measured its effect. Soundness is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:41:12.448574",
+  "llm_cost": 0.0604,
+  "llm_model": "claude-opus-5-5"
+}

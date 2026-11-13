@@ -1,0 +1,103 @@
+<NAME>
+adjacent_common_pairs</NAME>
+
+<DESCRIPTION>
+This adds an order check to the current program. When two adjacent 4-grams in the partition are both "common" (in the exact-bit common list), their union, which is a 5-gram, is hashed into the Bloom filter. Only a hash-sampled subset of these 5-grams is inserted, with a 16-bit threshold stored in the summary. A query whose adjacent common 4-grams form a 5-gram is checked against the filter only if that 5-gram's hash is under the threshold. Any 5-gram under the threshold that occurs in the partition was inserted, so a missing bit is a sound proof of absence.
+
+This targets the weak common and medium cells, where every 4-gram occurs somewhere but not in sequence. It reverts the common-list constants (LOW, MAXC) to the earlier setting that scored better. It goes back to a single hash function, consistent with the best prior program.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.12
+MAXC = 24000
+=======
+LOW = 0.15
+MAXC = 20000
+PAIRMAX = 1200
+C2 = 0xC2B2AE3D27D4EB4F
+M64 = (1 << 64) - 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - 1 - cbytes) * 8
+    codes = np.unique(codes_of(text))
+=======
+    size = (total - 2 - cbytes) * 8
+    allc = codes_of(text)
+    codes = np.unique(allc)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = int(max(1, min(len(KC), round(0.693 * size / max(len(codes), 1)))))
+    for c in KC[:k]:
+        positions = ((codes * np.uint64(c)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(cbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    pos = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+    bits[pos.astype(np.int64)] = True
+    thr = 65535
+    if len(allc) > 1 and len(common):
+        isc, _ = _member(common, allc)
+        both = isc[:-1] & isc[1:]
+        a = allc[:-1][both]
+        b = allc[1:][both]
+        pk = np.unique(a | ((b >> np.uint64(24)) << np.uint64(32)))
+        if len(pk):
+            h = (pk * np.uint64(C2)) >> np.uint64(48)
+            if len(pk) > PAIRMAX:
+                thr = int(np.sort(h)[PAIRMAX - 1])
+            sel = pk[h <= np.uint64(thr)]
+            p2 = ((sel * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+            bits[p2.astype(np.int64)] = True
+    return (thr.to_bytes(2, "little") + np.packbits(cbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - 1 - cbytes) * 8
+    k = summary[0]
+    summary = summary[1:]
+    kc = KC[:k]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = cmap.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for c in kc:
+            position = (((code * c) % (1 << 64)) >> 32) % size
+            if not (summary[cbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    size = (total - 2 - cbytes) * 8
+    thr = summary[0] | (summary[1] << 8)
+    base = 2 + cbytes
+    prev = None
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            prev = None
+            continue
+        idx = cmap.get(code)
+        if idx is not None:
+            if not (summary[2 + (idx >> 3)] >> (idx & 7)) & 1:
+                return False
+            if prev is not None:
+                pk = prev | ((code >> 24) << 32)
+                if ((pk * C2) & M64) >> 48 <= thr:
+                    p = (((pk * CONST) & M64) >> 32) % size
+                    if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                        return False
+            prev = code
+            continue
+        prev = None
+        p = (((code * CONST) & M64) >> 32) % size
+        if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

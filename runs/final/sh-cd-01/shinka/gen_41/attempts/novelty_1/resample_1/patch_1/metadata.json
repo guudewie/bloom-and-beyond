@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "adjacent_common_pairs",
+  "patch_description": "This adds order information for common 4-grams. Today a query made of common grams can only be ruled out when one of those grams is missing from the partition. The new step records adjacent pairs of common grams, each pair being one 5-gram, in the same Bloom filter. Two rules keep this from crowding the filter:\n- Only pairs whose hash falls under a threshold are recorded, at most PAIRMAX = 1200 per partition.\n- The threshold is stored as 2 bytes in the summary.\n\nAt query time, a pair is checked only if its hash is under the stored threshold. The check therefore stays sound: every pair that occurs in the partition and passes the threshold was inserted.\n\nThis design scored 0.8787 in a prior version, against 0.8769 for the current one. Here it is combined with the current wider common-gram band (LOW = 0.12, MAXC = 24000). The combination has not been scored, so its effect is a guess.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:34:26.214271",
+  "llm_cost": 0.085076,
+  "llm_model": "claude-opus-5-5"
+}

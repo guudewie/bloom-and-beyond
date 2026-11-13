@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "zlib_ranked_dictionary_plus_bloom",
+  "patch_description": "The design changes from fixed-size exact bits plus a Bloom filter to a compressed exact layer plus an adaptive Bloom filter.\n\n**Training.** `train()` keeps a much larger dictionary of frequent 4-grams (48,000), ordered by how many partitions contain them. This costs about 21 bytes per partition of budget.\n\n**Exact layer in `build()`.**\n- Each partition sets one bit per dictionary gram it contains, in rank order.\n- Because of that ordering, the bitmap is mostly 1s at the head and mostly 0s at the tail, so zlib should compress it well. The size is untested: I have no measurement of how well zlib compresses these bitmaps, so whether this beats the current 0.879 is unknown until scored.\n- The partition records a prefix length L: the largest share of the dictionary whose compressed bitmap still leaves at least 1,500 bytes for the Bloom filter.\n\n**Bloom layer.**\n- Dictionary grams beyond L, plus the non-stop grams outside the dictionary, go into the Bloom filter.\n- The filter uses whatever space remains, with the number of hash functions k (1 to 4) chosen per partition.\n\n**Soundness.** The membership test is unchanged: every non-stop 4-gram of the query must be present, either exactly (rank < L) or in the Bloom filter. Queries shorter than 4 bytes are always answered True.\n\n**Speed of `may_contain`.** Each summary is decompressed once and the result kept in a per-summary cache. Queries likewise cache their gram lookups, so answering stays cheap.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:30:07.225472",
+  "llm_cost": 0.134428,
+  "llm_model": "claude-opus-5-5"
+}

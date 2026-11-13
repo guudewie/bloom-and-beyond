@@ -1,0 +1,14 @@
+{
+  "generation": 52,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tune_maxc_pairmax",
+  "patch_description": "Shrink the exact common-gram bitmap (MAXC 16000) to free ~500 bytes for the Bloom filter. Also raise PAIRMAX to 1500, so more 5-gram pairs are recorded, which mainly helps the common and medium groups.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:39:48.792130",
+  "llm_cost": 0.051216,
+  "llm_model": "claude-opus-5-5"
+}

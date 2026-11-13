@@ -1,0 +1,32 @@
+<NAME>
+no_stoplist_bigger_dict</NAME>
+
+<DESCRIPTION>
+This goes back to the best earlier settings (DICT_SIZE 16000, DICT6 8000, 6-gram probability band 0.05–0.95, STEP6 20) with one change: the stop-list is removed.
+
+- **What changes:** the near-universal 4-grams, which used to be skipped, now go into the exact dictionary bitmap. Each costs 1 bit per summary instead of nothing.
+- **Why it might help:** those 4-grams can then still rule out the roughly 1% of partitions that lack them. They also never load the Bloom filter, because dictionary grams are kept out of it.
+- **Soundness:** the summary's rules for proving a query absent are the same as before, so answers stay sound.
+- **Caveat:** the score effect is untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP6 = 10
+N = 4
+THRESHOLD = 0.99
+DICT_SIZE = 10000
+DICT6 = 10000
+=======
+STEP6 = 20
+N = 4
+THRESHOLD = 2.0
+DICT_SIZE = 16000
+DICT6 = 8000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    ok = (p >= 0.02) & (p <= 0.98)
+=======
+    ok = (p >= 0.05) & (p <= 0.95)
+>>>>>>> REPLACE
+</DIFF>

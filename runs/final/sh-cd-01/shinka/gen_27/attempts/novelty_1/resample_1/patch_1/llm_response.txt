@@ -1,0 +1,21 @@
+Small, safe change: store the shared summary as uint32 instead of uint64 to save space, and add k=1/2 pairing of adjacent common grams like prior best. Simplest: switch the shared encoding to `<u4`. The 4-gram codes fit in 32 bits, so this halves the shared bytes (about 72 KB instead of 144 KB). That cuts the per-partition charge from 16 to 8 bytes, which adds a few bytes of filter to every summary. The gain is minor, but the change is safe.
+
+<NAME>
+u4_shared</NAME>
+
+<DESCRIPTION>Store the shared stop-list and common-gram list as uint32 instead of uint64. 4-gram codes fit in 32 bits, so this halves the shared summary and leaves more bytes in each partition's budget for the Bloom filter.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    head = np.array([len(stop)], dtype="<u8")
+    return np.concatenate([head, stop, common]).astype("<u8").tobytes()
+=======
+    head = np.array([len(stop)], dtype=np.uint64)
+    return np.concatenate([head, stop, common]).astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_stop_threshold",
+  "patch_description": "Lower the stop-list threshold from 99% to 95%. The exact dictionary bits then go to more selective 4-grams that are more likely to rule a partition out. This is a small, safe tuning step. It does not change soundness, because stop-listed 4-grams are simply skipped when a query is checked.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:24:38.151959",
+  "llm_cost": 0.058784,
+  "llm_model": "claude-opus-5-5"
+}

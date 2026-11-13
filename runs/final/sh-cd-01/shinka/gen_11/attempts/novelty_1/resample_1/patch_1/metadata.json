@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_dict",
+  "patch_description": "Increase the exact-bitmap dictionary of frequent 4-grams from 16,000 to 24,000 entries. These grams then move out of the saturated Bloom filter, which lowers its false-positive rate. The extra shared bytes cost about 3 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:52.423678",
+  "llm_cost": 0.044068,
+  "llm_model": "claude-opus-5-5"
+}

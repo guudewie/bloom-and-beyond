@@ -1,0 +1,115 @@
+<NAME>
+common_pair_bits</NAME>
+
+<DESCRIPTION>
+This edit ports the common-gram pair idea from the best prior program (0.8787) into the current one (0.8723), with one parameter change.
+
+Changes:
+- **Pairs of common grams.** For adjacent pairs of common 4-grams (in effect 5-grams), the summary stores a hash-sampled subset in the Bloom bitmap. This adds order information exactly where single 4-gram bits are weakest.
+- **Sample threshold in the summary.** The 2-byte threshold `thr` is stored at the start of each summary, so `may_contain` knows which pairs were recorded.
+- **Soundness.** A query pair is checked only if its sample hash is at or below `thr`. Every such pair occurring in the partition was inserted, so no partition that contains the query is ever skipped.
+- **Parameters.** `LOW` and `MAXC` return to the best prior values (0.15 and 20,000). `PAIRMAX` is set to 1600, between the two prior settings (1200 scored 0.8787, 2500 scored 0.8784).
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.10
+MAXC = 28000
+=======
+LOW = 0.15
+MAXC = 20000
+PAIRMAX = 1600
+C1 = 0x9E3779B97F4A7C15
+C2 = 0xC2B2AE3D27D4EB4F
+M64 = (1 << 64) - 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - cbytes) * 8
+    codes = np.unique(codes_of(text))
+    ins, _ = _member(stop, codes)
+    codes = codes[~ins]
+    inc, at = _member(common, codes)
+    cbits = np.zeros(cbytes * 8, dtype=bool)
+    cbits[at[inc]] = True
+    codes = codes[~inc]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(cbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    size = (total - 2 - cbytes) * 8
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    ins, _ = _member(stop, codes)
+    codes = codes[~ins]
+    inc, at = _member(common, codes)
+    cbits = np.zeros(cbytes * 8, dtype=bool)
+    cbits[at[inc]] = True
+    codes = codes[~inc]
+    bits = np.zeros(size, dtype=bool)
+    pos = ((codes * np.uint64(C1)) >> np.uint64(32)) % np.uint64(size)
+    bits[pos.astype(np.int64)] = True
+    thr = 65535
+    if len(allc) > 1 and len(common):
+        isc, _ = _member(common, allc)
+        both = isc[:-1] & isc[1:]
+        a = allc[:-1][both]
+        b = allc[1:][both]
+        pk = np.unique(a | ((b >> np.uint64(24)) << np.uint64(32)))
+        if len(pk):
+            h = (pk * np.uint64(C2)) >> np.uint64(48)
+            if len(pk) > PAIRMAX:
+                thr = int(np.sort(h)[PAIRMAX - 1])
+            sel = pk[h <= np.uint64(thr)]
+            p2 = ((sel * np.uint64(C1)) >> np.uint64(32)) % np.uint64(size)
+            bits[p2.astype(np.int64)] = True
+    return (thr.to_bytes(2, "little") + np.packbits(cbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - cbytes) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = cmap.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[cbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    size = (total - 2 - cbytes) * 8
+    thr = summary[0] | (summary[1] << 8)
+    base = 2 + cbytes
+    prev = None
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            prev = None
+            continue
+        idx = cmap.get(code)
+        if idx is not None:
+            if not (summary[2 + (idx >> 3)] >> (idx & 7)) & 1:
+                return False
+            if prev is not None:
+                pk = prev | ((code >> 24) << 32)
+                if ((pk * C2) & M64) >> 48 <= thr:
+                    p = (((pk * C1) & M64) >> 32) % size
+                    if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                        return False
+            prev = code
+            continue
+        prev = None
+        p = (((code * C1) & M64) >> 32) % size
+        if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

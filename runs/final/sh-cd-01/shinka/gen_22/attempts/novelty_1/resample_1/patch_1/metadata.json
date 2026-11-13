@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "Each partition now picks its own number of hash functions (1 to 4) for its Bloom filter. The choice minimises the estimated false-positive rate for the number of leftover 4-grams it actually has. The chosen k is stored in a one-byte header. Lightly filled partitions get several hashes and so a lower false-positive rate; heavily filled ones keep k=1.\n\nThe dictionary is set to 20,000 4-grams, and train() samples every 5th partition. I expect at most a small gain: an earlier program with the same per-partition k choice (but 16,000 dictionary entries and every 10th partition sampled) scored 0.878, about the same as now.\n\nSoundness is unchanged. build sets every bit that may_contain reads. Queries shorter than 4 bytes contain no 4-gram, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:26:36.759542",
+  "llm_cost": 0.078772,
+  "llm_model": "claude-opus-5-5"
+}

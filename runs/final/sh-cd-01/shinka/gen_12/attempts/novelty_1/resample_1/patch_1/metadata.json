@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "common_bitmap_plus_5gram_bloom",
+  "patch_description": "Keep the scheme that has worked best so far. Common 4-grams, those in 15\u201399% of partitions, go into an exact per-partition bitmap indexed through a shared dictionary. All other 4-grams go into a Bloom filter. The changes are:\n\n1. **Smaller shared dictionary.** It is stored as uint32, as in the best prior program, so each partition pays a smaller budget charge.\n\n2. **Second Bloom with longer grams.** The Bloom region also records 5-grams made of two adjacent 4-grams that are both \"common\". These pairs are inserted only when both halves are common.\n   - Why it helps: queries made entirely of common 4-grams are currently unprunable (the order problem). A pair of adjacent common grams captures some order information for exactly those queries.\n   - Cost: each pair adds one insertion, so more Bloom load and more false positives.\n   - Limit: at most 2500 pairs are inserted, chosen deterministically by hash so that queries can reproduce the choice. Pairs whose hash falls below a threshold computed from the pair count are inserted.\n\n3. **Soundness of the pair check.** The query checks a pair only if its hash is below the threshold the partition stored in its header. Every such pair that occurs in the partition was inserted, so a missing pair proves the query absent.\n\n4. **Hash count.** k=1 is kept for both kinds of insertion.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:23:15.699851",
+  "llm_cost": 0.086064,
+  "llm_model": "claude-opus-5-5"
+}

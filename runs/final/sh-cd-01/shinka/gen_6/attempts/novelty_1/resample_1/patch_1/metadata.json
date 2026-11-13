@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "hybrid_exact_bitmap_bloom",
+  "patch_description": "The summary is split into two structures that share the per-partition budget, so frequent 4-grams no longer crowd the hashed filter.\n\n- **Shared summary from train().** It learns, from every 10th partition, which 4-grams occur in at least 99% of sampled partitions; these form the stop-list. It also learns a dictionary of the next 16,000 most frequent 4-grams.\n- **Exact bitmap.** Each partition stores one exact bit per dictionary 4-gram (2,000 bytes). Mid-to-high frequency grams, the ones that matter most for medium and common queries, are therefore answered without false positives.\n- **Bloom filter.** Only the remaining, rarer 4-grams go into a one-hash Bloom filter in the rest of the budget. With far fewer entries its load and false-positive rate drop, which helps absent and rare queries.\n\nSoundness:\n- A partition is skipped only when some 4-gram of the query provably does not occur in it.\n- Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:21:08.610699",
+  "llm_cost": 0.071072,
+  "llm_model": "claude-opus-5-5"
+}

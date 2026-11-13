@@ -1,0 +1,25 @@
+<NAME>
+dict16k_step5</NAME>
+
+<DESCRIPTION>
+This is a small retuning of the current 4-gram filter, not a new design. I expect at most a small gain, and the result could land within noise of 0.877.
+
+1. **Smaller dictionary.** `DICT_SIZE` goes back to 16000. Of the three earlier runs, this size had the best scores for 6-byte absent and rare queries. Every 4-gram moved into the dictionary costs a fixed bit in every summary and leaves the Bloom part fewer bits, and the Bloom part is what decides most absent queries.
+2. **Larger training sample.** `STEP` drops from 10 to 5, so train() samples twice as many partitions. The partition frequencies behind the stop-list and the dictionary choice should then be more accurate.
+
+This change should not affect soundness. Stop-listed 4-grams are skipped rather than answered False, and every other 4-gram is recorded either exactly or in the Bloom filter, which has no false negatives. Training time should stay well under the 600-second limit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+DICT_SIZE = 24000
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.99
+DICT_SIZE = 16000
+>>>>>>> REPLACE
+</DIFF>

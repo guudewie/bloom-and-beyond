@@ -1,0 +1,133 @@
+<NAME>
+add_informative_6gram_bitmap</NAME>
+
+<DESCRIPTION>
+Add an exact bitmap over a learned dictionary of hashed 6-grams to the current program, which keeps its compact hit-list/bitmap 4-gram head. The dictionary holds the 6-grams that train() finds in 5-95% of sampled partitions, ranked by p(1-p) so each bit is as informative as possible. This targets the order limit of 4-grams: a partition can hold every 4-gram of a query without holding its 6-grams. A previous program that used this idea improved common-query scores from 0.74 to 0.88. Here I use 10,000 entries instead of 8,000.
+
+Soundness: a query is ruled out only when a dictionary 6-gram hash of the query was not seen in the partition. Queries shorter than 6 bytes skip this check.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_SIZE = 24000
+CONST = 0x9E3779B97F4A7C15
+=======
+DICT_SIZE = 24000
+DICT6 = 10000
+STEP6 = 20
+M64 = (1 << 64) - 1
+CONST = 0x9E3779B97F4A7C15
+
+
+def h6_of(data):
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 5, 0)
+    c = np.zeros(w, dtype=np.uint64)
+    for j in range(6):
+        c |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return (c * np.uint64(CONST)) >> np.uint64(32)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    sampled = []
+    n = 0
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)).astype(np.uint32))
+            n += 1
+=======
+    sampled = []
+    s6 = []
+    n = 0
+    n6 = 0
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)).astype(np.uint32))
+            n += 1
+        if i % STEP6 == 0:
+            s6.append(np.unique(h6_of(text)).astype(np.uint32))
+            n6 += 1
+    g6, c6 = np.unique(np.concatenate(s6), return_counts=True)
+    del s6
+    p = c6 / max(n6, 1)
+    ok = (p >= 0.05) & (p <= 0.95)
+    g6, p = g6[ok], p[ok]
+    d6 = np.sort(g6[np.argsort(-(p * (1 - p)), kind="stable")[:DICT6]])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop)], dtype="<u4").tobytes()
+    return head + np.sort(stop).astype("<u4").tobytes() + dic.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    ns = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    stop = np.frombuffer(shared[4:4 + 4 * ns], dtype="<u4").astype(np.uint64)
+    dic = np.frombuffer(shared[4 + 4 * ns:], dtype="<u4").astype(np.uint64)
+    return stop, dic
+=======
+    head = np.array([len(stop), len(dic)], dtype="<u4").tobytes()
+    return (head + np.sort(stop).astype("<u4").tobytes() + dic.astype("<u4").tobytes()
+            + d6.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    ns, nd = np.frombuffer(shared[:8], dtype="<u4").tolist()
+    o = 8
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64)
+    o += 4 * ns
+    dic = np.frombuffer(shared[o:o + 4 * nd], dtype="<u4").astype(np.uint64)
+    o += 4 * nd
+    d6 = np.frombuffer(shared[o:], dtype="<u4").astype(np.uint64)
+    return stop, dic, d6
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dic = _parse(shared)
+    total = _total(shared)
+    bm_bytes = (len(dic) + 7) // 8
+=======
+    stop, dic, d6 = _parse(shared)
+    e6 = (len(d6) + 7) // 8
+    total = _total(shared) - e6
+    bm_bytes = (len(dic) + 7) // 8
+    h6 = np.unique(h6_of(text))
+    if len(h6) and len(d6):
+        is6, at6 = _member(d6, h6)
+    else:
+        is6, at6 = np.zeros(0, dtype=bool), np.zeros(0, dtype=np.int64)
+    ex6 = np.zeros(e6 * 8, dtype=bool)
+    ex6[at6[is6]] = True
+    ex6b = np.packbits(ex6, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return head + np.packbits(bits, bitorder="little").tobytes()
+=======
+    return ex6b + head + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        stop, dic = _parse(shared)
+        c = (frozenset(stop.tolist()),
+             {int(g): i for i, g in enumerate(dic.tolist())},
+             (len(dic) + 7) // 8, _total(shared))
+        _CACHE[shared] = c
+    stop, dmap, bm_bytes, total = c
+    if len(query) < N:
+        return True
+=======
+        stop, dic, d6 = _parse(shared)
+        e6 = (len(d6) + 7) // 8
+        c = (frozenset(stop.tolist()),
+             {int(g): i for i, g in enumerate(dic.tolist())},
+             (len(dic) + 7) // 8, _total(shared) - e6,
+             {int(g): i for i, g in enumerate(d6.tolist())}, e6)
+        _CACHE[shared] = c
+    stop, dmap, bm_bytes, total, d6map, e6 = c
+    if len(query) < N:
+        return True
+    for i in range(len(query) - 5):
+        code = int.from_bytes(query[i:i + 6], "little")
+        hv = ((code * CONST) & M64) >> 32
+        idx = d6map.get(hv)
+        if idx is not None and not (summary[idx >> 3] >> (idx & 7)) & 1:
+            return False
+    summary = summary[e6:]
+>>>>>>> REPLACE
+</DIFF>

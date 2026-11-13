@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "adjacent_common_pairs",
+  "patch_description": "This adds an order check to the current program. When two adjacent 4-grams in the partition are both \"common\" (in the exact-bit common list), their union, which is a 5-gram, is hashed into the Bloom filter. Only a hash-sampled subset of these 5-grams is inserted, with a 16-bit threshold stored in the summary. A query whose adjacent common 4-grams form a 5-gram is checked against the filter only if that 5-gram's hash is under the threshold. Any 5-gram under the threshold that occurs in the partition was inserted, so a missing bit is a sound proof of absence.\n\nThis targets the weak common and medium cells, where every 4-gram occurs somewhere but not in sequence. It reverts the common-list constants (LOW, MAXC) to the earlier setting that scored better. It goes back to a single hash function, consistent with the best prior program.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:32:41.555655",
+  "llm_cost": 0.085776,
+  "llm_model": "claude-opus-5-5"
+}

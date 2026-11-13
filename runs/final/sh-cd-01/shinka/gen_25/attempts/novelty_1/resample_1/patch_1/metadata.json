@@ -1,0 +1,14 @@
+{
+  "generation": 25,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "common_pair_bits",
+  "patch_description": "This edit ports the common-gram pair idea from the best prior program (0.8787) into the current one (0.8723), with one parameter change.\n\nChanges:\n- **Pairs of common grams.** For adjacent pairs of common 4-grams (in effect 5-grams), the summary stores a hash-sampled subset in the Bloom bitmap. This adds order information exactly where single 4-gram bits are weakest.\n- **Sample threshold in the summary.** The 2-byte threshold `thr` is stored at the start of each summary, so `may_contain` knows which pairs were recorded.\n- **Soundness.** A query pair is checked only if its sample hash is at or below `thr`. Every such pair occurring in the partition was inserted, so no partition that contains the query is ever skipped.\n- **Parameters.** `LOW` and `MAXC` return to the best prior values (0.15 and 20,000). `PAIRMAX` is set to 1600, between the two prior settings (1200 scored 0.8787, 2500 scored 0.8784).",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:28:06.658142",
+  "llm_cost": 0.084696,
+  "llm_model": "claude-opus-5-5"
+}

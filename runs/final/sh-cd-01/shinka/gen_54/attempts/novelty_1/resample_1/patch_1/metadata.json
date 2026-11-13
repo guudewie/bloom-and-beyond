@@ -1,0 +1,14 @@
+{
+  "generation": 54,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "Each partition now picks its own number of hash functions for the Bloom part, from 1 to 4. It counts the items it inserts (rare 4-grams plus sampled pairs) and takes the k that minimises (1-exp(-kn/m))^k. It stores k in one header byte.\n\nSmall or repetitive partitions fill the filter only lightly. For them two or three hashes cut false positives a lot; heavily loaded partitions keep k=1. The query side reads k from the header and checks all k positions, so the summary stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:40:29.197742",
+  "llm_cost": 0.078568,
+  "llm_model": "claude-opus-5-5"
+}

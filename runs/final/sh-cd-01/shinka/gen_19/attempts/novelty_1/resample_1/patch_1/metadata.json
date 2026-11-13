@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "fewer_pairs",
+  "patch_description": "Reduce the pair sample so the Bloom filter is less loaded. Absent and rare 6-byte queries regressed when the pairs were added, while common queries gained only modestly. A smaller PAIRMAX should balance the two.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:25:20.698210",
+  "llm_cost": 0.045544,
+  "llm_model": "claude-opus-5-5"
+}

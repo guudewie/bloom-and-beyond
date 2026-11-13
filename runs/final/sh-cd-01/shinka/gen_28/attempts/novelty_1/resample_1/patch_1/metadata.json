@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "adaptive_rare_sampling",
+  "patch_description": "**Diagnosis.** The single-hash Bloom filter for rare 4-grams is likely overloaded. A 250 KB partition holds tens of thousands of distinct rare 4-grams, but only about 29k bits are left for them, so most bits end up set and each probe rules out little.\n\n**Change: hash-threshold sampling, as already done for pairs.** Each partition inserts only those rare 4-grams whose secondary hash is at most a per-partition threshold. The threshold is chosen so that at most `RAREFRAC * size` grams are inserted (about 60% of the bits), and it is stored in 2 bytes of the summary. `may_contain` checks a rare gram only if its hash is at most that threshold.\n\n**Why this stays sound.** Every gram that passes the threshold was inserted, so a 0 bit for such a gram proves the query absent. Grams above the threshold are simply not checked.\n\n**Why it should help.** With load ratio L (grams per bit), the false-positive rate per checked gram is (1-e^{-sL})^s, where s is the share of grams kept. This is minimised when the filter is about half full. So sampling should lower false positives for queries with several rare grams. Partitions under the cap keep all their grams, so nothing changes for them.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:28:59.012392",
+  "llm_cost": 0.082164,
+  "llm_model": "claude-opus-5-5"
+}

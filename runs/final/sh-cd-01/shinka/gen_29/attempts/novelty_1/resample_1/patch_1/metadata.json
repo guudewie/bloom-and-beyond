@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "common_bitmap_plus_bloom_pairs",
+  "patch_description": "This version keeps the same three-part architecture as the current program (stop-list, common-gram bitmap, Bloom filter) and changes only its sizing and how much order information it stores.\n\n1. **Smaller common bitmap.** MAXC drops from 20,000 to 14,000, so the explicit bitmap over common 4-grams is smaller. This shrinks both the shared summary and the bitmap section of each partition summary, freeing bytes for the hashed Bloom section.\n\n2. **Pairs adapt to the free space.** The cap on hashed pairs of adjacent common grams (effectively 5-grams) is now set per partition instead of the fixed PAIRMAX of 1,200. The program counts the rare grams already in the Bloom filter. It then admits pairs only up to about 0.6 \u00d7 the filter size minus that count, at least 200. A small partition can store many order pairs; a dense one keeps its Bloom filter from saturating.\n\nThe query logic and soundness are unchanged: any query 4-gram that cannot be classified or hashed is simply treated as \"may contain\". Every pair the query can sample was inserted whenever it occurs in the text, because the hash threshold is chosen deterministically from all of the partition's pairs.\n\nThe effect on the score has not been measured.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:29:14.782389",
+  "llm_cost": 0.088016,
+  "llm_model": "claude-opus-5-5"
+}

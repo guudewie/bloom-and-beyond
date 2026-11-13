@@ -1,0 +1,14 @@
+<NAME>
+lower_stop_threshold</NAME>
+
+<DESCRIPTION>
+Lower the stop-list threshold from 99% to 95%. The exact dictionary bits then go to more selective 4-grams that are more likely to rule a partition out. This is a small, safe tuning step. It does not change soundness, because stop-listed 4-grams are simply skipped when a query is checked.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.99
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+</DIFF>

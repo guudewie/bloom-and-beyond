@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_with_pairs",
+  "patch_description": "This combines the per-partition adaptive number of Bloom hash functions (from the current program) with the hash-sampled adjacent-common-gram pair 5-grams (from the inspiration program).\n- **Header:** byte 0 stores k; bytes 1-2 store the pair-sampling threshold.\n- **Choosing k:** k is computed from the total count of rare grams plus pairs.\n- **Pair hashing:** pairs use a single hash, which keeps answering fast.\n- **Soundness:** a sampled pair is checked only when its hash is at or below the threshold, so every checked pair was inserted.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:30:21.574759",
+  "llm_cost": 0.105068,
+  "llm_model": "claude-opus-5-5"
+}

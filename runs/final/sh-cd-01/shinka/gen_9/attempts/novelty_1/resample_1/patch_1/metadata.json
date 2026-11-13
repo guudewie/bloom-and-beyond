@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_common_bitmap",
+  "patch_description": "Assign exact per-partition bits to more of the mid-frequency 4-grams: lower LOW from 0.15 to 0.10 and raise MAXC from 20,000 to 28,000. Lowering LOW and raising MAXC from 0.25/12,000 to 0.15/20,000 raised the score from 0.872 to 0.878.\n\nEach such 4-gram leaves the hashed Bloom filter, where it would otherwise raise the false positives of the rarer 4-grams that are the most likely to rule a partition out. It also gets a collision-free bit that skips the partitions where it is absent.\n\nThe cost:\n- the shared summary grows by about 32 KB, roughly 4 more bytes charged per partition;\n- the summary's direct bitmap grows by 1 KB (8,000 more bits);\n- the Bloom part shrinks by about the same amount.\n\nThis is a tuning step along the direction that already helped, not a new structure, so the gain may be small or may reverse.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:01.969954",
+  "llm_cost": 0.049912,
+  "llm_model": "claude-opus-5-5"
+}

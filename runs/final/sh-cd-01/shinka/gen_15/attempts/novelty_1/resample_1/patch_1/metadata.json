@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dict_finer_stats",
+  "patch_description": "This is a parameter tweak with an uncertain payoff, not a new design.\n\n**The change.** Sample every 5th partition instead of every 10th to get more reliable gram frequencies, and grow the exact dictionary to 32,000 grams.\n\n**Why it might help.** The 1-hash Bloom part looks saturated, though I have not measured it.\n- The space left for the Bloom part is about 26k bits, and I assume a ~250 KB partition has tens of thousands of distinct non-stop 4-grams.\n- If so, most of its bits are set and it rarely rules a partition out.\n- Moving more of the frequent grams into the exact one-bit-per-gram dictionary unloads that Bloom part.\n- Better frequency estimates should pick the dictionary entries more accurately.\n\n**Evidence.** It is weak. Going from 16,000 to 24,000 dictionary grams left the score flat (0.877), so 32,000 may well give nothing.\n\n**Cost.**\n- The shared summary grows to about 128 KB, which leaves each summary about 6,236 bytes.\n- Doubling the sample makes training slower, but it should stay within the 600-second limit.\n\n**Soundness.** Unchanged: every non-stop gram of the partition is still recorded either exactly or in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:24:11.990469",
+  "llm_cost": 0.078004,
+  "llm_model": "claude-opus-5-5"
+}
