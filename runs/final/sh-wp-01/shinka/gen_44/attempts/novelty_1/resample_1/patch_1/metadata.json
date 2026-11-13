@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "compact_shared_m4_16000",
+  "patch_description": "This is a retune, not a new idea. It is a small expected gain at low risk.\n\nThe best previous configuration (M4=16000, threshold 0.9) scored 0.566, the highest so far. It stored its dictionaries as 8-byte codes, which made the shared summary about 303 KB and cost 44 bytes of every partition's budget.\n\nThis edit returns to that configuration but stores the shared summary compactly:\n- **Stop-list and 4-gram dictionary:** 4 bytes per entry instead of 8.\n- **6-gram dictionary:** 6 bytes per entry instead of 8.\n\nThat shrinks the shared summary to roughly 140 KB, so each partition's charge falls to about 21 bytes. The freed bytes go into the hashed Bloom part of each summary, which lowers its false positives.\n\nSoundness should be unchanged. Each entry keeps its full code: a 4-gram fits exactly in 4 bytes and a 6-gram in 6 bytes. The query side looks up codes exactly as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:32:46.924815",
+  "llm_cost": 0.065048,
+  "llm_model": "claude-opus-5-5"
+}

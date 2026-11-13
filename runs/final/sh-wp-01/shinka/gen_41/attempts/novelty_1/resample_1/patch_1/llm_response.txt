@@ -1,0 +1,152 @@
+Next step: keep the best design so far (a dictionary bitmap for frequent 4-grams plus a Bloom filter for the rest), improve the Bloom part, and add a second check.
+
+**Bloom part.** The remaining 4-grams go into a Bloom filter. A "blocked" variant, with one 64-bit word and k bits per gram, has few false positives per bit. With about 20k distinct 4-grams left after the dictionary and about 49k bits available, one hash is already roughly optimal (k = 0.69 · m/n ≈ 1.7, so k = 1 or 2). So I keep a single hash.
+
+**Second check: 4-grams at adjacent positions.** The idea is to record pairs of 4-grams that occur next to each other, which captures order. A pair-gram is a 4-gram at position i together with the 4-gram at position i+4, i.e. an 8-gram. A 250 KB partition has about 200k distinct 8-grams, which is too many for the budget. So I sample them deterministically by hash value, keeping only the 8-grams whose hash mod 8 == 0, about 25k of them.
+
+**Why the sampled 8-gram check is sound.**
+- An 8-gram in the query that hashes to a sampled value must appear in the partition's sampled set if the query occurs in the partition.
+- If its filter bit is unset, the partition can be skipped.
+- A query of length ≥ 8 has len−7 windows of 8 bytes, so a 10-byte query has 3 and a 16-byte query has 9.
+- The chance that at least one window is sampled is 1−(7/8)^9 ≈ 0.70 for 16-byte queries and about 0.33 for 10-byte queries.
+
+**Splitting the budget.** I give 2,000 bytes to the sampled 8-gram Bloom filter and the rest to the existing 4-gram parts. This weakens the 4-gram filter somewhat, so it is a gamble. To limit the cost, the 8-gram filter leaves out 8-grams made only of stop or dictionary 4-grams? No — that is too complex. Instead it simply excludes common 8-grams via the sampling only.
+
+**Speed of may_contain.** Computing hashes in Python on up to 9 windows is acceptable.
+
+**Implementation details.**
+- 8-gram codes are computed as uint64 combining 8 bytes.
+- The hash is h = code · C mod 2^64.
+- An 8-gram is sampled when (h >> 61) == 0, i.e. 1/8 of them.
+- Its bit position is (h >> 20) % size8.
+
+<NAME>
+dict4_bloom_plus_sampled8</NAME>
+
+<DESCRIPTION>
+Keeps the frequency-aware 4-gram dictionary bitmap and stop-list, and adds a hash-sampled 8-gram Bloom filter (1/8 of the 8-grams, chosen by hash value) that captures order between adjacent 4-grams for longer queries. The rule is sound because sampling depends only on the 8-gram's value: any sampled 8-gram of a query that occurs in a partition was recorded in that partition's filter.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 6926
+STEP = 10
+N = 4
+C = 0x9E3779B97F4A7C15
+C8 = 0xC2B2AE3D27D4EB4F
+B8 = 1700
+M64 = (1 << 64) - 1
+
+
+def codes_of(data: bytes, n=N) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - n + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(n):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+DICT_MIN = 0.38
+STOP_MIN = 0.97
+DICT_MAX = 26000
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    n = len(sampled)
+    stop = grams[counts >= math.ceil(STOP_MIN * n)]
+    keep = (counts >= math.ceil(DICT_MIN * n)) & (counts < math.ceil(STOP_MIN * n))
+    g, c = grams[keep], counts[keep]
+    if len(g) > DICT_MAX:
+        g = g[np.argsort(-c, kind="stable")[:DICT_MAX]]
+    g = np.sort(g)
+    return (len(g).to_bytes(4, "little") + g.astype("<u4").tobytes()
+            + np.sort(stop).astype("<u4").tobytes())
+
+
+def _parse(shared):
+    d = int.from_bytes(shared[:4], "little")
+    dic = np.frombuffer(shared, dtype="<u4", count=d, offset=4)
+    stop = np.frombuffer(shared, dtype="<u4", offset=4 + 4 * d)
+    return dic, stop
+
+
+def _sizes(shared, d):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    dbytes = (d + 7) // 8
+    return dbytes, (total - dbytes - B8) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    dic, stop = _parse(shared)
+    d = len(dic)
+    dbytes, size = _sizes(shared, d)
+    codes = np.unique(codes_of(text))
+    dic = dic.astype(np.uint64)
+    stop = stop.astype(np.uint64)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    if d and len(codes):
+        at = np.minimum(np.searchsorted(dic, codes), d - 1)
+        hit = dic[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+        positions = ((codes * np.uint64(C)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    bits8 = np.zeros(B8 * 8, dtype=bool)
+    c8 = codes_of(text, 8)
+    if len(c8):
+        h = c8 * np.uint64(C8)
+        h = h[(h >> np.uint64(61)) == 0]
+        if len(h):
+            p = (h >> np.uint64(20)) % np.uint64(B8 * 8)
+            bits8[p.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes()
+            + np.packbits(bits8, bitorder="little").tobytes())
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        dic, stop = _parse(shared)
+        _CACHE[shared] = ({c: i for i, c in enumerate(dic.tolist())},
+                          frozenset(stop.tolist()), _sizes(shared, len(dic)))
+    dic, stop, (dbytes, size) = _CACHE[shared]
+    off8 = dbytes + size // 8
+    for i in range(len(query) - 7):
+        h = (int.from_bytes(query[i:i + 8], "little") * C8) & M64
+        if (h >> 61) == 0:
+            p = (h >> 20) % (B8 * 8)
+            if not (summary[off8 + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        position = (((code * C) & M64) >> 32) % size
+        if not (summary[dbytes + (position >> 3)] >> (position & 7)) & 1:
+            return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

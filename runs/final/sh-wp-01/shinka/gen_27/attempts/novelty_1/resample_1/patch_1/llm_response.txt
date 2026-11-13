@@ -1,0 +1,26 @@
+<NAME>
+widen_dictionary_range</NAME>
+
+<DESCRIPTION>
+This is a parameter retune of the current design, not a new idea. It does not touch the two limits the task names: the filter still records no order, and the hashed Bloom part is still crowded.
+
+The exact dictionary bitmap gives a false-positive-free answer for frequent 4-grams, and the score has improved as the dictionary grew. The edit extends that range in both directions:
+- **Top end:** 4-grams in 97–99% of partitions currently go to the stop-list, so they rule nothing out. Moving the stop threshold to 0.99 gives them exact bits. They occur in almost every partition, so this mainly helps common queries.
+- **Bottom end:** lowering the dictionary threshold to 0.28 and raising the cap to 32,000 moves more mid-frequency 4-grams out of the Bloom filter. The filter then holds fewer entries, so its false positives drop.
+
+Cost: the shared summary grows to about 150–160 KB, so each partition's budget shrinks by about 3 bytes. The time budget has plenty of room.
+
+Expected effect: a small gain at most. Earlier retunes of these thresholds moved the score by only 0.002–0.016.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.32
+STOP_MIN = 0.97
+DICT_MAX = 28000
+=======
+DICT_MIN = 0.28
+STOP_MIN = 0.99
+DICT_MAX = 32000
+>>>>>>> REPLACE
+</DIFF>

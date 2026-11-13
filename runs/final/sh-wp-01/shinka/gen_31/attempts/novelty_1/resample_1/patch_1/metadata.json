@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "three_level_gram_dictionaries",
+  "patch_description": "The summary becomes a stack of exact-position bitmaps over gram dictionaries learned in train(), with a hashed Bloom remainder at the end.\n\n- **Dictionaries.** train() learns three dictionaries: frequent 4-grams, 6-grams and 8-grams. Each holds grams found in between 1% and 90% of sampled partitions.\n- **Bitmaps.** build() stores one collision-free bit per dictionary entry. A one-hashed Bloom section holds the 4-grams outside the stop-list and the 4-gram dictionary.\n- **Order information.** The 6- and 8-gram bitmaps record which longer sequences actually occur, not just their 4-gram pieces. This is what lets common and medium queries get pruned, where 4-grams alone lose order.\n- **Generic pipeline.** Training uses one streaming counting routine with periodic pruning, applied to each n. may_contain checks the longest grams first, since they are most selective.\n- **Soundness.** Dictionary lookups are exact, so a 0 bit means the gram is truly absent. Queries shorter than n simply skip that level.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:26:01.383241",
+  "llm_cost": 0.108216,
+  "llm_model": "claude-opus-5-5"
+}

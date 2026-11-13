@@ -1,0 +1,18 @@
+<NAME>
+rebalance_dict_sizes</NAME>
+
+<DESCRIPTION>
+The 6-gram dictionary raised the common-query scores by about 0.1 per cell. The absent-query scores fell, though. Most of that loss came from enlarging the 4-gram dictionary (DICT_MIN 0.32, 28,000 entries), which leaves too little room for the hashed Bloom filter. This edit keeps the 6-gram dictionary but returns the 4-gram dictionary to the earlier settings (DICT_MIN 0.45, at most 20,000 entries). The Bloom filter gets back about 1 KB, which should recover absent and rare pruning while keeping the common-query gains.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.32
+STOP_MIN = 0.97
+DICT_MAX = 28000
+=======
+DICT_MIN = 0.45
+STOP_MIN = 0.97
+DICT_MAX = 20000
+>>>>>>> REPLACE
+</DIFF>

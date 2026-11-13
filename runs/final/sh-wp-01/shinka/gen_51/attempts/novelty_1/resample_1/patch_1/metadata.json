@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_bloom3_split",
+  "patch_description": "The partition summary now records two kinds of piece. Common 4-grams (38-97% of partitions) each get an exact bit in a dictionary bitmap stored in the shared summary. The remaining space is a one-hash Bloom filter over the rare 3-grams, those found in fewer than 50% of the sampled partitions. Every 3-gram that does not appear inside a dictionary 4-gram is inserted. The dictionary bitmap leaves out the very common grams. Because 3-grams have fewer distinct values than 4-grams, the Bloom filter should be less full, which should lower false positives on absent and rare queries. A query checks both its 4-grams against the dictionary and its rare 3-grams against the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:36:36.165979",
+  "llm_cost": 0.085632,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "revert_m4_pack_d6",
+  "patch_description": "This edit brings the program back to the best variant seen so far (0.5687) rather than adding a new idea. Two changes:\n\n- **Smaller 4-gram dictionary.** Raising M4 from 16000 to 20000 lowered the score to 0.5624. The extra dictionary bits seem to cost more than they recover from the hashed Bloom section, so M4 goes back to 16000.\n- **Smaller shared summary.** The 6-gram dictionary is stored as 6 bytes per entry instead of 8. With M4 at 16000 as well, the shared summary drops from 215,488 to 175,488 bytes, so the per-partition charge falls from 32 to 26 bytes. That leaves 6 more bytes for each summary's Bloom section.\n\nSoundness is unchanged: the packed entries are padded back to 64-bit codes on read, so the same 6-gram codes are produced in train, build and may_contain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:38:11.008635",
+  "llm_cost": 0.067844,
+  "llm_model": "claude-opus-5-5"
+}

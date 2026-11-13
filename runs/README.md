@@ -43,3 +43,4 @@ One row per run. Each run's manifest.json has the rest.
 | final/sh-mh-01 | ShinkaEvolve | military_history | train | 61 | 0.5530 | 5.02 | 1dd65b4 | 2026-11-13 |
 | final/sh-mh-02 | ShinkaEvolve | military_history | train | 62 | 0.5497 | 5.12 | 1dd65b4 | 2026-11-13 |
 | final/sh-wp-02 | ShinkaEvolve | wikipedia | train | 74 | 0.5444 | 5.11 | 5c90c6f | 2026-11-13 |
+| final/sh-wp-01 | ShinkaEvolve | wikipedia | train | 65 | 0.5697 | 5.03 | 5c90c6f | 2026-11-13 |

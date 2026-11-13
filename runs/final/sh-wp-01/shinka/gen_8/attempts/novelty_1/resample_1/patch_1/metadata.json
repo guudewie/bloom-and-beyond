@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_bloom_tuned",
+  "patch_description": "This keeps the current best design and adds two changes.\n\n**Design kept.** The current program scores 0.526:\n- A shared dictionary holds the n-grams that occur in at least 45% of partitions.\n- Each partition stores one exact presence bit per dictionary gram.\n- Every other gram goes into a Bloom filter in the remaining bytes.\n\n**Change 1: wider dictionary range.** Common queries benefit from exact bits for frequent grams. I lower DICT_MIN to 0.3 and raise DICT_MAX to 30000. The exact bits cost about 3.75 KB per partition, which shrinks the Bloom filter. To limit that cost, grams above 97% frequency are excluded from the dictionary and treated as stop grams (skipped in both build and query), since almost every partition has them.\n\n**Change 2: smaller shared summary.** Shared storage is sorted u4 values, plus a 4-byte header giving the count of dictionary grams; the stop grams follow.\n\n**Soundness.** It is preserved:\n- Stop grams are only ever skipped, never used to rule a partition out.\n- Dictionary bits are exact.\n- The Bloom filter has no false negatives.\n- Queries shorter than 4 bytes have no 4-grams, so they return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:31.151048",
+  "llm_cost": 0.074884,
+  "llm_model": "claude-opus-5-5"
+}

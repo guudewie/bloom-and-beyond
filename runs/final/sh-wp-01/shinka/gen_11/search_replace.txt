@@ -1,0 +1,21 @@
+<NAME>
+larger_exact_dictionary
+</NAME>
+
+<DESCRIPTION>
+The current program gives each of the most frequent non-stop 4-grams its own exact presence bit, through a dictionary stored once in the shared summary. Everything else goes into a one-hash Bloom filter. Raising the dictionary from 12,000 to 24,000 entries raised the score from 0.522 to 0.533.
+
+This edit raises it again, to 30,000 entries. That moves 6,000 more of the most frequent 4-grams from the Bloom filter to exact bits.
+
+- **Cost:** the extra shared dictionary entries add about 7 bytes per partition. The bitmap grows by 750 bytes per partition, which come out of the Bloom filter.
+- **Benefit:** these 4-grams no longer cause false positives, and they also stop crowding the remaining Bloom filter.
+- **Trade-off:** absent and short queries may lose a little because the Bloom filter is smaller. Medium and common queries should gain, as they did in the previous step.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 24000
+=======
+M = 30000
+>>>>>>> REPLACE
+</DIFF>

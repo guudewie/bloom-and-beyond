@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_stop_bloom_tuned",
+  "patch_description": "The key parameters are the dictionary threshold DICT_MIN, its size cap DICT_MAX, and the stop-list threshold STOP_MIN. Grams in the dictionary get an exact bit each. Rarer grams share a k=1 Bloom filter, and near-universal grams go on the stop-list. I lower DICT_MIN to 0.28 and raise DICT_MAX to 32000, so mid-frequency grams get exact bits wherever their occurrence probability exceeds the Bloom fill ratio. I also keep stop at 0.97.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:18:02.772960",
+  "llm_cost": 0.077608,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,111 @@
+<NAME>
+exact_bitmap_frequent_grams</NAME>
+
+<DESCRIPTION>
+Each summary now records the partition's most frequent 4-grams exactly and the rest in a Bloom filter.
+
+- **Exact bitmap.** train() ranks the 4-grams by the share of partitions they appear in, stored as 4-byte codes. Each summary spends one bit on each of the top 24,000 grams, and that bit says exactly whether the gram occurs in the partition. These are the grams that clog a Bloom filter. They are also the ones medium and common queries are made of, and they currently give almost no pruning. An exact bit has no false positives at all.
+- **Bloom filter for the rest.** The remaining bits form a one-hash Bloom filter for the less frequent grams. It keeps the per-partition rank cutoff, which drops the most frequent of these grams so the filter does not saturate.
+- **Soundness.** A bitmap bit is set if and only if the gram occurs in the partition. A gram dropped from the Bloom filter by the cutoff is skipped at query time, never treated as absent.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MAXLIST = 40000
+=======
+MAXLIST = 60000
+M = 24000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    keep = counts >= max(1, math.ceil(0.1 * len(sampled)))
+    grams, counts = grams[keep], counts[keep]
+    order = np.argsort(-counts, kind="stable")[:MAXLIST]
+    return grams[order].astype("<u8").tobytes()
+=======
+    keep = counts >= 2
+    grams, counts = grams[keep], counts[keep]
+    order = np.argsort(-counts, kind="stable")[:MAXLIST]
+    return grams[order].astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 4) * 8
+    codes = np.unique(codes_of(text))
+    lst = np.frombuffer(shared, dtype="<u8").astype(np.uint64)
+    L = len(lst)
+    cut = 0
+    if L and len(codes) > size:
+        srt = np.argsort(lst, kind="stable")
+        sl = lst[srt]
+        at = np.minimum(np.searchsorted(sl, codes), L - 1)
+        hit = sl[at] == codes
+        ranks = np.where(hit, srt[at], L).astype(np.int64)
+        rs = np.sort(ranks)
+        cut = int(rs[len(rs) - size])
+        cut = min(cut, L)
+        codes = codes[ranks >= cut]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+=======
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 4) * 8
+    lst = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    L = len(lst)
+    m = min(M, L)
+    size = total - m
+    codes = np.unique(codes_of(text))
+    bits = np.zeros(total, dtype=bool)
+    cut = 0
+    if L and len(codes):
+        srt = np.argsort(lst, kind="stable")
+        sl = lst[srt]
+        at = np.minimum(np.searchsorted(sl, codes), L - 1)
+        hit = sl[at] == codes
+        ranks = np.where(hit, srt[at], L).astype(np.int64)
+        bits[ranks[ranks < m]] = True
+        sel = ranks >= m
+        codes = codes[sel]
+        ranks = ranks[sel]
+        if len(codes) > size:
+            rs = np.sort(ranks)
+            cut = min(int(rs[len(rs) - size]), L)
+            codes = codes[ranks >= cut]
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[m + positions.astype(np.int64)] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {g: r for r, g in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+    rank = _STOP_SETS[shared]
+    L = len(rank)
+    cut = int.from_bytes(summary[:4], "little")
+    summary = summary[4:]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 4) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if rank.get(code, L) < cut:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+=======
+        _STOP_SETS[shared] = {g: r for r, g in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+    rank = _STOP_SETS[shared]
+    L = len(rank)
+    m = min(M, L)
+    cut = int.from_bytes(summary[:4], "little")
+    summary = summary[4:]
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 4) * 8
+    size = total - m
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        r = rank.get(code, L)
+        if r < m:
+            if not (summary[r >> 3] >> (r & 7)) & 1:
+                return False
+            continue
+        if r < cut:
+            continue
+        for constant in CONSTANTS:
+            position = m + (((code * constant) % (1 << 64)) >> 32) % size
+>>>>>>> REPLACE
+</DIFF>

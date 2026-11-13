@@ -1,0 +1,82 @@
+<NAME>
+adaptive_rank_cutoff</NAME>
+
+<DESCRIPTION>
+Replaces the fixed stop-list with a per-partition adaptive one. train() ranks the 4-grams found in at least 10% of the sampled partitions by frequency, most frequent first, keeping at most 40,000 of them. Each partition then picks its own rank cutoff c and leaves out the grams ranked above it, so that roughly as many distinct grams remain as the filter has bits. That keeps the one-hash Bloom filter from saturating, which lowers its false positives for absent and rare queries. Partitions with few distinct grams set c=0 and leave nothing out. The cutoff is stored in the first 4 bytes of the summary.
+
+Why it stays sound: may_contain skips exactly the grams with rank below c, the same ones build() left out. Grams not in the shared list get rank L, the list's length, and c is never larger than L, so those grams are always checked. Queries shorter than 4 bytes have no grams to check and are always answered True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+MAXLIST = 40000
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    keep = counts >= max(1, math.ceil(0.1 * len(sampled)))
+    grams, counts = grams[keep], counts[keep]
+    order = np.argsort(-counts, kind="stable")[:MAXLIST]
+    return grams[order].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 4) * 8
+    codes = np.unique(codes_of(text))
+    lst = np.frombuffer(shared, dtype="<u8").astype(np.uint64)
+    L = len(lst)
+    cut = 0
+    if L and len(codes) > size:
+        srt = np.argsort(lst, kind="stable")
+        sl = lst[srt]
+        at = np.minimum(np.searchsorted(sl, codes), L - 1)
+        hit = sl[at] == codes
+        ranks = np.where(hit, srt[at], L).astype(np.int64)
+        rs = np.sort(ranks)
+        cut = int(rs[len(rs) - size])
+        cut = min(cut, L)
+        codes = codes[ranks >= cut]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    return cut.to_bytes(4, "little") + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+=======
+        _STOP_SETS[shared] = {g: r for r, g in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+    rank = _STOP_SETS[shared]
+    L = len(rank)
+    cut = int.from_bytes(summary[:4], "little")
+    summary = summary[4:]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 4) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if rank.get(code, L) < cut:
+            continue
+>>>>>>> REPLACE
+</DIFF>

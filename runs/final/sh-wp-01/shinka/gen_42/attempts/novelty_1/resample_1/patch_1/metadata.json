@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "casefold_bloom_keys",
+  "patch_description": "The hashed Bloom part is badly overloaded: it holds more distinct rare 4-grams than it has bits, so a query's 4-gram finds its bit set by chance most of the time. This edit hashes each rare 4-gram after mapping its ASCII capitals to lowercase (case-folding). Distinct 4-grams that differ only in case then share one key, so fewer bits are set and false positives drop. The dictionary and stop-list still use the exact codes.\n\nSoundness: may_contain folds each query 4-gram the same way. If the query occurs in the partition, each of its 4-grams occurs there too, and the folded form of that 4-gram was inserted. The filter can therefore never skip a partition that holds the query.\n\nI expect a small gain for absent and rare queries, since they are the ones that hit the Bloom part. I have not measured how many keys folding merges.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:32:50.908126",
+  "llm_cost": 0.071324,
+  "llm_model": "claude-opus-5-5"
+}

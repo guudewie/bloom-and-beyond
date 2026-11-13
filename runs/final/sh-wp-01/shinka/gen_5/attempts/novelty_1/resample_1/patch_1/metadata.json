@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Replace the stop-list with an exact presence bitmap for the frequent 4-grams. train() keeps up to 20,000 of the 4-grams found in at least 15% of the sampled partitions, stored as sorted uint32 values. Each partition stores one exact bit per listed gram, which costs at most 2.5 KB. The rarer grams go into a Bloom filter in the rest of the budget.\n\nThis fixes the frequency problem. The frequent grams no longer fill up the Bloom filter, and they are answered with no false positives. A gram that is common overall is still absent from many partitions, so it can still rule partitions out, which should help the medium and common groups.\n\nThe program stays sound. Every gram of the partition is recorded, either in the bitmap or in the Bloom filter. Queries shorter than 4 bytes have no gram to check, so the loop finds nothing and returns True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:12.689423",
+  "llm_cost": 0.075192,
+  "llm_model": "claude-opus-5-5"
+}

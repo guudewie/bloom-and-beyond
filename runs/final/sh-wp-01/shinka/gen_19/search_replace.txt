@@ -1,0 +1,29 @@
+Idea: the dictionary of frequent 4-grams uses one exact bit per gram, and the remaining grams go into a 1-hash Bloom filter. When a query contains no dictionary gram, every gram goes to the Bloom filter. The Bloom part could do better with the hash count tuned to its load.
+
+A cheaper, safe improvement is to skip duplicate checks in the query. That does not change the score, though.
+
+The better option is to try the best prior parameters (DICT_MIN 0.32, DICT_MAX 28000), which scored 0.5436, and adjust slightly from there. With limited effort, I revert to those values and lower STOP_MIN to 0.98. Before choosing, compare the two prior runs:
+- **0.27/0.96/30000** scored 0.5357.
+- **0.32/0.97/28000** scored 0.5436.
+
+The trend suggests a higher DICT_MIN helps. So I try 0.36 with 0.97 and 26000.
+
+<NAME>
+tune_dict_036
+</NAME>
+
+<DESCRIPTION>
+Raise the dictionary threshold following the trend in the earlier results: a smaller dictionary leaves more room for the Bloom filter. This is a parameter tweak only; the program's logic is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.28
+STOP_MIN = 0.97
+DICT_MAX = 32000
+=======
+DICT_MIN = 0.36
+STOP_MIN = 0.97
+DICT_MAX = 26000
+>>>>>>> REPLACE
+</DIFF>

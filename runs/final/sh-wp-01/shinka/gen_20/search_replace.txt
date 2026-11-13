@@ -1,0 +1,28 @@
+<NAME>
+compact_shared_bigger_dic6</NAME>
+
+<DESCRIPTION>
+The stop-list and the 4-gram dictionary only ever hold 4-byte values, so they can be stored in the shared summary as 4-byte integers instead of 8-byte ones. That shrinks the shared summary by several tens of KB, and each partition is then charged fewer bytes against its budget. I spend part of the space saved, plus some of the Bloom area, on a larger exact 6-gram dictionary (12,000 → 14,000 entries). The 6-gram dictionary is what drove the gains on medium and common queries, because it records order across 6 bytes, which the 4-gram filter cannot.
+
+Soundness is unchanged. Every dictionary bit is set exactly when the gram occurs in the partition, and every gram outside the dictionaries goes to the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M6 = 12000
+=======
+M6 = 14000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            + stop.astype("<u8").tobytes() + dic4.astype("<u8").tobytes()
+=======
+            + stop.astype("<u4").tobytes() + dic4.astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared[o:o + 8 * ns], dtype="<u8"); o += 8 * ns
+    d4 = np.frombuffer(shared[o:o + 8 * n4], dtype="<u8"); o += 8 * n4
+=======
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    d4 = np.frombuffer(shared[o:o + 4 * n4], dtype="<u4").astype(np.uint64); o += 4 * n4
+>>>>>>> REPLACE
+</DIFF>

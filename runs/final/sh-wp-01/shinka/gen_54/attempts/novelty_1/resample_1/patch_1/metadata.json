@@ -1,0 +1,14 @@
+{
+  "generation": 54,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "revert_fold_dictmin42",
+  "patch_description": "This is a parameter tweak, not a new idea. It changes two things.\n\n1. **Remove case folding from the hashed Bloom filter.** Folding scored 0.540, slightly worse than the unfolded version's 0.545. It merges more distinct grams into the same bits than it saves.\n2. **Push the shared dictionary of exact-bit 4-grams further toward common grams.** DICT_MIN goes to 0.42 and DICT_MAX to 24000. The trend so far is that 0.38 beat 0.34, which beat 0.28, so the higher threshold is extrapolated, not yet measured. A smaller dictionary also frees bits in each summary for the hashed filter and shrinks the shared summary, which lowers the per-partition charge.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:36:39.766019",
+  "llm_cost": 0.054596,
+  "llm_model": "claude-opus-5-5"
+}

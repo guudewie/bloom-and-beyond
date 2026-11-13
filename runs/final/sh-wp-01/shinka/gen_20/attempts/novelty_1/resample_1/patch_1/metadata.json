@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "compact_shared_bigger_dic6",
+  "patch_description": "The stop-list and the 4-gram dictionary only ever hold 4-byte values, so they can be stored in the shared summary as 4-byte integers instead of 8-byte ones. That shrinks the shared summary by several tens of KB, and each partition is then charged fewer bytes against its budget. I spend part of the space saved, plus some of the Bloom area, on a larger exact 6-gram dictionary (12,000 \u2192 14,000 entries). The 6-gram dictionary is what drove the gains on medium and common queries, because it records order across 6 bytes, which the 4-gram filter cannot.\n\nSoundness is unchanged. Every dictionary bit is set exactly when the gram occurs in the partition, and every gram outside the dictionaries goes to the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:21:02.372498",
+  "llm_cost": 0.06128,
+  "llm_model": "claude-opus-5-5"
+}

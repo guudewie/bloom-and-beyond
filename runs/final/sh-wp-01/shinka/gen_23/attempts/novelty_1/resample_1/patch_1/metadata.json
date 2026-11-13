@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_4_6_8grams",
+  "patch_description": "Exact-bit dictionaries for frequent 4-, 6- and 8-grams (learned in train) plus a Bloom filter for the rare 4-grams; the longer grams capture order and help on common and medium queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:22:19.183410",
+  "llm_cost": 0.132044,
+  "llm_model": "claude-opus-5-5"
+}

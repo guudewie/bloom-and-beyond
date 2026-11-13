@@ -1,0 +1,30 @@
+<NAME>
+denser_sampling_bigger_dict</NAME>
+
+<DESCRIPTION>
+This is a small tuning step, not a new design. It does two things:
+
+1. **Sample more partitions in training.** `STEP` drops from 10 to 5, so train() samples twice as many partitions. The frequency estimates for 4-grams near the dictionary and stop-list thresholds become more accurate.
+2. **Grow the exact dictionary.** `DICT_MIN` drops to 0.30 and `DICT_MAX` rises to 30000. Frequent-but-not-universal 4-grams then move out of the heavily saturated hashed Bloom section into exact one-bit-per-gram dictionary slots.
+
+The bigger dictionary also lowers the fill of the Bloom section, which should help rare and medium queries. The prior run that raised the dictionary to 28,000 entries (`DICT_MIN` 0.32) did slightly better than the current 24,000, which suggests this direction.
+
+Soundness is unchanged: dictionary bits are exact, stop-listed grams are skipped, and every other 4-gram goes into the Bloom section.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+=======
+STEP = 5
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DICT_MIN = 0.36
+STOP_MIN = 0.97
+DICT_MAX = 24000
+=======
+DICT_MIN = 0.30
+STOP_MIN = 0.97
+DICT_MAX = 30000
+>>>>>>> REPLACE
+</DIFF>

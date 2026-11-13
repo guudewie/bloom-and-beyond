@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_bloom_bigger",
+  "patch_description": "The design is the best prior program (exact dictionary bits for frequent 4-grams and 6-grams, plus a residual Bloom filter for the rest), with two changes:\n- **Larger 4-gram dictionary:** raised to 20,000 entries.\n- **Compact shared storage:** 4-gram codes are stored as u4 and 6-gram codes as 6 bytes, which lowers the per-partition charge for the shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:29:58.359199",
+  "llm_cost": 0.099396,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "bloom_on_5grams_with_rare_prefix",
+  "patch_description": "Keep the exact bitmap for dictionary 4-grams, which occur in 34-97% of partitions, and the stop-list. Change the hashed Bloom part. It now stores every 5-gram whose leading 4-gram is neither a stop gram nor a dictionary gram, instead of storing the rare 4-grams themselves.\n\n- **Why it may help:** each rare-prefixed 5-gram also fixes the next byte, so it records some order and should rule out more partitions per probe.\n- **Cost:** there are more distinct 5-grams than rare 4-grams, so the Bloom filter fills up more and its false-positive rate rises. Whether the gain outweighs this is untested; the evaluation will tell.\n- **Soundness:** any 5-gram in the query that occurs in the text was inserted under the same rule, so it is never wrongly rejected.\n- **Short queries:** queries under 5 bytes still use only the dictionary checks and otherwise return True, which is sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:26:53.640978",
+  "llm_cost": 0.075636,
+  "llm_model": "claude-opus-5-5"
+}

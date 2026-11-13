@@ -1,0 +1,18 @@
+<NAME>
+larger_dict4</NAME>
+
+<DESCRIPTION>
+Make the exact 4-gram dictionary bitmap larger, from 16,000 to 24,000 entries. Every 4-gram moved out of the hashed Bloom section gets an exact bit: it causes no false positives and stops filling the Bloom filter. The next most frequent 4-grams mostly appear in a medium share of partitions, so a dictionary bit for one of them carries close to the full bit of information.
+
+The cost is that the Bloom section shrinks by 1,000 bytes, but it also has to hold fewer 4-grams. This is a guess about where the 4-gram frequency curve flattens, not a measured result.
+
+Soundness does not change. Each partition's bitmap records every dictionary 4-gram it contains, and every other non-stop 4-gram still goes into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M4 = 16000
+=======
+M4 = 24000
+>>>>>>> REPLACE
+</DIFF>

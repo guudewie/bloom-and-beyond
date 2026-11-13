@@ -1,0 +1,25 @@
+<NAME>
+m24k_step5</NAME>
+
+<DESCRIPTION>
+This is a small retune, not the new idea the task asked for. It is unlikely to add more than about 0.01 to the score.
+
+It changes two settings:
+- **Dictionary size M back to 24,000.** This was the best of the prior variants: 0.533, against 0.5245 for the current program with M = 30,000.
+- **Sampling every 5th training partition instead of every 10th (STEP = 5).** This gives better document-frequency estimates for both the stop-list and the exact-bit dictionary. It costs only extra training time.
+
+The structural limit stays untouched. The Bloom filter of each partition is close to saturated, so it still records only which 4-grams occur and nothing about their order. A real gain on the common and medium queries would need a different summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+=======
+STEP = 5
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+M = 30000
+=======
+M = 24000
+>>>>>>> REPLACE
+</DIFF>

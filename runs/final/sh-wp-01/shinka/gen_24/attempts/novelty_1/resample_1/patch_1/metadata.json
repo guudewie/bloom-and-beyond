@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_min_036",
+  "patch_description": "This is only a parameter change, not a new idea. Moving the dictionary cutoff from 0.28 back to 0.32 (with a 28,000 cap) raised the score from 0.53 to 0.54, so I continue in that direction to 0.36 with a 24,000 cap. Two effects might help:\n- More of each partition's summary goes to the hashed Bloom section, so it saturates less. Its 4-grams are the rare ones, which are the ones most able to rule partitions out.\n- The shared summary gets smaller, so each partition is charged fewer bytes.\n\nThe dictionary keeps an exact bit for each common 4-gram, so those 4-grams still prune with no false positives.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:22:56.620752",
+  "llm_cost": 0.049856,
+  "llm_model": "claude-opus-5-5"
+}

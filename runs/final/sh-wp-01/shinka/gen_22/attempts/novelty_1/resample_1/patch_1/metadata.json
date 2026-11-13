@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dict_4_6gram",
+  "patch_description": "Add a second exact dictionary of 6-grams next to the 4-gram one. Plain 4-gram membership loses all order information, so common queries are rarely pruned: the current program skips only 11% of partitions for them. Exact bits for the most frequent non-stop 6-grams capture order across 6 bytes, and the earlier dual-dictionary program scored 0.566 against the current 0.534.\n\nThe change:\n- `train()` counts 6-grams on every 20th partition in streaming chunks and periodically drops the rare ones to bound memory.\n- Each summary holds three parts: a 14,000-bit bitmap for the most frequent non-stop 4-grams, a 16,000-bit bitmap for the most frequent non-stop 6-grams, and a hashed Bloom filter for the remaining 4-grams.\n- 6-grams that occur in at least 90% of sampled partitions are left out of the 6-gram dictionary.\n\nThe 6-gram dictionary is shifted larger than in the earlier version (16,000 instead of 12,000 bits) to favour common and medium queries.\n\nSoundness: every n-gram that is checked is either a stop-list entry (skipped) or recorded exactly or by hash. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:22:13.089994",
+  "llm_cost": 0.12816,
+  "llm_model": "claude-opus-5-5"
+}

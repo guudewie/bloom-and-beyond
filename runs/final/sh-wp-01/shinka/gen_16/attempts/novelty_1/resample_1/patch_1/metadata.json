@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "zlib_ranked_dictionary_bitmap",
+  "patch_description": "Grow the exact dictionary of common, non-stop 4-grams to 100k entries, ordered by document frequency rank. Each partition stores its presence bitmap over these entries compressed with zlib. Rare grams make the tail of the bitmap sparse, so it compresses well. The bytes left over go to the Bloom filter for the remaining grams.\n\nIf the compressed bitmap gets too big, the partition keeps a shorter prefix of the ranking, and grams beyond the prefix go to the Bloom filter. The query side never reads a dictionary bit beyond the prefix, so answers stay sound. Decoded summaries are cached in may_contain so each one is decompressed only once.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:19:26.194548",
+  "llm_cost": 0.099164,
+  "llm_model": "claude-opus-5-5"
+}

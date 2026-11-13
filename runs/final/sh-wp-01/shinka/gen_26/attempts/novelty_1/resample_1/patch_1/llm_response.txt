@@ -1,0 +1,20 @@
+<NAME>
+widen_dictionary</NAME>
+<DESCRIPTION>
+This is a parameter retune of the exact-bit dictionary, not a new structure. It continues the small gain seen from the last change, where lowering DICT_MIN from 0.36 to 0.32 moved the score from 0.5419 to 0.5436. The change lowers DICT_MIN to 0.28 and raises DICT_MAX to 32,000.
+
+The reasoning: 4-grams that appear in a sizeable share of partitions take one exact bit each in the dictionary, with no collisions. Moving more of them out of the single-hash Bloom filter should lower its fill rate, and so its false positives, for the rarer 4-grams that do the actual pruning.
+
+Expected effect is small and not certain. The shared summary grows by 16,000 bytes, which takes about 2 to 3 more bytes from every per-partition budget, and the Bloom filter also loses the bytes the larger dictionary occupies.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.32
+STOP_MIN = 0.97
+DICT_MAX = 28000
+=======
+DICT_MIN = 0.28
+STOP_MIN = 0.97
+DICT_MAX = 32000
+>>>>>>> REPLACE
+</DIFF>

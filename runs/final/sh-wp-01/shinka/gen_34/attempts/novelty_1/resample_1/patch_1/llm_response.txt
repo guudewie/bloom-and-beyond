@@ -1,0 +1,60 @@
+<NAME>
+bloom_on_5grams_with_rare_prefix</NAME>
+
+<DESCRIPTION>
+Keep the exact bitmap for dictionary 4-grams, which occur in 34-97% of partitions, and the stop-list. Change the hashed Bloom part. It now stores every 5-gram whose leading 4-gram is neither a stop gram nor a dictionary gram, instead of storing the rare 4-grams themselves.
+
+- **Why it may help:** each rare-prefixed 5-gram also fixes the next byte, so it records some order and should rule out more partitions per probe.
+- **Cost:** there are more distinct 5-grams than rare 4-grams, so the Bloom filter fills up more and its false-positive rate rises. Whether the gain outweighs this is untested; the evaluation will tell.
+- **Soundness:** any 5-gram in the query that occurs in the text was inserted under the same rule, so it is never wrongly rejected.
+- **Short queries:** queries under 5 bytes still use only the dictionary checks and otherwise return True, which is sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    dic = dic.astype(np.uint64)
+=======
+    allc = codes_of(text)
+    buf = np.frombuffer(text, dtype=np.uint8)
+    c5 = allc[:-1] | (buf[N:].astype(np.uint64) << np.uint64(32)) if len(allc) > 1 else np.zeros(0, np.uint64)
+    c5 = np.unique(c5)
+    codes = np.unique(allc)
+    dic = dic.astype(np.uint64)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+=======
+        dbits[at[hit]] = True
+    pre = c5 & np.uint64(0xFFFFFFFF)
+    keep = np.ones(len(c5), dtype=bool)
+    if len(stop) and len(pre):
+        at = np.minimum(np.searchsorted(stop, pre), len(stop) - 1)
+        keep &= stop[at] != pre
+    if d and len(pre):
+        at = np.minimum(np.searchsorted(dic, pre), d - 1)
+        keep &= dic[at] != pre
+    codes = c5[keep]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+=======
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        if i + N >= len(query):
+            continue
+        code5 = code | (query[i + N] << 32)
+        for constant in CONSTANTS:
+            position = (((code5 * constant) % (1 << 64)) >> 32) % size
+>>>>>>> REPLACE
+</DIFF>

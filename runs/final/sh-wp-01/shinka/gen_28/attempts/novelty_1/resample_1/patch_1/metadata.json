@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "denser_sampling_bigger_dict",
+  "patch_description": "This is a small tuning step, not a new design. It does two things:\n\n1. **Sample more partitions in training.** `STEP` drops from 10 to 5, so train() samples twice as many partitions. The frequency estimates for 4-grams near the dictionary and stop-list thresholds become more accurate.\n2. **Grow the exact dictionary.** `DICT_MIN` drops to 0.30 and `DICT_MAX` rises to 30000. Frequent-but-not-universal 4-grams then move out of the heavily saturated hashed Bloom section into exact one-bit-per-gram dictionary slots.\n\nThe bigger dictionary also lowers the fill of the Bloom section, which should help rare and medium queries. The prior run that raised the dictionary to 28,000 entries (`DICT_MIN` 0.32) did slightly better than the current 24,000, which suggests this direction.\n\nSoundness is unchanged: dictionary bits are exact, stop-listed grams are skipped, and every other 4-gram goes into the Bloom section.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:24:31.854002",
+  "llm_cost": 0.055316,
+  "llm_model": "claude-opus-5-5"
+}

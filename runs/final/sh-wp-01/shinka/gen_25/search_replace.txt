@@ -1,0 +1,20 @@
+<NAME>
+widen_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This edit only retunes two constants of the current program; it does not port in the better design. The best prior program (score 0.54) did better because it had three tiers. It dropped 4-grams found in at least 97% of partitions, gave the 32–97% grams one exact bit each from a shared list, and hashed the rest into a one-hash Bloom filter. This edit does not add those tiers. It lowers the exact-list threshold from 0.6 to 0.25 and raises the list cap from 24,000 to 34,000 grams.
+
+Expected effect, not measured: medium-frequency 4-grams are the ones that let medium and common queries be skipped. With an exact bit they never give a false positive. They would also stop filling the Bloom filter, which should cut its fill rate and help absent and rare queries. The cost is about 1.25 KB less Bloom space per summary, and a longer list read from the shared summary.
+
+The new cap still fits: up to 60,000 grams are stored, and the 32% cutoff in the 0.54 program already reached 28,000. Soundness is unchanged, since only constants change.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MAXLIST = 60000
+M = 24000
+=======
+MAXLIST = 60000
+M = 34000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,70 @@
+<NAME>
+hashed_part_5grams</NAME>
+
+<DESCRIPTION>
+Keep the exact dictionary bits for the frequent 4-grams and the stop-list. Change what the hashed Bloom part records for the rarer 4-grams: instead of the 4-gram alone, it records the 5-gram that starts with it. This adds some order information to the hashed part, which the order limit in the task says a plain 4-gram filter lacks, and should help skip partitions that hold every 4-gram of the query but not the extended sequence.
+
+Soundness: if the query occurs in the text, every 5-gram of the query, starting at a rare 4-gram, also occurs in the text at a position where a full 5-gram exists. A rare 4-gram at the very end of the query is simply not checked. Dictionary 4-grams are still checked at every query position.
+
+Risk: the hashed part may hold more distinct items than before, which raises its fill rate and false positives. Whether it helps overall is uncertain; the evaluation will show.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    dic = dic.astype(np.uint64)
+    stop = stop.astype(np.uint64)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    if d and len(codes):
+        at = np.minimum(np.searchsorted(dic, codes), d - 1)
+        hit = dic[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+=======
+    allc = codes_of(text)
+    dic = dic.astype(np.uint64)
+    stop = stop.astype(np.uint64)
+    keep = np.ones(len(allc), dtype=bool)
+    if len(stop) and len(allc):
+        at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+        keep &= stop[at] != allc
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    if d and len(allc):
+        at = np.minimum(np.searchsorted(dic, allc), d - 1)
+        hit = (dic[at] == allc) & keep
+        dbits[at[hit]] = True
+        keep &= ~hit
+    m = max(len(allc) - 1, 0)
+    buf = np.frombuffer(text, dtype=np.uint8)
+    c5 = allc[:m] | (buf[4:4 + m].astype(np.uint64) << np.uint64(32))
+    codes = np.unique(c5[keep[:m]])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+=======
+    L = len(query)
+    for i in range(L - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        if i + 5 > L:
+            continue
+        code = int.from_bytes(query[i:i + 5], "little")
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,122 @@
+Build on the best prior program (0.5436): a dictionary bitmap for frequent 4-grams, a stop-list, and a Bloom filter for the rest. I add a second, independent filter over 3-grams? That would split the budget, and it is risky without data.
+
+The safer improvement is a sound rule for queries shorter than 4 bytes. Currently those always return True, which is sound, so nothing is gained there.
+
+Another idea is to choose the hash function count per partition based on its load. With m≈40k bits and roughly 30k+ distinct rare grams the filter is heavily loaded, so k=1 is optimal. No gain there either.
+
+So I keep the structure and widen the dictionary. Lowering DICT_MIN to 0.25 with DICT_MAX 32000 lets more grams get exact bits instead of shared Bloom bits. This is a modest tweak. The dictionary costs 1 bit per entry per partition. A gram with partition frequency p in the Bloom filter adds p of a bit-occupancy load. Exact storage beats hashing roughly when p is above the Bloom fill ratio. The fill ratio is high, roughly 0.5, so DICT_MIN ≈ 0.3 is near optimal already.
+
+I'll try 0.28 with max 32000 and STEP 5 for better estimates. Training then keeps about 1385 unique arrays of roughly 50k uint64 each, about 550MB, which is too much. So I keep STEP=10.
+
+<NAME>
+dict_stop_bloom_tuned</NAME>
+
+<DESCRIPTION>
+The key parameters are the dictionary threshold DICT_MIN, its size cap DICT_MAX, and the stop-list threshold STOP_MIN. Grams in the dictionary get an exact bit each. Rarer grams share a k=1 Bloom filter, and near-universal grams go on the stop-list. I lower DICT_MIN to 0.28 and raise DICT_MAX to 32000, so mid-frequency grams get exact bits wherever their occurrence probability exceeds the Bloom fill ratio. I also keep stop at 0.97.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 6926
+STEP = 10
+N = 4
+CONSTANTS = (0x9E3779B97F4A7C15,)
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+DICT_MIN = 0.28
+STOP_MIN = 0.97
+DICT_MAX = 32000
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    n = len(sampled)
+    stop = grams[counts >= math.ceil(STOP_MIN * n)]
+    keep = (counts >= math.ceil(DICT_MIN * n)) & (counts < math.ceil(STOP_MIN * n))
+    g, c = grams[keep], counts[keep]
+    if len(g) > DICT_MAX:
+        g = g[np.argsort(-c, kind="stable")[:DICT_MAX]]
+    g = np.sort(g)
+    return (len(g).to_bytes(4, "little") + g.astype("<u4").tobytes()
+            + np.sort(stop).astype("<u4").tobytes())
+
+
+def _parse(shared):
+    d = int.from_bytes(shared[:4], "little")
+    dic = np.frombuffer(shared, dtype="<u4", count=d, offset=4)
+    stop = np.frombuffer(shared, dtype="<u4", offset=4 + 4 * d)
+    return dic, stop
+
+
+def _sizes(shared, d):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    dbytes = (d + 7) // 8
+    return dbytes, (total - dbytes) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    dic, stop = _parse(shared)
+    d = len(dic)
+    dbytes, size = _sizes(shared, d)
+    codes = np.unique(codes_of(text))
+    dic = dic.astype(np.uint64)
+    stop = stop.astype(np.uint64)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    if d and len(codes):
+        at = np.minimum(np.searchsorted(dic, codes), d - 1)
+        hit = dic[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        dic, stop = _parse(shared)
+        _CACHE[shared] = ({c: i for i, c in enumerate(dic.tolist())},
+                          frozenset(stop.tolist()), _sizes(shared, len(dic)))
+    dic, stop, (dbytes, size) = _CACHE[shared]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[dbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

@@ -1,0 +1,58 @@
+<NAME>
+casefold_bloom_keys</NAME>
+
+<DESCRIPTION>
+The hashed Bloom part is badly overloaded: it holds more distinct rare 4-grams than it has bits, so a query's 4-gram finds its bit set by chance most of the time. This edit hashes each rare 4-gram after mapping its ASCII capitals to lowercase (case-folding). Distinct 4-grams that differ only in case then share one key, so fewer bits are set and false positives drop. The dictionary and stop-list still use the exact codes.
+
+Soundness: may_contain folds each query 4-gram the same way. If the query occurs in the partition, each of its 4-grams occurs there too, and the folded form of that 4-gram was inserted. The filter can therefore never skip a partition that holds the query.
+
+I expect a small gain for absent and rare queries, since they are the ones that hit the Bloom part. I have not measured how many keys folding merges.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    dic = dic.astype(np.uint64)
+=======
+    raw = codes_of(text)
+    fb = np.frombuffer(text, dtype=np.uint8).copy()
+    up = (fb >= 65) & (fb <= 90)
+    fb[up] |= 32
+    fold = codes_of(fb.tobytes())
+    codes, first = np.unique(raw, return_index=True)
+    fcodes = fold[first]
+    dic = dic.astype(np.uint64)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[stop[at] != codes]
+=======
+        m = stop[at] != codes
+        codes = codes[m]
+        fcodes = fcodes[m]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+=======
+        codes = codes[~hit]
+        fcodes = fcodes[~hit]
+    codes = np.unique(fcodes)
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+=======
+            continue
+        code = int.from_bytes(query[i:i + N].translate(_FOLD), "little")
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+_CACHE = {}
+=======
+_CACHE = {}
+_FOLD = bytes((b | 32) if 65 <= b <= 90 else b for b in range(256))
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dictionary_4g6g_bloom",
+  "patch_description": "The summary now has three sections instead of two:\n1. **Exact presence bits for the most frequent non-stop 4-grams.** Each such 4-gram gets a fixed slot named by the shared dictionary, so it causes no collisions.\n2. **A new section of exact presence bits for frequent 6-grams.** These are learned in train() by streamed counting with periodic merge and pruning, so memory stays bounded. They add order information: they can prove a common phrase absent even when its 4-grams occur scattered through the partition. This targets the weak common and medium cells.\n3. **A one-hash Bloom filter over the remaining rare 4-grams.**\n\nSoundness:\n- Every 6-gram of the partition that is in the dictionary has its bit set.\n- Every 4-gram of the partition is either on the stop-list, has its dictionary bit set, or is hashed into the Bloom filter.\n- So each check in may_contain only fails for a gram that is really absent.\n- Queries shorter than 4 bytes are never ruled out.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:19:07.882133",
+  "llm_cost": 0.10978,
+  "llm_model": "claude-opus-5-5"
+}

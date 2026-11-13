@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Replaces the stop-list with an exact per-partition presence bitmap over a shared dictionary of frequent 4-grams. The Bloom filter now holds only the rarer 4-grams.\n\n- **Dictionary:** train() learns the 4-grams found in at least 45% of sampled partitions, capped at the 26,000 most frequent. It returns them as a sorted list.\n- **Exact bitmap for frequent grams:** each partition stores one bit per dictionary gram, so these lookups have no false positives. That includes the very common grams the old stop-list threw away, so a partition missing even a 95%-frequent gram can now be skipped.\n- **Why frequent grams belong in a bitmap:** a gram present in a fraction p of partitions costs a Bloom filter roughly 1.44\u00b7p bits, plus collisions that hurt other grams. In the bitmap it costs exactly 1 bit. For p near or above 0.5 the bitmap is cheaper.\n- **Bloom filter:** it uses the remaining bytes and holds only the rarer grams.\n\nThe 45% cutoff and the 26,000 cap are my guesses and were not tuned on the data.\n\nSoundness is unchanged. Every query 4-gram is checked either exactly in the bitmap or in the Bloom filter, which has no false negatives. Queries shorter than 4 bytes have no 4-grams, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:16.868341",
+  "llm_cost": 0.0947,
+  "llm_model": "claude-opus-5-5"
+}

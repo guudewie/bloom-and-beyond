@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "hashed_part_5grams",
+  "patch_description": "Keep the exact dictionary bits for the frequent 4-grams and the stop-list. Change what the hashed Bloom part records for the rarer 4-grams: instead of the 4-gram alone, it records the 5-gram that starts with it. This adds some order information to the hashed part, which the order limit in the task says a plain 4-gram filter lacks, and should help skip partitions that hold every 4-gram of the query but not the extended sequence.\n\nSoundness: if the query occurs in the text, every 5-gram of the query, starting at a rare 4-gram, also occurs in the text at a position where a full 5-gram exists. A rare 4-gram at the very end of the query is simply not checked. Dictionary 4-grams are still checked at every query position.\n\nRisk: the hashed part may hold more distinct items than before, which raises its fill rate and false positives. Whether it helps overall is uncertain; the evaluation will show.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:37:59.061923",
+  "llm_cost": 0.081256,
+  "llm_model": "claude-opus-5-5"
+}

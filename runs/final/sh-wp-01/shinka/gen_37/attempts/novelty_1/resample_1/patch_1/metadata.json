@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "multilen_df_dictionary_bitmap",
+  "patch_description": "The summary is an exact bitmap over a shared dictionary of n-grams of mixed lengths (4 to 7 bytes). train() learns the dictionary from document frequency: it keeps the grams that appear in many partitions but in fewer than 90%. Each partition sets one exact bit per dictionary gram it contains, so these mid-frequency grams have no false positives. A dictionary 5-, 6- or 7-gram rules a partition out when its pieces occur in the partition but never next to each other, which a 4-gram filter cannot see.\n\nThe remaining rare 4-grams, those in neither the stop-list nor the dictionary, go into a hashed Bloom bitmap that fills the rest of the budget.\n\nThe design is sound. Every n-gram of the query that is in the dictionary must have its exact bit set. Every rare 4-gram must hit the Bloom filter. Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:29:14.613496",
+  "llm_cost": 0.113056,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,27 @@
+<NAME>
+lower_dict_min</NAME>
+
+<DESCRIPTION>
+Moving DICT_MIN from 0.45 to 0.38 improved the score, so I extend that trend and lower it to 0.30.
+
+How the summary works:
+- Grams in the shared dictionary get one exact bit each, which costs about 1 bit per partition.
+- Every other gram goes into a single-hash Bloom filter that is heavily saturated.
+- A gram present in a fraction p of partitions takes up Bloom space p of the time, but it also adds its share of false positives everywhere else.
+
+At high Bloom fill, this suggests the break-even p for moving a gram into the dictionary is fairly low. That is a reasoned guess, not something I have measured.
+
+I also raise DICT_MAX to 40000 so the dictionary can absorb the extra grams. The shared summary grows by roughly 60 KB, which costs about 9 bytes per partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.38
+STOP_MIN = 0.97
+DICT_MAX = 26000
+=======
+DICT_MIN = 0.30
+STOP_MIN = 0.97
+DICT_MAX = 40000
+>>>>>>> REPLACE
+</DIFF>

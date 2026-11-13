@@ -1,0 +1,14 @@
+{
+  "generation": 35,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "u32_dict_m4_20k",
+  "patch_description": "Same design as both parents, combined:\n- The shared summary stores 4-grams compactly as uint32 (from the inspiration program).\n- M6 stays at 12000 (from the current program).\n- M4 rises to 20000, so more 4-grams are recorded exactly in a bitmap instead of in the Bloom filter.\n\nSoundness is unchanged: a partition is skipped only when one of the query's n-grams is missing from the partition's bitmap or Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:28:02.282044",
+  "llm_cost": 0.105064,
+  "llm_model": "claude-opus-5-5"
+}

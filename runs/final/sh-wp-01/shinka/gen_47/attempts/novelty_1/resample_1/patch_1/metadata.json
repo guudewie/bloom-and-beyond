@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "sampled_adjacent_pair_grams",
+  "patch_description": "**Goal.** Address the order limitation for medium and common queries. Their 4-grams are mostly frequent, dictionary-covered grams that a partition contains at unrelated places, so a plain n-gram filter cannot skip it.\n\n**What is added.**\n- **Indexed pairs.** I also index adjacent pairs of dictionary 4-grams (the 8-gram at positions i..i+8 where both halves are dictionary grams) into the Bloom filter.\n- **Sampling by hash.** Only a hash-selected 1/8 of such pairs is indexed, so the filter does not saturate. The selection depends only on the 8-gram's identity. That keeps it sound: may_contain checks a pair only if that same hash test selects it. If the query occurs in the partition, that pair occurs in the text, so its bit was set.\n- **Separate hash constant.** Pairs use their own constant, so they do not systematically collide with single-gram positions.\n\n**Other change.** I revert to k=1, which scored best, and drop the k byte.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:34:59.845711",
+  "llm_cost": 0.099236,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,20 @@
+<NAME>
+shift_dict_to_4grams</NAME>
+
+<DESCRIPTION>
+This is a retuning step, not a new design. Moving explicit bits from the 6-gram dictionary to the 4-gram dictionary has helped so far: the 14000/16000 split scored 0.551 and the 16000/12000 split scored 0.569.
+
+Each frequent 4-gram that moves into the dictionary gets an exact bit. That takes it out of the hashed Bloom section, where it adds collisions that raise false positives for the rarer 4-grams.
+
+This edit pushes further in that direction with M4=20000 and M6=10000. Soundness is unchanged, since only dictionary sizes change.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M4 = 14000
+M6 = 16000
+=======
+M4 = 20000
+M6 = 10000
+>>>>>>> REPLACE
+</DIFF>

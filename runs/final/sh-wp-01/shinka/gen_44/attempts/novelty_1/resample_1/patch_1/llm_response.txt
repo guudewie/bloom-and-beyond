@@ -1,0 +1,43 @@
+<NAME>
+compact_shared_m4_16000</NAME>
+
+<DESCRIPTION>
+This is a retune, not a new idea. It is a small expected gain at low risk.
+
+The best previous configuration (M4=16000, threshold 0.9) scored 0.566, the highest so far. It stored its dictionaries as 8-byte codes, which made the shared summary about 303 KB and cost 44 bytes of every partition's budget.
+
+This edit returns to that configuration but stores the shared summary compactly:
+- **Stop-list and 4-gram dictionary:** 4 bytes per entry instead of 8.
+- **6-gram dictionary:** 6 bytes per entry instead of 8.
+
+That shrinks the shared summary to roughly 140 KB, so each partition's charge falls to about 21 bytes. The freed bytes go into the hashed Bloom part of each summary, which lowers its false positives.
+
+Soundness should be unchanged. Each entry keeps its full code: a 4-gram fits exactly in 4 bytes and a 6-gram in 6 bytes. The query side looks up codes exactly as before.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.88
+C1 = 0x9E3779B97F4A7C15
+M4 = 22000
+=======
+THRESHOLD = 0.9
+C1 = 0x9E3779B97F4A7C15
+M4 = 16000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            + dic6.astype("<u8").tobytes())
+=======
+            + dic6.astype("<u8").view(np.uint8).reshape(-1, 8)[:, :6].tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8")
+    return stop, d4, d6
+=======
+    raw = np.frombuffer(shared[o:o + 6 * n6], dtype=np.uint8).reshape(-1, 6)
+    full = np.zeros((n6, 8), dtype=np.uint8)
+    full[:, :6] = raw
+    d6 = full.reshape(-1).view("<u8").astype(np.uint64)
+    return stop, d4, d6
+>>>>>>> REPLACE
+</DIFF>

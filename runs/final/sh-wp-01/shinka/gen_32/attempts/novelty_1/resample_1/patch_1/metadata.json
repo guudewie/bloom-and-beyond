@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_stop_bloom_adaptive_k",
+  "patch_description": "This keeps the stronger of the two parents, the program that scored 0.5436, unchanged at its core. Its shared summary holds two lists:\n- a stop-list of 4-grams found in at least 97% of partitions, which are left out of every summary;\n- a dictionary of 4-grams found in 32% to 97% of partitions, at most 28,000 of them, each given one exact bit with no collisions.\n\nAll other 4-grams go into a Bloom filter. This version adds one idea: the number of hash functions is chosen per partition from the filter's load, as round(ln2 \u00b7 bits / distinct grams), clamped to 1\u20133. That number is stored in one header byte.\n- Most partitions put more grams into the filter than it has bits, so they keep one hash function and lose only that byte.\n- Smaller or less varied partitions get 2 or 3 hash functions and a lower false-positive rate.\n\nThe answers stay sound. may_contain reads the same number of hash functions from the header and checks exactly the positions that build set, so a partition is skipped only when one of the query's 4-grams is certainly missing.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:25:57.370831",
+  "llm_cost": 0.088696,
+  "llm_model": "claude-opus-5-5"
+}

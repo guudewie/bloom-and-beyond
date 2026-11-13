@@ -1,0 +1,28 @@
+<NAME>
+raise_dict_min</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structural idea. It moves the frequency thresholds further in the direction that has helped so far.
+
+Each summary has two parts:
+- a bitmap with one exact bit for every 4-gram in the shared dictionary;
+- a one-hash Bloom filter for all other 4-grams.
+
+The two earlier runs suggest a trend. With dictionary threshold 0.27 and stop threshold 0.96 the score was 0.536. With 0.32 and 0.97 it was 0.544.
+
+Raising the dictionary threshold to 0.38 keeps only 4-grams that appear in at least 38% of sampled partitions. These are the grams where one exact bit carries the most information, near 50% presence. The bitmap gets smaller, which leaves more bits for the Bloom filter; that filter is heavily saturated now. The shared summary also shrinks, which lowers the per-partition charge. The stop threshold stays at 0.97. The dictionary cap drops to 26,000, in line with the higher threshold. All three values are educated guesses from two data points, not measured.
+
+Soundness is unchanged. Stop-listed grams are skipped, dictionary grams get exact bits, and all other grams are hashed into the filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.27
+STOP_MIN = 0.96
+DICT_MAX = 30000
+=======
+DICT_MIN = 0.38
+STOP_MIN = 0.97
+DICT_MAX = 26000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "smaller_dictionary_more_bloom",
+  "patch_description": "This only retunes two thresholds; it does not change the design. Earlier runs showed a trend: shrinking the exact dictionary bitmap from (DICT_MIN 0.30, max 30000) to (0.38, 26000) raised the score from 0.538 to 0.545. The bits freed go to the Bloom filter, which holds the rarer, more selective 4-grams, so it saturates less. I continue the trend to DICT_MIN 0.45 and DICT_MAX 22000. The answers stay sound, because every 4-gram not in the stop-list is still recorded, either in the dictionary bitmap or in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:36:31.672779",
+  "llm_cost": 0.052356,
+  "llm_model": "claude-opus-5-5"
+}

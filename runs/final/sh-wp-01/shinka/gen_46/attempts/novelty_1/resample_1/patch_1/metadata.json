@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tune_dict_threshold_up",
+  "patch_description": "This only retunes three constants, raising the dictionary threshold and the stop-list cutoff a little. The trend across earlier runs is that a higher DICT_MIN helps: 0.28 scored 0.533, 0.32 scored 0.544 and 0.38 scored 0.545. With fewer 4-grams kept in the exact dictionary bitmap, more space is left for the Bloom filter that holds the rarer 4-grams, and that filter is currently very full. The changes are:\n\n- **DICT_MIN** goes from 0.38 to 0.45.\n- **DICT_MAX** goes from 26000 to 22000.\n- **STOP_MIN** goes from 0.97 to 0.96, which stops more of the near-universal 4-grams.\n\nSoundness is unchanged:\n\n- A stop-listed 4-gram is only ever skipped as a test, so it can never cause a partition to be skipped.\n- Every other 4-gram of the partition is recorded exactly in the dictionary bitmap or set in the hashed filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:34:08.521026",
+  "llm_cost": 0.056056,
+  "llm_model": "claude-opus-5-5"
+}

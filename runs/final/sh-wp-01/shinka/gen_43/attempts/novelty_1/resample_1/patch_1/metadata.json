@@ -1,0 +1,14 @@
+{
+  "generation": 43,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "compact_shared_best_config",
+  "patch_description": "This change goes back to the best-scoring settings and stores the shared summary more compactly. The aim is to give the per-partition Bloom filter a few more bytes; it is a small tuning step, not a new design.\n\n- **Settings:** THRESHOLD returns to 0.9 and M6 to 12000. M4 stays at 16000. This is the configuration that scored 0.566.\n- **Shared summary encoding:** the stop-list and the 4-gram dictionary are stored as 4-byte values. The 6-gram dictionary is stored as 6-byte values instead of 8.\n\nThe effect should be to cut the shared summary from about 303 KB to about 172 KB. That lowers the per-partition charge, so each summary gets roughly 19 more bytes, all of which go to the hashed 4-gram Bloom filter.\n\nSoundness is unchanged. Every 4-gram still goes either to its dictionary bit or to the hashed bit, and every dictionary 6-gram still gets its bit.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:32:45.768268",
+  "llm_cost": 0.063776,
+  "llm_model": "claude-opus-5-5"
+}

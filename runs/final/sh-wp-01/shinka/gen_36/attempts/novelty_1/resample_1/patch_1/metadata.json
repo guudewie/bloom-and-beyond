@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dict_3and4gram",
+  "patch_description": "This builds on the best prior program, which keeps an exact bitmap over a shared dictionary of mid-frequency 4-grams plus a Bloom filter for the remaining rare 4-grams. It adds a second exact bitmap over a shared dictionary of mid-frequency 3-grams.\n\nThe idea is to attack the frequency problem with exact, collision-free bits at two n-gram lengths. Every 3-gram of the query, including those that span 4-grams, gives another independent chance to rule a partition out. This should help 6-byte and common queries most. Each bit costs only one bit per partition, so the 3-gram bitmap adds little to the summary.\n\nThe 4-gram dictionary minimum frequency goes back to 0.38, the value of the best prior program (0.545). The new 3-gram dictionary is untested: I picked its settings (8,000 entries, 3-grams in 25\u201397% of sampled partitions) without measuring them.\n\nSoundness: every recorded fact is exact presence or Bloom presence, so any query n-gram that occurs in the partition always finds its bit set. Queries shorter than 3 bytes are never pruned.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:28:49.871805",
+  "llm_cost": 0.100816,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tune_dict_036",
+  "patch_description": "Raise the dictionary threshold following the trend in the earlier results: a smaller dictionary leaves more room for the Bloom filter. This is a parameter tweak only; the program's logic is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:20:47.037873",
+  "llm_cost": 0.044836,
+  "llm_model": "claude-opus-5-5"
+}

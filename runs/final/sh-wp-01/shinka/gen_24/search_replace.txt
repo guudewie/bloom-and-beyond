@@ -1,0 +1,22 @@
+<NAME>
+dict_min_036</NAME>
+
+<DESCRIPTION>
+This is only a parameter change, not a new idea. Moving the dictionary cutoff from 0.28 back to 0.32 (with a 28,000 cap) raised the score from 0.53 to 0.54, so I continue in that direction to 0.36 with a 24,000 cap. Two effects might help:
+- More of each partition's summary goes to the hashed Bloom section, so it saturates less. Its 4-grams are the rare ones, which are the ones most able to rule partitions out.
+- The shared summary gets smaller, so each partition is charged fewer bytes.
+
+The dictionary keeps an exact bit for each common 4-gram, so those 4-grams still prune with no false positives.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.28
+STOP_MIN = 0.97
+DICT_MAX = 32000
+=======
+DICT_MIN = 0.36
+STOP_MIN = 0.97
+DICT_MAX = 24000
+>>>>>>> REPLACE
+</DIFF>

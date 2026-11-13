@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "Grow the exact-bit dictionary of frequent 4-grams by lowering its frequency threshold from 45% to 35% of partitions and raising its cap from 26,000 to 40,000 grams. These mid-frequency grams then get exact presence bits instead of entering the Bloom filter. That relieves the saturated Bloom filter, so false positives should drop for the rarer grams.\n\nThe shared cost is about 160 KB, which takes roughly 23 bytes from each partition's budget; the per-partition dictionary bits cost about 5 KB. The step from the 0.50 program (threshold 0.15, cap 20,000) to the current 0.53 program (0.45, 26,000) changed both settings, so this is an extrapolation to test, not an established trend.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:17:23.147611",
+  "llm_cost": 0.050428,
+  "llm_model": "claude-opus-5-5"
+}

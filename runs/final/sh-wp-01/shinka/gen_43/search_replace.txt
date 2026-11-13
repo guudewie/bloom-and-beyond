@@ -1,0 +1,40 @@
+<NAME>
+compact_shared_best_config</NAME>
+
+<DESCRIPTION>
+This change goes back to the best-scoring settings and stores the shared summary more compactly. The aim is to give the per-partition Bloom filter a few more bytes; it is a small tuning step, not a new design.
+
+- **Settings:** THRESHOLD returns to 0.9 and M6 to 12000. M4 stays at 16000. This is the configuration that scored 0.566.
+- **Shared summary encoding:** the stop-list and the 4-gram dictionary are stored as 4-byte values. The 6-gram dictionary is stored as 6-byte values instead of 8.
+
+The effect should be to cut the shared summary from about 303 KB to about 172 KB. That lowers the per-partition charge, so each summary gets roughly 19 more bytes, all of which go to the hashed 4-gram Bloom filter.
+
+Soundness is unchanged. Every 4-gram still goes either to its dictionary bit or to the hashed bit, and every dictionary 6-gram still gets its bit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.95
+C1 = 0x9E3779B97F4A7C15
+M4 = 16000
+M6 = 16000
+=======
+THRESHOLD = 0.9
+C1 = 0x9E3779B97F4A7C15
+M4 = 16000
+M6 = 12000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            + dic6.astype("<u8").tobytes())
+=======
+            + dic6.astype("<u8").view(np.uint8).reshape(-1, 8)[:, :6].tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64)
+=======
+    raw = np.frombuffer(shared[o:o + 6 * n6], dtype=np.uint8).reshape(-1, 6)
+    full = np.zeros((n6, 8), dtype=np.uint8)
+    full[:, :6] = raw
+    d6 = full.reshape(-1).view("<u8").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

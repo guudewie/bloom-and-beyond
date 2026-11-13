@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "exact_6gram_dictionary",
+  "patch_description": "Medium and common queries prune poorly. The 4-gram filter records which 4-grams occur but not their order, and a frequent query's 4-grams are almost all present in most partitions.\n\nThis edit adds a second exact dictionary of up to 6,000 frequent 6-grams to the shared summary. It keeps those found in 12-88% of a 1-in-50 sample of training partitions, the most frequent first. Each partition stores one exact presence bit per dictionary 6-gram, at a cost of 750 bytes. For queries built from frequent text, this captures whole 6-byte sequences rather than scattered 4-grams. The test is exact, so it cannot report a present 6-gram as absent and soundness holds.\n\n`may_contain` checks the 6-grams first, so it can reject early, and the Bloom filter now uses at most 2 hash functions. Both keep answering inside the 150-second CPU limit, which the current program already comes close to at 115 seconds.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:30:47.362585",
+  "llm_cost": 0.109484,
+  "llm_model": "claude-opus-5-5"
+}

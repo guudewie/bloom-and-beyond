@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "folded_5gram_bloom",
+  "patch_description": "This replaces exact-byte 4-grams with 5-grams over a folded alphabet. It is untested, and whether it beats 0.479 depends on gram counts I cannot measure here.\n\n**The fold.** Before extracting n-grams, every byte is mapped through a fixed table:\n- Case is folded: A-Z becomes a-z.\n- All digits map to one symbol.\n- Every non-ASCII byte maps to one symbol.\n- Rare punctuation collapses into a single class.\n- Letters, space, newline and common punctuation (`.,'-\"()`) stay distinct.\n\n**Why it stays sound.** The fold is applied identically to the partition text and to the query. If the query occurs in the text, its folded form occurs in the folded text. So every folded gram of the query is present in the partition's filter, and the program never wrongly skips a partition.\n\n**Why it might help.**\n- Folding shrinks the set of distinct grams per partition: digits, accented UTF-8 bytes and capitalisation variants merge.\n- That lets n grow to 5. A longer gram carries more ordering context per probe, which partly addresses the \"order\" weakness.\n- The total number of distinct entries does not grow as much as it would with raw 5-grams, so the filter should not saturate further.\n- The trained stop-list still removes folded 5-grams found in at least 90% of partitions.\n\n**Risks.**\n- Merged 5-grams may still outnumber the current distinct 4-grams and fill the filter more.\n- A larger stop-list costs budget in every summary.\n- Queries shorter than 5 bytes are never pruned. They make up only part of the soundness-check set and are not scored.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:00.998108",
+  "llm_cost": 0.05308,
+  "llm_model": "claude-opus-5-5"
+}

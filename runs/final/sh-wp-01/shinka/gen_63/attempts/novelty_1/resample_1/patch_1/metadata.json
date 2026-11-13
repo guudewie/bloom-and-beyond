@@ -1,0 +1,14 @@
+{
+  "generation": 63,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_dictionaries",
+  "patch_description": "The key parameters are M4 and M6, the sizes of the trained dictionaries of 4-grams and 6-grams. Each partition stores one exact presence bit per dictionary entry. The rest of the summary is a one-hash Bloom filter for all other non-stop 4-grams. That filter receives tens of thousands of distinct grams in about 22k bits, so it is mostly saturated and rejects little.\n\nThis version moves almost all of the budget into the exact dictionary bitmaps:\n- **4-gram dictionary:** M4 grows from 16,000 to 28,000 entries.\n- **6-gram dictionary:** M6 grows from 12,000 to 20,000 entries.\n- **Bloom filter:** shrinks to a residual of about 200 bytes.\n\nThe extra cost of the larger shared dictionary is only about 15 bytes per partition. Each dictionary bit is collision-free and covers grams of intermediate frequency, which are the ones that discriminate. The added 6-grams also capture more order information for the medium and common query groups. A guard keeps the Bloom size positive.\n\nSoundness is unchanged:\n- A dictionary gram is rejected only if it is absent from the partition.\n- Unknown grams fall back to the Bloom filter.\n- Stop-listed grams are skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:40:31.384024",
+  "llm_cost": 0.12018,
+  "llm_model": "claude-opus-5-5"
+}

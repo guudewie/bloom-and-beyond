@@ -1,0 +1,110 @@
+<NAME>
+sampled_adjacent_pair_grams</NAME>
+
+<DESCRIPTION>
+**Goal.** Address the order limitation for medium and common queries. Their 4-grams are mostly frequent, dictionary-covered grams that a partition contains at unrelated places, so a plain n-gram filter cannot skip it.
+
+**What is added.**
+- **Indexed pairs.** I also index adjacent pairs of dictionary 4-grams (the 8-gram at positions i..i+8 where both halves are dictionary grams) into the Bloom filter.
+- **Sampling by hash.** Only a hash-selected 1/8 of such pairs is indexed, so the filter does not saturate. The selection depends only on the 8-gram's identity. That keeps it sound: may_contain checks a pair only if that same hash test selects it. If the query occurs in the partition, that pair occurs in the text, so its bit was set.
+- **Separate hash constant.** Pairs use their own constant, so they do not systematically collide with single-gram positions.
+
+**Other change.** I revert to k=1, which scored best, and drop the k byte.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)
+=======
+CONSTANTS = (0x9E3779B97F4A7C15,)
+C8 = 0xC2B2AE3D27D4EB4F
+M64 = (1 << 64) - 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DICT_MIN = 0.32
+STOP_MIN = 0.97
+DICT_MAX = 28000
+=======
+DICT_MIN = 0.38
+STOP_MIN = 0.97
+DICT_MAX = 26000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1
+=======
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    dic = dic.astype(np.uint64)
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    dic = dic.astype(np.uint64)
+    pairpos = np.zeros(0, dtype=np.int64)
+    if d and len(allc) > 4:
+        at = np.minimum(np.searchsorted(dic, allc), d - 1)
+        ind = dic[at] == allc
+        m = len(allc) - 4
+        ok = ind[:m] & ind[4:4 + m]
+        c8 = allc[:m][ok] | (allc[4:4 + m][ok] << np.uint64(32))
+        c8 = np.unique(c8)
+        h = c8 * np.uint64(C8)
+        h = h[(h >> np.uint64(61)) == 0]
+        pairpos = h
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = int(round(size / max(len(codes), 1) * 0.693))
+    k = max(1, min(3, k))
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(dbits, bitorder="little").tobytes()
+=======
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    if len(pairpos):
+        p = (pairpos >> np.uint64(32)) % np.uint64(size)
+        bits[p.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = summary[0]
+    consts = CONSTANTS[:k]
+    off = 1 + dbytes
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[1 + (idx >> 3)] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in consts:
+=======
+    off = dbytes
+    L = len(query)
+    for i in range(L - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            if i + 8 <= L:
+                code2 = int.from_bytes(query[i + 4:i + 8], "little")
+                if code2 in dic:
+                    h = ((code | (code2 << 32)) * C8) & M64
+                    if (h >> 61) == 0:
+                        position = (h >> 32) % size
+                        if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                            return False
+            continue
+        for constant in CONSTANTS:
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary_tier",
+  "patch_description": "Same two-tier layout: the shared summary carries a stop-list and a dictionary of frequent non-stop 4-grams. Each partition stores one exact bit per dictionary gram, plus a Bloom filter for the remaining rare grams. The change is the split of the budget between the tiers: the exact dictionary tier grows from 12,000 to 24,000 grams.\n\nThis takes more of the medium-frequency grams out of the saturated Bloom filter and records them collision-free. The dictionary bits then rule out partitions exactly for those grams. Medium and common queries consist mostly of such grams, so they should gain the most. The grams left in the Bloom filter are fewer, which should offset its smaller size.\n\nSoundness is unchanged:\n- Every non-stop gram of the text is recorded either in the dictionary bits or in the Bloom filter.\n- Stop-grams are skipped at query time.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:26.222104",
+  "llm_cost": 0.067636,
+  "llm_model": "claude-opus-5-5"
+}

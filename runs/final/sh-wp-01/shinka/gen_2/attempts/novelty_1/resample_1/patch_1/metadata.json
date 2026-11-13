@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "adaptive_rank_cutoff",
+  "patch_description": "Replaces the fixed stop-list with a per-partition adaptive one. train() ranks the 4-grams found in at least 10% of the sampled partitions by frequency, most frequent first, keeping at most 40,000 of them. Each partition then picks its own rank cutoff c and leaves out the grams ranked above it, so that roughly as many distinct grams remain as the filter has bits. That keeps the one-hash Bloom filter from saturating, which lowers its false positives for absent and rare queries. Partitions with few distinct grams set c=0 and leave nothing out. The cutoff is stored in the first 4 bytes of the summary.\n\nWhy it stays sound: may_contain skips exactly the grams with rank below c, the same ones build() left out. Grams not in the shared list get rank L, the list's length, and c is never larger than L, so those grams are always checked. Queries shorter than 4 bytes have no grams to check and are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:08.858609",
+  "llm_cost": 0.07534,
+  "llm_model": "claude-opus-5-5"
+}

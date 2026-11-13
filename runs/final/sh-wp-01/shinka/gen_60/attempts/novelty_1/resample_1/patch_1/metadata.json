@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rebalance_dict_sizes",
+  "patch_description": "This is a parameter retune, not a new structure, and its effect is a guess I have not measured.\n\nThe 6-gram dictionary bits are what lifted the common and medium groups in the current program. A 6-gram records the order of its bytes, so one bit can rule out a partition that has all of the query's 4-grams at unrelated places.\n\nThe change:\n- `M6` goes from 12,000 to 20,000.\n- `M4` goes from 16,000 to 14,000. The rarer 4-grams it drops fall through to the hashed Bloom section.\n\nExpected costs:\n- The Bloom section shrinks from about 2,720 to about 1,720 bytes. About 1,000 of the lost bytes are the larger 6-gram bitmap. About 7 more come from the shared summary growing by about 36 KB, which raises the per-partition charge.\n- A fuller Bloom section will likely cost some pruning on absent queries.\n- I expect the medium and common groups to gain more than that, but this is untested.\n\nSoundness is unchanged: a summary still answers False only when a bit that must be set for the query is unset.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:39:33.597729",
+  "llm_cost": 0.05888,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_bloom_plus_sampled8",
+  "patch_description": "Keeps the frequency-aware 4-gram dictionary bitmap and stop-list, and adds a hash-sampled 8-gram Bloom filter (1/8 of the 8-grams, chosen by hash value) that captures order between adjacent 4-grams for longer queries. The rule is sound because sampling depends only on the 8-gram's value: any sampled 8-gram of a query that occurs in a partition was recorded in that partition's filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:32:06.902972",
+  "llm_cost": 0.094128,
+  "llm_model": "claude-opus-5-5"
+}

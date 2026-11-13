@@ -1,0 +1,14 @@
+{
+  "generation": 52,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "compact_shared_packing",
+  "patch_description": "Store the shared stop-list and the 4-gram dictionary as 4-byte codes and the 6-gram dictionary as 6-byte codes, not 8-byte codes. A 4-gram code fits in 32 bits and a 6-gram code in 48 bits, so nothing is lost. This roughly halves the shared summary, which lowers the per-partition charge from 47 bytes to about 26. That leaves more room for the per-partition Bloom bits, and so fewer false positives. The dictionary sizes stay at the current M4=14000 and M6=16000, which give more weight to 6-grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:36:27.163907",
+  "llm_cost": 0.06556,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bitmap_frequent_grams",
+  "patch_description": "Each summary now records the partition's most frequent 4-grams exactly and the rest in a Bloom filter.\n\n- **Exact bitmap.** train() ranks the 4-grams by the share of partitions they appear in, stored as 4-byte codes. Each summary spends one bit on each of the top 24,000 grams, and that bit says exactly whether the gram occurs in the partition. These are the grams that clog a Bloom filter. They are also the ones medium and common queries are made of, and they currently give almost no pruning. An exact bit has no false positives at all.\n- **Bloom filter for the rest.** The remaining bits form a one-hash Bloom filter for the less frequent grams. It keeps the per-partition rank cutoff, which drops the most frequent of these grams so the filter does not saturate.\n- **Soundness.** A bitmap bit is set if and only if the gram occurs in the partition. A gram dropped from the Bloom filter by the cutoff is skipped at query time, never treated as absent.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:42.808942",
+  "llm_cost": 0.095452,
+  "llm_model": "claude-opus-5-5"
+}

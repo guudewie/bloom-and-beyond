@@ -1,0 +1,69 @@
+<NAME>
+folded_5gram_bloom</NAME>
+
+<DESCRIPTION>
+This replaces exact-byte 4-grams with 5-grams over a folded alphabet. It is untested, and whether it beats 0.479 depends on gram counts I cannot measure here.
+
+**The fold.** Before extracting n-grams, every byte is mapped through a fixed table:
+- Case is folded: A-Z becomes a-z.
+- All digits map to one symbol.
+- Every non-ASCII byte maps to one symbol.
+- Rare punctuation collapses into a single class.
+- Letters, space, newline and common punctuation (`.,'-"()`) stay distinct.
+
+**Why it stays sound.** The fold is applied identically to the partition text and to the query. If the query occurs in the text, its folded form occurs in the folded text. So every folded gram of the query is present in the partition's filter, and the program never wrongly skips a partition.
+
+**Why it might help.**
+- Folding shrinks the set of distinct grams per partition: digits, accented UTF-8 bytes and capitalisation variants merge.
+- That lets n grow to 5. A longer gram carries more ordering context per probe, which partly addresses the "order" weakness.
+- The total number of distinct entries does not grow as much as it would with raw 5-grams, so the filter should not saturate further.
+- The trained stop-list still removes folded 5-grams found in at least 90% of partitions.
+
+**Risks.**
+- Merged 5-grams may still outnumber the current distinct 4-grams and fill the filter more.
+- A larger stop-list costs budget in every summary.
+- Queries shorter than 5 bytes are never pruned. They make up only part of the soundness-check set and are not scored.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+N = 4
+=======
+N = 5
+
+
+def _make_fold():
+    t = bytearray(256)
+    for b in range(256):
+        c = b
+        if 65 <= b <= 90:
+            c = b + 32
+        elif 48 <= b <= 57:
+            c = 48
+        elif b >= 128:
+            c = 128
+        elif (97 <= b <= 122) or b in b" \n.,'-\"()":
+            c = b
+        else:
+            c = 33
+        t[b] = c
+    return bytes(t)
+
+
+FOLD = _make_fold()
+_FOLD_NP = np.frombuffer(FOLD, dtype=np.uint8)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    buf = np.frombuffer(data, dtype=np.uint8)
+=======
+    buf = _FOLD_NP[np.frombuffer(data, dtype=np.uint8)]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    query = query.translate(FOLD)
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

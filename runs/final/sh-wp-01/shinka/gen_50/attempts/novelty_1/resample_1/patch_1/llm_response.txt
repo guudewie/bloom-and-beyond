@@ -1,0 +1,20 @@
+<NAME>
+retune_dict_038_26k</NAME>
+
+<DESCRIPTION>
+This is a small retuning, not a new idea. It switches the frequent-4-gram dictionary settings to the best measured configuration among the prior programs: DICT_MIN 0.38 and DICT_MAX 26000, which scored 0.5450 against 0.5419 for the current settings. The gain is about 0.003, within the noise of these runs.
+
+The dictionary stores one exact bit per frequent 4-gram, outside the hashed part. These settings slightly change how many 4-grams take an exact bit and how much space the hashed Bloom part keeps for the rare ones. The change affects only the parameters, so the summary stays sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.36
+STOP_MIN = 0.97
+DICT_MAX = 24000
+=======
+DICT_MIN = 0.38
+STOP_MIN = 0.97
+DICT_MAX = 26000
+>>>>>>> REPLACE
+</DIFF>

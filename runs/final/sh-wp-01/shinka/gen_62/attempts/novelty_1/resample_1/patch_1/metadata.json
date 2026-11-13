@@ -1,0 +1,14 @@
+{
+  "generation": 62,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "revert_best_d6",
+  "patch_description": "This restores the best-scoring configuration: DICT_MIN=0.45 and DICT_MAX=20000, with the 6-gram dictionary kept. The lower DICT_MIN in the current program enlarged the dictionary, shrank the Bloom filter and hurt absent queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:40:19.941888",
+  "llm_cost": 0.09946,
+  "llm_model": "claude-opus-5-5"
+}

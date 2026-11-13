@@ -1,0 +1,33 @@
+<NAME>
+compact_shared_packing
+</NAME>
+
+<DESCRIPTION>
+Store the shared stop-list and the 4-gram dictionary as 4-byte codes and the 6-gram dictionary as 6-byte codes, not 8-byte codes. A 4-gram code fits in 32 bits and a 6-gram code in 48 bits, so nothing is lost. This roughly halves the shared summary, which lowers the per-partition charge from 47 bytes to about 26. That leaves more room for the per-partition Bloom bits, and so fewer false positives. The dictionary sizes stay at the current M4=14000 and M6=16000, which give more weight to 6-grams.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+            + stop.astype("<u8").tobytes() + dic4.astype("<u8").tobytes()
+            + dic6.astype("<u8").tobytes())
+=======
+            + stop.astype("<u4").tobytes() + dic4.astype("<u4").tobytes()
+            + dic6.astype("<u8").view(np.uint8).reshape(-1, 8)[:, :6].tobytes())
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared[o:o + 8 * ns], dtype="<u8"); o += 8 * ns
+    d4 = np.frombuffer(shared[o:o + 8 * n4], dtype="<u8"); o += 8 * n4
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8")
+    return stop, d4, d6
+=======
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    d4 = np.frombuffer(shared[o:o + 4 * n4], dtype="<u4").astype(np.uint64); o += 4 * n4
+    raw = np.frombuffer(shared[o:o + 6 * n6], dtype=np.uint8).reshape(-1, 6)
+    full = np.zeros((n6, 8), dtype=np.uint8)
+    full[:, :6] = raw
+    d6 = full.reshape(-1).view("<u8").astype(np.uint64)
+    return stop, d4, d6
+>>>>>>> REPLACE
+</DIFF>

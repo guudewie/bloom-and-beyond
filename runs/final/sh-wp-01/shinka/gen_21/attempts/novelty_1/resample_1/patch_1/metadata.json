@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dict_u4_compact",
+  "patch_description": "A 4-gram dictionary bitmap, a 6-gram dictionary bitmap, and a Bloom filter for the remaining 4-grams. Storing 4-grams as u4 saves shared-summary bytes. The freed per-partition budget goes to a larger 6-gram dictionary, which helps the common and medium queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:21:33.298344",
+  "llm_cost": 0.095808,
+  "llm_model": "claude-opus-5-5"
+}

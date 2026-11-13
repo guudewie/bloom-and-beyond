@@ -1,0 +1,14 @@
+{
+  "generation": 55,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rebalance_dict_sizes",
+  "patch_description": "The 6-gram dictionary raised the common-query scores by about 0.1 per cell. The absent-query scores fell, though. Most of that loss came from enlarging the 4-gram dictionary (DICT_MIN 0.32, 28,000 entries), which leaves too little room for the hashed Bloom filter. This edit keeps the 6-gram dictionary but returns the 4-gram dictionary to the earlier settings (DICT_MIN 0.45, at most 20,000 entries). The Bloom filter gets back about 1 KB, which should recover absent and rare pruning while keeping the common-query gains.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:37:31.900860",
+  "llm_cost": 0.056196,
+  "llm_model": "claude-opus-5-5"
+}

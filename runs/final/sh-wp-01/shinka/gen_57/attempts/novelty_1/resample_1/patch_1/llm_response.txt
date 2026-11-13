@@ -1,0 +1,34 @@
+<NAME>
+revert_m4_pack_d6</NAME>
+
+<DESCRIPTION>
+This edit brings the program back to the best variant seen so far (0.5687) rather than adding a new idea. Two changes:
+
+- **Smaller 4-gram dictionary.** Raising M4 from 16000 to 20000 lowered the score to 0.5624. The extra dictionary bits seem to cost more than they recover from the hashed Bloom section, so M4 goes back to 16000.
+- **Smaller shared summary.** The 6-gram dictionary is stored as 6 bytes per entry instead of 8. With M4 at 16000 as well, the shared summary drops from 215,488 to 175,488 bytes, so the per-partition charge falls from 32 to 26 bytes. That leaves 6 more bytes for each summary's Bloom section.
+
+Soundness is unchanged: the packed entries are padded back to 64-bit codes on read, so the same 6-gram codes are produced in train, build and may_contain.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M4 = 20000
+=======
+M4 = 16000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            + dic6.astype("<u8").tobytes())
+=======
+            + dic6.astype("<u8").view(np.uint8).reshape(-1, 8)[:, :6].tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8")
+    return stop, d4, d6
+=======
+    raw = np.frombuffer(shared[o:o + 6 * n6], dtype=np.uint8).reshape(-1, 6)
+    full = np.zeros((n6, 8), dtype=np.uint8)
+    full[:, :6] = raw
+    d6 = full.reshape(-1).view("<u8").astype(np.uint64)
+    return stop, d4, d6
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,27 @@
+<NAME>
+tune_dict_threshold_up</NAME>
+
+<DESCRIPTION>
+This only retunes three constants, raising the dictionary threshold and the stop-list cutoff a little. The trend across earlier runs is that a higher DICT_MIN helps: 0.28 scored 0.533, 0.32 scored 0.544 and 0.38 scored 0.545. With fewer 4-grams kept in the exact dictionary bitmap, more space is left for the Bloom filter that holds the rarer 4-grams, and that filter is currently very full. The changes are:
+
+- **DICT_MIN** goes from 0.38 to 0.45.
+- **DICT_MAX** goes from 26000 to 22000.
+- **STOP_MIN** goes from 0.97 to 0.96, which stops more of the near-universal 4-grams.
+
+Soundness is unchanged:
+
+- A stop-listed 4-gram is only ever skipped as a test, so it can never cause a partition to be skipped.
+- Every other 4-gram of the partition is recorded exactly in the dictionary bitmap or set in the hashed filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MIN = 0.38
+STOP_MIN = 0.97
+DICT_MAX = 26000
+=======
+DICT_MIN = 0.45
+STOP_MIN = 0.96
+DICT_MAX = 22000
+>>>>>>> REPLACE
+</DIFF>
