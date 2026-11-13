@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "This drops the lowercasing, which made the score worse, and goes back to the exact-byte variant that scored 0.83.\n\nIt then makes the number of hash functions adaptive per partition. Each summary stores its k in a header byte. build counts the distinct, non-stop-listed 4-grams n and picks k = round(m/n\u00b7ln2), clamped to 1\u20138. That is the k that minimises the false-positive rate for that partition's actual load. Probes use double hashing from a single 64-bit multiply, computed identically in numpy and in plain Python.\n\nLarge partitions keep k=1, so they behave as before. Smaller or less diverse partitions get a lower false-positive rate. Soundness holds because every 4-gram that is not stop-listed is inserted with the same positions that the query probes.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:22:48.170791",
+  "llm_cost": 0.073732,
+  "llm_model": "claude-opus-5-5"
+}

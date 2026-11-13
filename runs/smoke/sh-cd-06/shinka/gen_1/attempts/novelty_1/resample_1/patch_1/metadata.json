@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "parity_positional_bloom",
+  "patch_description": "This adds a little order information to the filter. Each 4-gram is recorded together with the parity of its position in the partition, as the key (gram, pos mod 2).\n\nA query starting at an unknown position p has its gram i at position p+i. So the parities of its grams must all agree with a single phase r = p mod 2. may_contain tries both phases and returns True if either one is fully present, which keeps it sound.\n\nA partition that has the query's grams only at unrelated positions now passes with roughly the square of the old single-check pass rate per phase, at most double that over the two phases. The idea is the order component the task names.\n\nThe cost is filter fill. Grams that occur many times appear with both parities, so they take two keys instead of one. Rare grams, which are the ones that rule partitions out, usually occur once and still cost one key. I have not measured whether the gain outweighs the extra fill; the next score will show it.\n\nQueries shorter than 4 bytes still return True, as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:21:48.039315",
+  "llm_cost": 0.053936,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "The 4-gram Bloom filter is overloaded. Much of its load comes from mid-frequency grams, those found in many partitions but below the 99% stop threshold.\n\n1. **Learned dictionary.** train() also learns the 16,384 most frequent non-stop 4-grams and stores them in the shared summary, which costs about 7 bytes per partition.\n2. **Exact bitmap.** Each partition records these grams in an exact 2 KB bitmap, which has no false positives.\n3. **Bloom filter for the rest.** Only the remaining, rarer grams go into a Bloom filter in the rest of the budget. The filter is far less loaded, so its false-positive rate drops.\n\nQueries are still checked gram by gram, so the summary stays sound:\n- Stop grams are skipped.\n- Dictionary grams are looked up exactly in the bitmap.\n- All other grams go through the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:21:52.963025",
+  "llm_cost": 0.076516,
+  "llm_model": "claude-opus-5-5"
+}

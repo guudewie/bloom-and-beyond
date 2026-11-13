@@ -1,0 +1,77 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+This drops the lowercasing, which made the score worse, and goes back to the exact-byte variant that scored 0.83.
+
+It then makes the number of hash functions adaptive per partition. Each summary stores its k in a header byte. build counts the distinct, non-stop-listed 4-grams n and picks k = round(m/n·ln2), clamped to 1–8. That is the k that minimises the false-positive rate for that partition's actual load. Probes use double hashing from a single 64-bit multiply, computed identically in numpy and in plain Python.
+
+Large partitions keep k=1, so they behave as before. Smaller or less diverse partitions get a lower false-positive rate. Soundness holds because every 4-gram that is not stop-listed is inserted with the same positions that the query probes.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    sampled = [np.unique(codes_of(text.lower())) for i, text in enumerate(partitions) if i % STEP == 0]
+=======
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text.lower())
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    n = max(len(codes), 1)
+    k = int(max(1, min(8, round(size / n * math.log(2)))))
+    bits = np.zeros(size, dtype=bool)
+    h = codes * np.uint64(CONSTANTS[0])
+    h1 = h >> np.uint64(32)
+    h2 = (h & np.uint64(0xFFFFFFFF)) | np.uint64(1)
+    for i in range(k):
+        positions = (h1 + np.uint64(i) * h2) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return bytes([k]) + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    query = query.lower()
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    k = summary[0]
+    c0 = CONSTANTS[0]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        h = (code * c0) & 0xFFFFFFFFFFFFFFFF
+        h1 = h >> 32
+        h2 = (h & 0xFFFFFFFF) | 1
+        for j in range(k):
+            position = (h1 + j * h2) % size
+            if not (summary[1 + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_stoplist_bloom",
+  "patch_description": "This keeps the 4-gram Bloom filter from the starting program. It adds a per-partition choice of how many common grams to leave out, and how many hash functions to use.\n\n**Shared summary.** train() stores the 4-grams found in at least 50% of the sampled partitions, sorted from most to least common. It also stores the cut-off position in that list for each of seven document-frequency thresholds (0.99 down to 0.5).\n\n**Per-partition choice.** Each partition chooses one stop threshold and a hash count k from 1 to 4. It picks the pair that maximises a proxy:\n- the filter's true-negative rate, (1 - false-positive rate), times\n- a penalty for stopped grams that are absent from the partition. Those grams could have proven a query absent, and the filter gives that up by leaving them out.\n\n**Effect.** Partitions with many distinct 4-grams can drop more ubiquitous grams to bring their fill rate down. Small partitions can use more hash functions instead.\n\n**Format and soundness.** Both choices go into a one-byte header. may_contain skips exactly the grams that build left out, so the filter stays sound for every query length. Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:22:07.582625",
+  "llm_cost": 0.096008,
+  "llm_model": "claude-opus-5-5"
+}

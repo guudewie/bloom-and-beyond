@@ -1,0 +1,31 @@
+<NAME>
+ascii_casefold_grams</NAME>
+
+<DESCRIPTION>
+The idea is to fold ASCII case before extracting 4-grams, in build and in may_contain alike. The Bloom filter is heavily saturated: a partition has roughly 60K distinct 4-grams for about 50K bits. Folding case merges variants such as "Name", "name" and "NAME" into one key, which cuts the number of distinct items in every partition and lowers the fill rate. A lower fill rate means fewer false positives on every n-gram check.
+
+It stays sound. bytes.lower() changes only ASCII letters and keeps the length, and it maps each byte the same way wherever it appears. So if the query occurs in the text, the lowered query occurs in the lowered text, and all of its n-grams are present.
+
+The stop-list is learned on the folded text too, so it stays consistent with build and may_contain. The cost is that merged grams are slightly less selective. I have not measured whether the lower fill outweighs that.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+=======
+    sampled = [np.unique(codes_of(text.lower())) for i, text in enumerate(partitions) if i % STEP == 0]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    codes = codes_of(text)
+=======
+    codes = codes_of(text.lower())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    query = query.lower()
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

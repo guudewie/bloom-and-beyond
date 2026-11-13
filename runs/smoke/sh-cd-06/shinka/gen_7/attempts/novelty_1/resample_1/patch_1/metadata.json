@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_dictionary_bitmap",
+  "patch_description": "This keeps the current hybrid design. The shared summary holds a stop-list and a learned dictionary of frequent 4-grams. Each partition records the dictionary grams exactly, as one bit per dictionary entry, and puts all remaining grams into a one-hash Bloom filter.\n\nThe change is in how train() sizes the dictionary. It is no longer a fixed 16,384 entries. It now takes every non-stop gram that appears in at least 25% of the sampled partitions, capped at 32,768 entries and never fewer than 16,384.\n\nThe reasoning, which I have not measured:\n- For a frequent gram, an exact bit costs one bit in every summary but has no false positives.\n- In the Bloom filter, the same gram would take up space in most partitions and raise collisions for the rare grams that actually rule partitions out.\n- So moving the moderately frequent middle band into the exact bitmap should lighten the Bloom filter's load and lower its false-positive rate for rare grams.\n- The cost is a slightly larger shared summary, roughly 2 to 6 more bytes charged to each partition.\n\nSoundness is unchanged:\n- Stop-listed grams are skipped.\n- Dictionary grams are checked exactly against the partition's bitmap.\n- Every other gram is checked in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:22:39.926849",
+  "llm_cost": 0.083776,
+  "llm_model": "claude-opus-5-5"
+}

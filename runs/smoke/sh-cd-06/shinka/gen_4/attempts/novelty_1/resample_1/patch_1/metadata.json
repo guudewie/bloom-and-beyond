@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "ascii_casefold_grams",
+  "patch_description": "The idea is to fold ASCII case before extracting 4-grams, in build and in may_contain alike. The Bloom filter is heavily saturated: a partition has roughly 60K distinct 4-grams for about 50K bits. Folding case merges variants such as \"Name\", \"name\" and \"NAME\" into one key, which cuts the number of distinct items in every partition and lowers the fill rate. A lower fill rate means fewer false positives on every n-gram check.\n\nIt stays sound. bytes.lower() changes only ASCII letters and keeps the length, and it maps each byte the same way wherever it appears. So if the query occurs in the text, the lowered query occurs in the lowered text, and all of its n-grams are present.\n\nThe stop-list is learned on the folded text too, so it stays consistent with build and may_contain. The cost is that merged grams are slightly less selective. I have not measured whether the lower fill outweighs that.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:21:55.084955",
+  "llm_cost": 0.062076,
+  "llm_model": "claude-opus-5-5"
+}

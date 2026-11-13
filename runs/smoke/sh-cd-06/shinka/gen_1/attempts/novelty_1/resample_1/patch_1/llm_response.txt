@@ -1,0 +1,65 @@
+<NAME>
+parity_positional_bloom</NAME>
+
+<DESCRIPTION>
+This adds a little order information to the filter. Each 4-gram is recorded together with the parity of its position in the partition, as the key (gram, pos mod 2).
+
+A query starting at an unknown position p has its gram i at position p+i. So the parities of its grams must all agree with a single phase r = p mod 2. may_contain tries both phases and returns True if either one is fully present, which keeps it sound.
+
+A partition that has the query's grams only at unrelated positions now passes with roughly the square of the old single-check pass rate per phase, at most double that over the two phases. The idea is the order component the task names.
+
+The cost is filter fill. Grams that occur many times appear with both parities, so they take two keys instead of one. Rare grams, which are the ones that rule partitions out, usually occur once and still cost one key. I have not measured whether the gain outweighs the extra fill; the next score will show it.
+
+Queries shorter than 4 bytes still return True, as before.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+=======
+    codes = codes_of(text)
+    par = (np.arange(len(codes)) & 1).astype(np.uint64)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        keep = stop[at] != codes
+        codes = codes[keep]
+        par = par[keep]
+    codes = (codes << np.uint64(1)) | par
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    grams = []
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code not in stop:
+            grams.append((i, code))
+    for r in (0, 1):
+        ok = True
+        for i, code in grams:
+            key = (code << 1) | ((r + i) & 1)
+            for constant in CONSTANTS:
+                position = (((key * constant) % (1 << 64)) >> 32) % size
+                if not (summary[position >> 3] >> (position & 7)) & 1:
+                    ok = False
+                    break
+            if not ok:
+                break
+        if ok:
+            return True
+    return False
+>>>>>>> REPLACE
+</DIFF>

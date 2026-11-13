@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Learn a dictionary of the 16,384 most frequent 4-grams below the stop threshold. Each partition records these grams exactly, one bit per dictionary gram (2 KB), so their membership tests have no false positives. Only the remaining rarer grams go into the Bloom filter, which uses the rest of the budget. The frequent grams made up most of the Bloom load, so removing them cuts its fill rate sharply. Rare grams then get far fewer false positives, and common queries get exact answers for their frequent grams.\n\nThe design stays sound: stop-list grams are skipped, dictionary grams are tested exactly, and all other grams go through the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:22:35.050525",
+  "llm_cost": 0.081664,
+  "llm_model": "claude-opus-5-5"
+}

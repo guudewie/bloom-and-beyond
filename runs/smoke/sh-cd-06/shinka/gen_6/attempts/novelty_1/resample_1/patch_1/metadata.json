@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "The 4-grams found in 50-99% of partitions no longer go into the Bloom filter. Each summary gets an exact bitmap for them instead, one bit per gram, indexed through a sorted list in the shared summary.\n\nWhy this should help:\n- **Bloom load.** These grams make up a large share of what goes into the saturated Bloom filter. Moving them out lowers its fill, so the rarer grams give fewer false positives.\n- **Exact answers.** Each of these grams now costs exactly one bit and has no false positives. When a partition lacks one of these fairly common grams, that alone rules it out.\n\nStorage and soundness:\n- Grams are stored as 4-byte codes rather than 8-byte ones, which keeps the shared summary small.\n- Soundness is preserved. Every gram of the text is either in the stop-list (never checked), set exactly in the bitmap, or inserted into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:22:45.393054",
+  "llm_cost": 0.083756,
+  "llm_model": "claude-opus-5-5"
+}

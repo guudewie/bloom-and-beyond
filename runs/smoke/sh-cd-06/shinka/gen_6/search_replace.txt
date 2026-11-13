@@ -1,0 +1,102 @@
+<NAME>
+exact_bitmap_for_frequent_grams</NAME>
+
+<DESCRIPTION>
+The 4-grams found in 50-99% of partitions no longer go into the Bloom filter. Each summary gets an exact bitmap for them instead, one bit per gram, indexed through a sorted list in the shared summary.
+
+Why this should help:
+- **Bloom load.** These grams make up a large share of what goes into the saturated Bloom filter. Moving them out lowers its fill, so the rarer grams give fewer false positives.
+- **Exact answers.** Each of these grams now costs exactly one bit and has no false positives. When a partition lacks one of these fairly common grams, that alone rules it out.
+
+Storage and soundness:
+- Grams are stored as 4-byte codes rather than 8-byte ones, which keeps the shared summary small.
+- Soundness is preserved. Every gram of the text is either in the stop-list (never checked), set exactly in the bitmap, or inserted into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    stop = grams[counts >= math.ceil(THRESHOLD * len(sampled))]
+    mid = grams[(counts >= math.ceil(MID * len(sampled))) & (counts < math.ceil(THRESHOLD * len(sampled)))]
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + mid.astype("<u4").tobytes())
+
+
+MID = 0.5
+
+
+def split_shared(shared):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    ns = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    arr = np.frombuffer(shared[4:], dtype="<u4").astype(np.uint64)
+    return arr[:ns], arr[ns:]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, mid = split_shared(shared)
+    mbytes = (len(mid) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - mbytes) * 8
+    codes = np.unique(codes_of(text))
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    mbits = np.zeros(mbytes * 8, dtype=bool)
+    if len(mid) and len(codes):
+        at = np.minimum(np.searchsorted(mid, codes), len(mid) - 1)
+        hit = mid[at] == codes
+        mbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    return (np.packbits(mbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+=======
+    if shared not in _STOP_SETS:
+        s, m = split_shared(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()),
+                              {c: i for i, c in enumerate(m.tolist())}, (len(m) + 7) // 8)
+    stop, midx, mbytes = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - mbytes) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = midx.get(code)
+        if j is not None:
+            if not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+=======
+            if not (summary[mbytes + (position >> 3)] >> (position & 7)) & 1:
+>>>>>>> REPLACE
+</DIFF>
