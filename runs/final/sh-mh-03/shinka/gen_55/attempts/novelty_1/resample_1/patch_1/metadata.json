@@ -1,0 +1,14 @@
+{
+  "generation": 55,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_retuned",
+  "patch_description": "This is a small retune of the current design, not a new algorithm, so expect a change of about \u00b10.01 rather than a real gain.\n\nThe summary has three parts:\n- **Stop-list.** A shared list of the 4-grams found in nearly every partition. They are never stored and are ignored at query time.\n- **Exact bitmap.** A list of about 28k frequent 4-grams, learned in training. Each partition stores one exact bit per gram, which costs no false positives.\n- **Bloom filter.** The remaining rare 4-grams go into the leftover space, with an adaptive number of hash functions.\n\nParameter changes:\n- **Stop-list threshold:** 0.995 \u2192 0.98. This drops a few more near-universal grams from the summary.\n- **Bitmap admission threshold (`MIDT`):** 0.25 \u2192 0.22. This lets somewhat less frequent grams into the exact bitmap.\n- **Bitmap cap (`MAXMID`):** 27k \u2192 28k grams. This makes room for them.\n\nWhy this might help: moving more of the frequent grams out of the Bloom filter lowers its load, and so its false positive rate, for the rare grams that are the most useful for skipping partitions. The prior runs bracket these values: stop-list thresholds of 0.9, 0.97 and 0.995 scored 0.52 to 0.53, and `MIDT` 0.15 vs 0.25 changed little. That is why the expected effect is small.\n\nSoundness is unchanged: every 4-gram of the partition is either in the stop-list, recorded exactly in the bitmap, or inserted into the Bloom filter. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:54:43.164779",
+  "llm_cost": 0.092036,
+  "llm_model": "claude-opus-5-5"
+}

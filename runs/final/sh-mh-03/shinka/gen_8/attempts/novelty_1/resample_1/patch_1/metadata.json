@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_frequent_grams",
+  "patch_description": "Split the 4-grams by how many partitions contain them. Grams found in at least 90% of partitions stay on the stop-list, as before. The 12,000 next most frequent grams are recorded exactly instead of going into the Bloom filter. train() learns this list and puts it in the shared summary. Each partition then stores one presence bit per listed gram, which costs 1,500 bytes. The Bloom filter keeps the rest of the budget and receives only the rarer grams.\n\nWhy this should help:\n- A frequent gram costs about one bit either way: in the Bloom filter it sets a bit, in the exact list it uses its own bit.\n- In the exact list, an absent frequent gram proves the query absent with no false positives. In the Bloom filter the same check passes about half the time.\n- This should mainly help medium and common queries, which consist largely of frequent grams.\n\nThe shared summary stores codes as 32-bit integers, so the list adds only a few bytes per partition to the charge.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:38.272963",
+  "llm_cost": 0.088504,
+  "llm_model": "claude-opus-5-5"
+}

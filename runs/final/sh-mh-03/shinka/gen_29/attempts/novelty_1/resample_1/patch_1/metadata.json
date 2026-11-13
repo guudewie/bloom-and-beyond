@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_gram_exact_dictionary",
+  "patch_description": "This adds a second exact dictionary, of frequent 8-grams, which brings some order information into the summary. The program keeps the stop-list, the exact bitmap over frequent 4-grams and the hashed Bloom filter for the rest.\n\n- **Why 8-grams help.** A partition can contain every 4-gram of a query at unrelated places and still lack the query's 8-grams. Those 8-grams are frequent in the corpus, so they are exactly the ones that occur in common and medium queries.\n- **How train() finds them.** It samples 1 in 40 partitions. It keeps the 8,000 most frequent 8-grams that appear in fewer than 90% of the sampled partitions and stores them in the shared summary.\n- **What each partition records.** Each partition stores one presence bit per dictionary 8-gram, set if and only if that 8-gram occurs in the partition.\n- **How may_contain uses them.** If any 8-byte window of the query is a dictionary entry whose bit is 0, the query is proven absent and the partition is skipped.\n\nThe check is sound because every bit is exact. Queries shorter than 8 bytes fall back to the 4-gram checks.\n\nThe cost is space: the 1,000 bytes of 8-gram bits and the extra per-partition charge for the larger shared summary shrink the Bloom filter. Absent and rare scores may drop slightly in exchange for gains on medium and common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:43:52.543694",
+  "llm_cost": 0.107848,
+  "llm_model": "claude-opus-5-5"
+}

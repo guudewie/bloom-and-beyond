@@ -1,0 +1,49 @@
+<NAME>
+add_sampled_8grams</NAME>
+
+<DESCRIPTION>
+A 4-gram filter records which 4-grams occur but not their order, so it rarely rules out longer queries. This edit adds a hash-sampled subset of 8-grams (about 1 in 4) to the same Bloom filter, which records some of that order.
+
+- **Sampling rule:** whether an 8-gram is sampled depends only on its own value. The query side therefore checks exactly the 8-grams that `build` would have inserted.
+- **Soundness:** any sampled 8-gram that occurs in the partition is in the filter, so a missing bit still proves the query absent. Queries shorter than 8 bytes still use only the 4-gram checks.
+- **Expected effect:** gains should come mainly on 10- and 16-byte queries (often scored 0.12–0.13 now), including common ones whose 4-grams all occur in a partition but not together.
+- **Cost:** the extra entries fill the filter further, which raises false positives somewhat for all queries. The 1-in-4 sampling rate is meant to limit that cost.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+=======
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    buf = np.frombuffer(text, dtype=np.uint8)
+    w = max(len(buf) - 7, 0)
+    if w:
+        c8 = np.zeros(w, dtype=np.uint64)
+        for j in range(8):
+            c8 |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+        h = c8 * np.uint64(H8)
+        c8 = h[(h >> np.uint64(62)) == np.uint64(0)]
+        positions = (c8 >> np.uint64(20)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+=======
+>>>>>>> REPLACE
+
+</DIFF>
+
+Oops — correcting format below.
+
+<DIFF>
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+=======
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+H8 = 0xD6E8FEB86659FD93
+=======
+>>>>>>> REPLACE
+</DIFF>

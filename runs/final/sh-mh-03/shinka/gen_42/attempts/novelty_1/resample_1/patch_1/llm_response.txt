@@ -1,0 +1,28 @@
+<NAME>
+raise_stoplist_threshold
+</NAME>
+
+<DESCRIPTION>
+This is a small, low-risk tuning change rather than a structural redesign.
+
+- **Narrower stop-list.** Raise the stop threshold from 0.95 to 0.99, so only 4-grams found in at least 99% of sampled partitions are ignored.
+- **Bigger exact list.** Raise EXACT from 20,000 to 22,000.
+- **Effect.** The 4-grams present in 95–99% of partitions now get an exact presence bit each, costing one bit per summary. A query containing one of them can then be skipped in the 1–5% of partitions that lack it, which today are never skipped on that gram.
+- **Main target.** This should mostly help common queries, the weakest cells.
+- **Bloom filter.** These grams were already out of the Bloom filter (they were stop-listed), so its load does not change. It only shrinks by the roughly 250 bytes the larger exact bitmap takes.
+
+I have not measured the effect; the gain is expected to be modest. Soundness is unaffected, because each exact bit is set exactly when its 4-gram occurs in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.95
+=======
+THRESHOLD = 0.99
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+EXACT = 20000
+=======
+EXACT = 22000
+>>>>>>> REPLACE
+</DIFF>

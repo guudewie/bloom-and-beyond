@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_wider",
+  "patch_description": "Widens the exact per-gram bitmap section to cover more frequent 4-grams: MIDT goes to 0.18 and MAXMID to 32000. These grams no longer pollute the Bloom filter, and they are answered with no false positives. The cost is about 500 bytes taken from the Bloom section.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:56:39.639149",
+  "llm_cost": 0.076164,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact48_dict_bloom_wider8",
+  "patch_description": "This builds on the best prior program (0.55). Each summary has three parts, and all three come from the shared summary that train() learns:\n- a stop-list of near-universal 4-grams, which are not stored in any summary;\n- one presence bit per entry of a dictionary of frequent 4-grams;\n- one presence bit per entry of a dictionary of frequent 8-grams;\n- a one-hash Bloom filter that holds the remaining rarer 4-grams.\n\nThe 8-gram bits record some order information, which the 4-gram filter cannot. They are what most improved the common and medium queries in the prior program.\n\nThis version makes three changes:\n- It doubles the 8-gram dictionary from 8,000 to 16,000 entries.\n- It samples more training partitions for 8-gram counts (every 25th partition instead of every 40th).\n- It trims the 4-gram dictionary from 20,000 to 18,000 entries to give back some space to the Bloom filter.\n\nThe change in score is untested. The extra 8-gram bits and the larger shared summary take room from the Bloom filter, which may cost some pruning on absent queries.\n\nSoundness is unchanged:\n- Every dictionary bit is exact.\n- Stop-listed 4-grams are skipped, never used to prune.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:47:44.044102",
+  "llm_cost": 0.099636,
+  "llm_model": "claude-opus-5-5"
+}

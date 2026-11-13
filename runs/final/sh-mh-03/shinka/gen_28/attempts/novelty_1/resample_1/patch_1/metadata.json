@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary_36k",
+  "patch_description": "This keeps the design of the best prior program and only enlarges its exact dictionary. That design has three parts:\n- a stop-list of 4-grams found in at least 95% of sampled partitions;\n- an exact dictionary of the most frequent remaining 4-grams, one bit each per partition;\n- a one-hash Bloom filter for the rarer remaining 4-grams.\n\nThe evidence is a weak trend. A 14,000-entry dictionary with a 98% stop-list scored 0.522, and a 28,000-entry dictionary with a 95% stop-list scored 0.529. Each dictionary entry gives an exact, collision-free bit for a frequently tested 4-gram. It also moves that gram out of the Bloom filter, so the filter fills less for the remaining grams.\n\nI raise the dictionary to 36,000 entries. This is untested and may not help:\n- The larger dictionary adds about 32 KB to the shared summary, about 5 more bytes per partition.\n- The Bloom filter shrinks by roughly 1,000 more bytes. If many of a partition's grams fall outside the top 36,000, the filter saturates and pruning drops.\n\nThe program stays sound: a stop-listed gram is never used to reject, and the build and may_contain lookups are deterministic and match each other.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:43:14.711951",
+  "llm_cost": 0.091288,
+  "llm_model": "claude-opus-5-5"
+}

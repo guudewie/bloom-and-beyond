@@ -1,0 +1,14 @@
+{
+  "generation": 52,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_wider",
+  "patch_description": "This is a parameter variant of the two-tier summary, not a new algorithm, so expect at best a small gain. The shared summary holds two learned lists:\n- a stop-list of 4-grams found in at least 97% of partitions, which are never recorded;\n- a list of mid-frequency 4-grams, recorded in an exact one-bit-per-gram bitmap.\n\nAll other 4-grams go into a Bloom filter. Its hash count is chosen per partition from its load.\n\nThe change is a wider mid tier: the cutoff drops from 25% to 20% and the list grows from 27,000 to 30,000 grams. The aim is that more of the frequent grams answer exactly, with no false positives, and they no longer crowd the Bloom filter. That should help most for medium and common queries. The cost is a smaller Bloom filter, so absent and rare queries may lose a little.\n\nThe program is sound. A partition is skipped only when a recorded 4-gram of the query is provably missing: either its exact bit is unset or a Bloom bit is unset. Queries shorter than 4 bytes have no 4-gram to test, so they always pass.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:53:23.148885",
+  "llm_cost": 0.091328,
+  "llm_model": "claude-opus-5-5"
+}

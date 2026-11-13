@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "add_sampled_8grams",
+  "patch_description": "A 4-gram filter records which 4-grams occur but not their order, so it rarely rules out longer queries. This edit adds a hash-sampled subset of 8-grams (about 1 in 4) to the same Bloom filter, which records some of that order.\n\n- **Sampling rule:** whether an 8-gram is sampled depends only on its own value. The query side therefore checks exactly the 8-grams that `build` would have inserted.\n- **Soundness:** any sampled 8-gram that occurs in the partition is in the filter, so a missing bit still proves the query absent. Queries shorter than 8 bytes still use only the 4-gram checks.\n- **Expected effect:** gains should come mainly on 10- and 16-byte queries (often scored 0.12\u20130.13 now), including common ones whose 4-grams all occur in a partition but not together.\n- **Cost:** the extra entries fill the filter further, which raises false positives somewhat for all queries. The 1-in-4 sampling rate is meant to limit that cost.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:41.823577",
+  "llm_cost": 0.050624,
+  "llm_model": "claude-opus-5-5"
+}

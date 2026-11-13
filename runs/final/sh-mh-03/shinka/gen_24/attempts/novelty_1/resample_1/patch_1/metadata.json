@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_mid_band",
+  "patch_description": "This is a parameter nudge, not a new structure. Each partition stores an exact presence bitmap for the \"mid\" 4-grams, those found in a medium-to-large share of partitions. The change moves more of these 4-grams out of the overfull Bloom filter and into that bitmap.\n\nMy reasoning is that the Bloom filter holds about one bit per inserted 4-gram, so its false-positive rate is high. A 4-gram present in more than about 15% of partitions should cost less as one exact bit per partition than as Bloom load. I have not measured this trade-off on the data; the evaluation will show whether it helps.\n\nConcretely, I lower MIDT from 0.2 to 0.15 and raise MAXMID from 24,000 to 28,000. The cost is about 500 more bitmap bytes per summary, taken from the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:41:52.060045",
+  "llm_cost": 0.05624,
+  "llm_model": "claude-opus-5-5"
+}

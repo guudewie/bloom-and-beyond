@@ -1,0 +1,72 @@
+<NAME>
+winnowing_minimizers</NAME>
+
+<DESCRIPTION>
+The Bloom filter is overloaded: one partition has roughly as many distinct 4-grams as the summary has bits, so about 70% of the bits are set. This change uses winnowing: for every window of 3 consecutive 4-grams, the partition records only the gram with the smallest rank-hash (its minimizer). That stores about half as many grams, so fewer bits are set and false positives drop.
+
+The rank-hash is a second hash, separate from the Bloom hash. Stop-listed grams get the maximum rank, so they are never chosen unless the whole window is stop-listed. In that case the window is not checked.
+
+Why it is sound: any query of at least 6 bytes contains complete 3-gram windows. Each such window also occurs in every partition containing the query, and its minimizer must have been stored there. On ties, build stores every gram that equals the window minimum, so checking any one of them is safe. Queries shorter than 6 bytes always return True.
+
+The trade-off is that a query now checks fewer grams. I have not scored this change, so it is a gamble whether the lower fill outweighs that.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    codes = codes_of(text)
+    rank = codes * np.uint64(RANK_C)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        rank[stop[at] == codes] = np.uint64(MAXR)
+    n = len(codes)
+    if n >= W:
+        nw = n - W + 1
+        m = rank[0:nw].copy()
+        for j in range(1, W):
+            m = np.minimum(m, rank[j:j + nw])
+        mask = np.zeros(n, dtype=bool)
+        for j in range(W):
+            mask[j:j + nw] |= (rank[j:j + nw] == m) & (m != np.uint64(MAXR))
+        codes = np.unique(codes[mask])
+    else:
+        codes = codes[:0]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+W = 3
+RANK_C = 0xD6E8FEB86659FD93
+MAXR = (1 << 64) - 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+=======
+    ng = len(query) - N + 1
+    if ng < W:
+        return True
+    codes = [int.from_bytes(query[i:i + N], "little") for i in range(ng)]
+    ranks = [MAXR if c in stop else (c * RANK_C) % (1 << 64) for c in codes]
+    chosen = set()
+    for i in range(ng - W + 1):
+        win = ranks[i:i + W]
+        mn = min(win)
+        if mn == MAXR:
+            continue
+        chosen.add(codes[i + win.index(mn)])
+    for code in chosen:
+        for constant in CONSTANTS:
+>>>>>>> REPLACE
+</DIFF>

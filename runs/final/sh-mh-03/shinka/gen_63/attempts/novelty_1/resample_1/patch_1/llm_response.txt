@@ -1,0 +1,39 @@
+<NAME>
+bigger_exact_bitmap_u4_shared</NAME>
+
+<DESCRIPTION>
+Two changes. First, the shared summary now stores 4-gram codes as 32-bit integers instead of 64-bit ones, since a 4-gram fits in 32 bits. This halves the shared size and the per-partition charge. Second, the saved bytes go to a larger exact bitmap, about 42,000 shared mid-frequency grams down to 3% frequency. These grams are mostly absent from a partition, and an exact bit for each prunes far better than the overloaded one-hash Bloom filter, which is roughly 87% full.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDT = 0.20
+MAXMID = 30000
+=======
+MIDT = 0.03
+MAXMID = 42000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.array([len(stop)], dtype="<u8").tobytes() + stop.astype("<u8").tobytes()
+            + mg.astype("<u8").tobytes())
+
+
+def split_shared(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+    if len(arr) == 0:
+        return arr, arr
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+=======
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + mg.astype("<u4").tobytes())
+
+
+def split_shared(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    if len(arr) == 0:
+        return arr, arr
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+>>>>>>> REPLACE
+</DIFF>

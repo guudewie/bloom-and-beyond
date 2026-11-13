@@ -1,0 +1,29 @@
+<NAME>
+larger_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structure. It enlarges the exact-bit dictionary of frequent 4-grams from 16,000 to 22,000 and lowers the stop-list threshold from 0.98 to 0.95.
+
+Why I expect it to help:
+- **Exact bits for medium and common queries.** Their 4-grams are mostly frequent ones. In the dictionary they get an exact bit that has no false positives.
+- **A lighter Bloom filter.** Every gram moved into the dictionary is no longer inserted into the Bloom filter, so the filter fills less.
+- **Little lost by stopping more grams.** Grams found in 95-98% of partitions almost never rule a partition out, so stop-listing them costs little.
+
+Cost and risk:
+- **Bloom space.** The Bloom filter gets about 750 fewer bytes (6,000 more dictionary bits).
+- **Absent queries.** Their rare grams stay in the Bloom filter, so they may lose a little pruning from the smaller filter.
+- **Untested.** I have not run this; the score change is a guess. An earlier program with threshold 0.9 and a 14,000-gram dictionary scored 0.517, close to the current 0.521, so the gain may be small.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.98
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+EXACT = 16000
+=======
+EXACT = 22000
+>>>>>>> REPLACE
+</DIFF>

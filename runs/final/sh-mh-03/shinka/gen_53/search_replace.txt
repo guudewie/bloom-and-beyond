@@ -1,0 +1,35 @@
+<NAME>
+revert_freq_order_more_exact8</NAME>
+
+<DESCRIPTION>
+This reverts the 8-gram selection to the best scoring variant (0.5505). That variant keeps the most frequent 8-grams that occur in fewer than 90% of sampled partitions. It also raises EXACT8 from 8,000 to 11,000.
+
+The 0.5505 variant used EXACT8 = 8,000, and a variant with 5,000 scored 0.543. Most of the gain from 5,000 to 8,000 came from the 10- and 16-byte common queries. Common query substrings are made of medium-frequency 8-grams, and an exact bitmap tests those without false positives. 11,000 is an untested guess that extending that range helps further.
+
+The cost is space. The 8-gram bitmap grows by 375 bytes per summary, and the shared list grows by about 24 KB. That adds roughly 3-4 bytes to the per-partition charge. Both come out of the 4-gram Bloom filter, so the absent and rare scores may drop slightly.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+EXACT8 = 8000
+=======
+EXACT8 = 11000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    n8 = max(1, len(s8))
+    g8, c8 = np.unique(np.concatenate(s8), return_counts=True)
+    del s8
+    p = c8 / n8
+    keep = (p < THR8) & (c8 >= max(2, math.ceil(0.03 * n8)))
+    g8, p = g8[keep], p[keep]
+    order = np.argsort(-(p * (1 - p)), kind="stable")[:EXACT8]
+=======
+    n8 = max(1, len(s8))
+    g8, c8 = np.unique(np.concatenate(s8), return_counts=True)
+    del s8
+    t8 = math.ceil(THR8 * n8)
+    keep = (c8 < t8) & (c8 >= 2)
+    g8, c8 = g8[keep], c8[keep]
+    order = np.argsort(-c8, kind="stable")[:EXACT8]
+>>>>>>> REPLACE
+</DIFF>

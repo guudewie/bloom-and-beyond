@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rarity_minimizer_bloom",
+  "patch_description": "This replaces \"index every 4-gram\" with frequency-aware minimizers.\n\n**How the summary is built.**\n- `train()` learns two things from a sample of partitions:\n  - document frequencies for the 30,000 most common non-stop 4-grams;\n  - a stop-list of 4-grams found in at least 90% of partitions.\n- Every 4-gram gets a rank key: (document count, hash). Grams not in the learned table get count 0, so they rank as the rarest.\n- For each window of 3 consecutive 4-gram positions (6 bytes of text), the partition stores only the gram with the minimum key, which is the rarest one. Every gram that ties for the minimum is stored.\n- Stop grams are never stored. When a stop gram is a window's minimizer, the query treats it as always present.\n- Selected grams go into a Bloom filter that uses the whole budget.\n\n**Why the filter improves.**\n- Far fewer grams are inserted than \"all 4-grams\", so the filter is much less saturated and false positives drop.\n- The grams that are kept are exactly the rare, discriminative ones.\n\n**Why it is sound.**\n- Any query of 6 or more bytes contains complete windows.\n- If the query occurs in the partition, each of its windows also occurs there. That window's minimizer is computed by the same deterministic rule, so it was stored (or is a stop gram).\n- `may_contain` checks the minimizer of every window in the query.\n- Queries shorter than 6 bytes return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:40:23.085157",
+  "llm_cost": 0.12446,
+  "llm_model": "claude-opus-5-5"
+}

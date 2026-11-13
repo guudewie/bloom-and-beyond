@@ -1,0 +1,20 @@
+<NAME>
+retune_mid_band</NAME>
+
+<DESCRIPTION>
+This is only a parameter retune, not a new structure. The mid-frequency exact bitmap costs 3,750 bytes of every summary at 30,000 grams. That leaves the Bloom filter for rare grams small and saturated, which is why the absent groups dropped against the earlier 26,000-gram version.
+
+The change narrows the mid band to 4-grams found in 30-97% of partitions and caps it at 22,000 grams. This returns roughly 1,000 bytes to the Bloom filter. The cost is that grams in about 20-30% of partitions lose their exact bit and go into the Bloom filter instead. The expected result is better absent and rare scores, with only a small loss on medium and common queries.
+
+Soundness is unchanged, because every 4-gram that is not on the stop-list is still recorded either exactly or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDT = 0.2
+MAXMID = 30000
+=======
+MIDT = 0.3
+MAXMID = 22000
+>>>>>>> REPLACE
+</DIFF>

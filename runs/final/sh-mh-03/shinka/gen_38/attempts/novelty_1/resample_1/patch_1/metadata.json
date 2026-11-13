@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "multi_tier_exact_grams",
+  "patch_description": "The summary is reorganised as a list of tiers, and each tier records a different n-gram length. For 4-, 6- and 8-grams, train() picks the most frequent grams that fall below the stop threshold and stores them in a shared dictionary. Each partition then keeps one exact presence bit per dictionary gram, with no collisions. Any 4-gram outside the stop-list and the dictionary goes into a one-hash Bloom filter, which takes the bytes left over.\n\nThe 6- and 8-gram tiers record which characters are adjacent across a longer span, so they target the weak common and medium cells. A 6-byte query becomes a single 6-gram lookup.\n\nSoundness holds because every check only rejects on a recorded-absent gram from the partition's own complete gram set. Queries shorter than a tier's n simply skip that tier.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:46:35.485787",
+  "llm_cost": 0.10004,
+  "llm_model": "claude-opus-5-5"
+}

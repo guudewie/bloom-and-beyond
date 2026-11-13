@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_dict_plus_stop_pair_8grams",
+  "patch_description": "This builds on the best prior program (0.51), which keeps a stop-list of very common 4-grams, an exact bit per partition for the 12,000 most frequent remaining 4-grams, and a 1-hash Bloom filter for the rest.\n\n**Problem addressed.** Stop-listed 4-grams carry no information today. As a result, query stretches made only of very common 4-grams (typical of common and medium queries) cannot rule out any partition.\n\n**What is added.**\n- **Indexing:** for every position whose 4-gram and the 4-gram 4 bytes later are both stop-listed, the 8-gram they form is hashed into the same Bloom filter, with a distinct hash constant.\n- **Checking:** `may_contain` checks those 8-grams the same way, for every such pair in the query.\n\n**Why it helps.** Combinations of two common 4-grams are far rarer than either half. They also capture some order information.\n\n**Why it stays sound.** An 8-gram is only queried when the identical condition used at build time holds for the query bytes. Any occurrence of the query in a partition therefore inserted that 8-gram.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:38:05.451902",
+  "llm_cost": 0.104248,
+  "llm_model": "claude-opus-5-5"
+}

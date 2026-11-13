@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_midfreq_bitmap",
+  "patch_description": "The 4-grams found in 30-90% of partitions fill much of each Bloom filter, and every one of them raises the false-positive rate for the rare n-grams that actually rule partitions out. This edit gives those mid-frequency grams their own exact bitmap instead.\n\n- **Shared dictionary:** train() keeps up to 20,000 such grams in the shared summary, next to the 90% stop-list.\n- **Exact bitmap:** each partition stores one bit per dictionary gram. For these grams this is exact (no false positives) and costs about 1 bit each. That is about the information they carry, since a typical partition holds roughly half of them.\n- **Bloom filter for the rest:** the remaining, rarer grams go into a Bloom filter over the remaining bytes, which is now less loaded. The number of hash functions k is chosen per partition.\n\nSoundness is unchanged:\n- Grams in the stop-list are ignored.\n- A dictionary gram is rejected only if its exact bit is 0.\n- Every other gram goes through the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:29.703830",
+  "llm_cost": 0.088156,
+  "llm_model": "claude-opus-5-5"
+}

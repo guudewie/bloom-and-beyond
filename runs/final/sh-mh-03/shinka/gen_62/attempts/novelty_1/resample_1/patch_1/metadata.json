@@ -1,0 +1,14 @@
+{
+  "generation": 62,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dictionary_bitmaps",
+  "patch_description": "The single stop-list plus Bloom filter becomes three tiers that train() learns and ships in the shared summary:\n\n1. **Stop-list.** 4-grams found in at least 97% of training partitions are ignored.\n2. **Exact bitmap of mid-frequency 4-grams.** A shared dictionary of up to 15,000 4-grams seen in 20-97% of partitions; each summary stores one bit per dictionary entry.\n3. **Exact bitmap of frequent 6-grams.** A new second dictionary of up to 12,000 6-grams seen in 15-90% of partitions, again one bit each.\n   - A 6-gram records local order, which no 4-gram does. This should help the medium and common queries, which consist of frequent 4-grams that rarely all appear in the right order.\n   - Training counts only a hash-selected quarter of all 6-grams so that memory stays bounded.\n\nAll remaining rare 4-grams go into a Bloom filter that fills the rest of the budget, with the number of hash functions chosen per partition.\n\nThe dictionaries are exact, so a cleared bit always proves the query absent. Queries shorter than an n-gram are never rejected by that tier, which keeps every query length sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:57:04.984275",
+  "llm_cost": 0.109944,
+  "llm_model": "claude-opus-5-5"
+}

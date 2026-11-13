@@ -1,0 +1,21 @@
+<NAME>
+revert_stop095_more_ex8</NAME>
+
+<DESCRIPTION>
+Raising the stop-list threshold to 0.99 lowered the score: the extra 4-grams it keeps fill the Bloom filter. This edit restores the best known settings, a 0.95 threshold and 20,000 exact 4-grams. It also enlarges the exact 8-gram table from 8,000 to 10,000. Going from 5,000 to 8,000 exact 8-grams helped 10- and 16-byte common queries more than it cost absent queries, so I expect a moderate further increase to help a little more.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.99
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+EXACT = 22000
+EXACT8 = 8000
+=======
+EXACT = 20000
+EXACT8 = 10000
+>>>>>>> REPLACE
+</DIFF>

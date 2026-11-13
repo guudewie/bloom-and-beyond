@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact4_more_exact8",
+  "patch_description": "This keeps the best prior design: a stop-list of 4-grams, an exact bitmap over frequent 4-grams, an exact bitmap over mid-frequency 8-grams, and a Bloom filter for the remaining 4-grams. It tunes it in three ways.\n\n- **8-gram sampling and selection.** 8-grams are sampled every 40th partition, and 9,000 of them are chosen by frequency closest to 30%. Grams at mid frequency split partitions best, because each one rules out many partitions per bit it costs.\n- **Prefix and suffix check for 6-byte queries.** Queries shorter than 8 bytes cannot use the 8-gram bitmap. They get an extra sound check instead: each 8-gram slot stores whether the partition contains that exact 8-gram. A query of 7 bytes or fewer adds no extra checks, so it stays sound.\n- **Fewer false positives in the Bloom filter.** Only 4-grams outside the exact list go into the Bloom filter. For that, the 4-gram exact list grows to 22,000 entries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:50:40.978892",
+  "llm_cost": 0.091304,
+  "llm_model": "claude-opus-5-5"
+}

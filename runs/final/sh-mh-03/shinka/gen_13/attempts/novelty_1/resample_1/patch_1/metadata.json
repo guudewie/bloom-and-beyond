@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "raise_stop_threshold_bigger_exact",
+  "patch_description": "Tune the stop-list and exact-bitmap trade-off together. These two settings were never searched jointly.\n\nSince the exact bitmap was added, a 4-gram present in 90-98% of partitions no longer has to be dropped. In the bitmap it costs exactly one bit per partition and has no false positives. It can still rule out the 2-10% of partitions that lack it, which matters most for the common-query cells.\n\nSo the change raises the stop-list threshold to 0.98 and enlarges the exact dictionary to 16,000 4-grams. The extra bitmap bytes come out of the Bloom filter, which only shrinks modestly.\n\nThis is a parameter change and has not been tested here. Its effect on the score depends on whether the gain in the common cells outweighs the higher false-positive rate of the smaller Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:38:03.855531",
+  "llm_cost": 0.057784,
+  "llm_model": "claude-opus-5-5"
+}

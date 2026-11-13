@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "fewer_exact8_freq_select",
+  "patch_description": "Two changes, both inferred from the earlier runs rather than from a new idea.\n\n1. **Pick the 8-grams by frequency again.** The current program picks the shared exact-bit 8-grams by closeness to 40% frequency. It scores 0.528, below the frequency-ranked version (0.550). This edit goes back to taking the most frequent 8-grams, keeping only those seen in at least 2 sampled partitions.\n\n2. **Shrink the 8-gram table.**\n   - Fewer 8-gram exact bits leave more bits in the 4-gram Bloom filter and charge less shared-summary budget to every partition.\n   - The runs point this way: cutting the table from 12,000 to 8,000 entries raised the score from 0.541 to 0.550, mostly on short and absent queries.\n   - So I continue down to 5,000 entries, with STEP8 set to 40.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:51:00.120057",
+  "llm_cost": 0.05918,
+  "llm_model": "claude-opus-5-5"
+}

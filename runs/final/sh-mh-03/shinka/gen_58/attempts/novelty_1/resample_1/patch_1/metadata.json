@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_tuned_minor",
+  "patch_description": "I keep the current design: a stop-list, an exact bitmap for mid-frequency 4-grams, and a Bloom filter for the rest. Only the parameters change, since a structural rewrite would risk soundness without feedback.\n\n- **Stop-list threshold:** set to 0.995, the best value among the prior runs.\n- **Mid-frequency band:** widened to MIDT = 0.15 and capped at MAXMID = 34,000. Frequent grams then get one exact bit each, so they no longer add false positives in the Bloom filter.\n- **Expected effect:** grams that occur in 15-25% of partitions are exactly the ones that decide medium and common queries. Recording them exactly should help those cells most.\n- **Cost:** each summary gets about 0.5 KB smaller, because the bitmap and the larger shared summary both take bytes from the per-partition budget.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:55:34.086611",
+  "llm_cost": 0.075976,
+  "llm_model": "claude-opus-5-5"
+}

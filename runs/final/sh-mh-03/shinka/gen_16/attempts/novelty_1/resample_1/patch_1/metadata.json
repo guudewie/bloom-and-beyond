@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "This is a parameter retune, not a new structure. It enlarges the exact-bit dictionary of frequent 4-grams from 16,000 to 22,000 and lowers the stop-list threshold from 0.98 to 0.95.\n\nWhy I expect it to help:\n- **Exact bits for medium and common queries.** Their 4-grams are mostly frequent ones. In the dictionary they get an exact bit that has no false positives.\n- **A lighter Bloom filter.** Every gram moved into the dictionary is no longer inserted into the Bloom filter, so the filter fills less.\n- **Little lost by stopping more grams.** Grams found in 95-98% of partitions almost never rule a partition out, so stop-listing them costs little.\n\nCost and risk:\n- **Bloom space.** The Bloom filter gets about 750 fewer bytes (6,000 more dictionary bits).\n- **Absent queries.** Their rare grams stay in the Bloom filter, so they may lose a little pruning from the smaller filter.\n- **Untested.** I have not run this; the score change is a guess. An earlier program with threshold 0.9 and a 14,000-gram dictionary scored 0.517, close to the current 0.521, so the gain may be small.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:39:05.865447",
+  "llm_cost": 0.055576,
+  "llm_model": "claude-opus-5-5"
+}

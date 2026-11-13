@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "pair_gram_bloom",
+  "patch_description": "Adds adjacent 4-gram pair keys (gram at p and p+4) to the bloom for non-stop/non-dict first grams, capturing order; queries of length >=8 check pairs. Single grams remain for short queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:39:15.285628",
+  "llm_cost": 0.087444,
+  "llm_model": "claude-opus-5-5"
+}

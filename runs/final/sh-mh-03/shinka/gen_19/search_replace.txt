@@ -1,0 +1,28 @@
+<NAME>
+larger_exact_bitmap</NAME>
+
+<DESCRIPTION>
+This is a parameter retune of the best prior program, not a new design. It keeps that program's layout and enlarges its exact bitmap.
+
+The design stays the same. Common 4-grams below the stop threshold get one exact bit each in the summary, with no hash collisions. All other 4-grams go into a Bloom filter with one hash function.
+
+The change raises the bitmap from 22,000 to 28,000 4-grams, with the stop threshold at 0.95. The gain I expect comes from this reasoning:
+- The Bloom part is heavily saturated, so each of its bits carries little information.
+- A gram found in a moderate share of partitions carries much more information in its own exact bit.
+- Moving more of these grams out of the Bloom filter also lowers the filter's load, which helps rare grams.
+
+The cost is about 24 KB more shared summary, roughly 4 bytes per partition. That leaves an estimated 6,228 bytes per summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DICT_SIZE = 12000
+=======
+DICT_SIZE = 28000
+>>>>>>> REPLACE
+</DIFF>

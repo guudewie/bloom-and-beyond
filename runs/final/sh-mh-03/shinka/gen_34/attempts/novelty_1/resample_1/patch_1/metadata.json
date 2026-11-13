@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "raise_stop_threshold",
+  "patch_description": "Common queries are made mostly of very frequent 4-grams. The stop-list leaves these 4-grams out, so the summary records nothing about them and cannot rule out partitions that lack one. Raising the stop threshold from 0.9 to 0.995 moves the 90-99.5% 4-grams into the exact per-partition presence bitmap (\"mid\" grams). They cost one bit each and never collide.\n\nThe mid-gram settings return to the best measured ones, MIDT=0.25 and MAXMID=26000. Shared-summary size grows only slightly, because the stop-list entries move to the mid list instead of being added.\n\nI have not measured this setting. In the two prior runs, raising the threshold from 0.9 to 0.97 improved the common groups (for example 6/common went from 0.205 to 0.304).",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:45:07.809591",
+  "llm_cost": 0.051692,
+  "llm_model": "claude-opus-5-5"
+}

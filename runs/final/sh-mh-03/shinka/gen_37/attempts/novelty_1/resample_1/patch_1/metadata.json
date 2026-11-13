@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stop995_mid_u4shared",
+  "patch_description": "Crossover: the inspiration's 0.995 stop threshold (better on common queries) combined with an exact mid-frequency bitmap. The shared list is stored as uint32, since 4-grams fit in 32 bits. This halves the per-partition budget charge, leaving more space for the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:46:21.947446",
+  "llm_cost": 0.086924,
+  "llm_model": "claude-opus-5-5"
+}

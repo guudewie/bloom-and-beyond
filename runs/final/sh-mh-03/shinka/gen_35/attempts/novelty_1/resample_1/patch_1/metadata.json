@@ -1,0 +1,14 @@
+{
+  "generation": 35,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "more_exact8grams",
+  "patch_description": "Extend the shared dictionary of exact 8-grams from 8,000 to 12,000 entries. This is a parameter change, not a new design.\n\n**Why.** The exact 8-gram bits were what lifted the 10- and 16-byte common and medium cells in the current program. Adding more frequent 8-grams should extend that gain to more queries.\n\n**Better estimates.** I also sample more partitions to estimate 8-gram frequencies, every 30th instead of every 40th. That should pick the 12,000 entries more reliably.\n\n**Cost.**\n- Per-partition charge for the larger shared summary: 26 \u2192 about 31 bytes.\n- Extra exact 8-gram bits: 500 bytes.\n- Together these shrink the 4-gram Bloom filter, which will likely cost some pruning on absent and 6-byte queries.\n\nI expect the gain on the longer queries to outweigh that loss, but this is unverified.\n\n**Soundness.** Unchanged: exact-dictionary bits record membership exactly, and the Bloom filter still covers every 4-gram that is neither stop-listed nor in the dictionary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:45:48.503818",
+  "llm_cost": 0.055776,
+  "llm_model": "claude-opus-5-5"
+}

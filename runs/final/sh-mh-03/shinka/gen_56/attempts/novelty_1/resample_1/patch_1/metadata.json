@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact6_dict_bloom4",
+  "patch_description": "Exact bitmap over the most frequent non-stop 6-grams (which exactly decide many 6-byte queries), plus an exact bitmap over frequent 4-grams and a hashed Bloom filter for the remaining 4-grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:54:41.501727",
+  "llm_cost": 0.090596,
+  "llm_model": "claude-opus-5-5"
+}

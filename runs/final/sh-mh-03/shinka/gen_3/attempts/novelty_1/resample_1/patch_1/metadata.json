@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "minimizer_5gram_bloom",
+  "patch_description": "This replaces the dense 4-gram Bloom filter with a sparse filter over 5-grams chosen by minimizers. I have not scored it, and it may well score lower than the 4-gram filter. It addresses the Frequency limit (too many items saturating a fixed bit budget); the Order limit is unchanged.\n\n**Sampling rule.** For every window of 2 consecutive 5-grams in the text, only the 5-gram with the smaller hash is inserted. That is about two thirds of the positions instead of all of them, and the 5-grams are longer and more selective.\n\n**Why it is sound.**\n- Any query of at least 6 bytes contains at least one complete window.\n- If the query occurs in the partition, that window also occurs in the text. The minimum-hash gram of that text window was therefore indexed, unless it is in the stop-list, and the query skips windows whose minimum is a stop gram.\n- The minimum is chosen by the hash value, with ties broken by the gram code. Build and query rank grams the same way, so they pick the same gram.\n- Queries shorter than 6 bytes always return True.\n\n**Expected effect.** Fewer items mean a lower Bloom fill rate, so each absent check is more likely to land on an unset bit. Against that, a query gets fewer checks: a 6-byte query has only 1 window, where the 4-gram filter checked 3 grams. The trade-off may not pay off.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:53.881810",
+  "llm_cost": 0.067804,
+  "llm_model": "claude-opus-5-5"
+}

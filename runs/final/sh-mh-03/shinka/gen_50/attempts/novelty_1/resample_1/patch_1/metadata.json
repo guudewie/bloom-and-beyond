@@ -1,0 +1,14 @@
+{
+  "generation": 50,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "mid_6gram_dictionary",
+  "patch_description": "Common and medium queries are rarely pruned because they consist of 4-grams that are each frequent, and the summary loses the order between them. This edit adds a second exact dictionary of 6-grams.\n\n**Training.** train() learns M6 = 8000 6-grams whose partition frequency, measured on a sparse sample, lies between 15% and 85%. It keeps those closest to 50%, which tend to be the most informative.\n\n**Summary layout.** Each summary stores one exact presence bit per learned 6-gram. Because the bits are exact, they carry no false positives. The 1,000 bytes they need come out of the Bloom filter.\n\n**Query check.** may_contain checks every 6-byte window of the query against this dictionary. A window that is a dictionary 6-gram whose bit is 0 proves the partition cannot contain the query. A 6-gram fixes the order of three overlapping 4-grams, so this check can rule out partitions that the 4-gram checks cannot.\n\n**Soundness.** Soundness is preserved: a bit is set exactly when the 6-gram occurs in the partition, and windows that are not in the dictionary are ignored.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:52:47.160182",
+  "llm_cost": 0.110672,
+  "llm_model": "claude-opus-5-5"
+}

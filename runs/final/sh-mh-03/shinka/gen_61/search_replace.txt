@@ -1,0 +1,132 @@
+<NAME>
+add_exact_6grams</NAME>
+
+<DESCRIPTION>
+This adds a second exact-membership bit list, for 6-grams, next to the 4-gram and 8-gram lists. 6-byte queries cannot use the 8-gram list at all. The earlier program that used 6-grams instead of 8-grams scored clearly better on 6/common (0.353 against 0.216 here).
+
+- **6-gram list:** 5,000 frequent 6-grams, found in at least 2 and under 90% of the sampled partitions.
+- **8-gram list:** cut to 6,000 entries.
+- **Space:** the two lists together take only slightly more summary bytes than before. The 4-gram list is kept at 14,000.
+
+Soundness holds. A bit in a list is cleared only when the partition does not contain that exact n-gram, so a query is rejected only on a missing n-gram that it contains.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+EXACT8 = 8000
+=======
+EXACT8 = 6000
+EXACT6 = 5000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    s4, s8 = [], []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            s4.append(np.unique(codes_of(text, 4)).astype(np.uint32))
+        if i % STEP8 == 0:
+            s8.append(np.unique(codes_of(text, 8)))
+=======
+    s4, s8, s6 = [], [], []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            s4.append(np.unique(codes_of(text, 4)).astype(np.uint32))
+        if i % STEP8 == 0:
+            s8.append(np.unique(codes_of(text, 8)))
+        if i % STEP8 == 20:
+            s6.append(np.unique(codes_of(text, 6)))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    ex8 = np.sort(g8[order])
+    head = np.array([len(stop), len(exact), len(ex8)], dtype="<u4")
+    return (head.tobytes() + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+            + ex8.astype("<u8").tobytes())
+=======
+    ex8 = np.sort(g8[order])
+    del g8, c8
+    g6, c6 = np.unique(np.concatenate(s6), return_counts=True)
+    t6 = math.ceil(THR8 * max(1, len(s6)))
+    del s6
+    keep = (c6 < t6) & (c6 >= 2)
+    g6, c6 = g6[keep], c6[keep]
+    order = np.argsort(-c6, kind="stable")[:EXACT6]
+    ex6 = np.sort(g6[order])
+    head = np.array([len(stop), len(exact), len(ex8), len(ex6)], dtype="<u4")
+    return (head.tobytes() + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+            + ex8.astype("<u8").tobytes() + ex6.astype("<u8").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.frombuffer(shared[:12], dtype="<u4")
+    ns, ne, n8 = int(head[0]), int(head[1]), int(head[2])
+    o = 12
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    exact = np.frombuffer(shared[o:o + 4 * ne], dtype="<u4").astype(np.uint64); o += 4 * ne
+    ex8 = np.frombuffer(shared[o:o + 8 * n8], dtype="<u8").astype(np.uint64)
+    return stop, exact, ex8
+=======
+    head = np.frombuffer(shared[:16], dtype="<u4")
+    ns, ne, n8, n6 = int(head[0]), int(head[1]), int(head[2]), int(head[3])
+    o = 16
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    exact = np.frombuffer(shared[o:o + 4 * ne], dtype="<u4").astype(np.uint64); o += 4 * ne
+    ex8 = np.frombuffer(shared[o:o + 8 * n8], dtype="<u8").astype(np.uint64); o += 8 * n8
+    ex6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64)
+    return stop, exact, ex8, ex6
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, exact, ex8 = _parse(shared)
+    eb = (len(exact) + 7) // 8
+    e8 = (len(ex8) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb - e8) * 8
+=======
+    stop, exact, ex8, ex6 = _parse(shared)
+    eb = (len(exact) + 7) // 8
+    e8 = (len(ex8) + 7) // 8
+    e6 = (len(ex6) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb - e8 - e6) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    p8, _ = _bits(ex8, np.unique(codes_of(text, 8)))
+    bits = np.zeros(size, dtype=bool)
+    positions = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+    bits[positions.astype(np.int64)] = True
+    return p4 + p8 + np.packbits(bits, bitorder="little").tobytes()
+=======
+    p8, _ = _bits(ex8, np.unique(codes_of(text, 8)))
+    p6, _ = _bits(ex6, np.unique(codes_of(text, 6)))
+    bits = np.zeros(size, dtype=bool)
+    positions = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+    bits[positions.astype(np.int64)] = True
+    return p4 + p8 + p6 + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        s, e, e8 = _parse(shared)
+        _C[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(e.tolist())},
+                      {c: i for i, c in enumerate(e8.tolist())},
+                      (len(e) + 7) // 8, (len(e8) + 7) // 8)
+    stop, emap, e8map, eb, e8b = _C[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb - e8b) * 8
+    for i in range(len(query) - 7):
+        j = e8map.get(int.from_bytes(query[i:i + 8], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    base = eb + e8b
+=======
+        s, e, e8, e6 = _parse(shared)
+        _C[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(e.tolist())},
+                      {c: i for i, c in enumerate(e8.tolist())},
+                      (len(e) + 7) // 8, (len(e8) + 7) // 8,
+                      {c: i for i, c in enumerate(e6.tolist())}, (len(e6) + 7) // 8)
+    stop, emap, e8map, eb, e8b, e6map, e6b = _C[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb - e8b - e6b) * 8
+    for i in range(len(query) - 7):
+        j = e8map.get(int.from_bytes(query[i:i + 8], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    o6 = eb + e8b
+    for i in range(len(query) - 5):
+        j = e6map.get(int.from_bytes(query[i:i + 6], "little"))
+        if j is not None and not (summary[o6 + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    base = eb + e8b + e6b
+>>>>>>> REPLACE
+</DIFF>

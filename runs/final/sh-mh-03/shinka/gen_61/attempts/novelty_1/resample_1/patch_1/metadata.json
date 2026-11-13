@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "add_exact_6grams",
+  "patch_description": "This adds a second exact-membership bit list, for 6-grams, next to the 4-gram and 8-gram lists. 6-byte queries cannot use the 8-gram list at all. The earlier program that used 6-grams instead of 8-grams scored clearly better on 6/common (0.353 against 0.216 here).\n\n- **6-gram list:** 5,000 frequent 6-grams, found in at least 2 and under 90% of the sampled partitions.\n- **8-gram list:** cut to 6,000 entries.\n- **Space:** the two lists together take only slightly more summary bytes than before. The 4-gram list is kept at 14,000.\n\nSoundness holds. A bit in a list is cleared only when the partition does not contain that exact n-gram, so a query is rejected only on a missing n-gram that it contains.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:56:51.726438",
+  "llm_cost": 0.11058,
+  "llm_model": "claude-opus-5-5"
+}

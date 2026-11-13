@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "entropy_ranked_8grams",
+  "patch_description": "Based on the best prior program (exact 4-gram bitmap plus exact 8-gram bitmap plus a Bloom filter for the remaining 4-grams). The only change is how 8-grams are chosen for the shared table: they are ranked by binary entropy p\u00b7(1\u2212p) of their partition frequency, with a minimum frequency, and the table is capped at 8000 entries. This favours 8-grams whose presence bit actually splits partitions, which matters most for medium and common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:49:46.448140",
+  "llm_cost": 0.094492,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "This change raises the exact-bitmap dictionary of frequent 4-grams from 8,000 to 14,000 entries.\n\nThe reasoning is a cost comparison:\n- **Frequent grams belong in the bitmap.** A 4-gram present in a fraction p of partitions costs about p bits of Bloom occupancy. In the dictionary bitmap it costs exactly 1 bit and is answered without false positives. For grams with high p, the dictionary is about as cheap and is exact.\n- **The Bloom filter gets less crowded.** Moving more mid-to-high frequency grams out of the Bloom filter also lowers its fill rate. That should cut false positives for the rarer grams that do the actual pruning.\n- **The shared summary stays cheap.** It grows by 24 KB, which costs only about 4 more bytes per partition.\n\nI have not measured the gain; 14,000 is a guess at the size where this trade-off still pays.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:37:37.248642",
+  "llm_cost": 0.049392,
+  "llm_model": "claude-opus-5-5"
+}

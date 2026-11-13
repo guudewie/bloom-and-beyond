@@ -1,0 +1,22 @@
+<NAME>
+larger_exact_dictionary
+</NAME>
+
+<DESCRIPTION>
+The shared list of 4-grams that get their own exact bit grew from 16,000 to 22,000 in an earlier version, and the score rose from 0.521 to 0.528. Each exact bit costs one bit in every summary. A Bloom-filter entry costs bits only in the partitions that hold that 4-gram. Taking moderately frequent grams out of the Bloom filter therefore lowers its fill and its false positives.
+
+This edit raises the list to 28,000 entries and lowers the stop threshold to 0.95, the setting of the best prior run. The shared summary grows to about 140 KB, which charges about 21 bytes per partition. That is cheap next to the lower Bloom fill. This is a parameter change only, untested; the evaluation will show whether 28,000 is past the point where the trade stops paying.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+EXACT = 16000
+=======
+EXACT = 28000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+THRESHOLD = 0.98
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+</DIFF>

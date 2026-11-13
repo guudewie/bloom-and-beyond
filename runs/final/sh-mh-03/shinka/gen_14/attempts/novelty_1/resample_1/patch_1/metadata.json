@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_tuned",
+  "patch_description": "This keeps the current program's design and lowers two thresholds so its exact bitmap covers more grams.\n\nThe design:\n- **Stop-list.** 4-grams found in at least 90% of partitions are ignored.\n- **Exact bitmap.** Frequent 4-grams in the middle frequency band get a fixed slot each, one bit per partition. Its answers have no false positives.\n- **Bloom filter.** The remaining 4-grams go into a Bloom filter, with the number of hash functions chosen per partition from its gram count.\n\nMoving the middle-band grams out of the Bloom filter lowers its false-positive rate. On the last run this is what lifted the score from 0.476 to 0.52, with gains in every group.\n\nThe changes I am betting on:\n- **Lower band threshold:** MIDT goes from 0.3 to 0.15.\n- **Bigger bitmap:** MAXMID goes from 20,000 to 30,000.\n\nWhat the larger bitmap costs and gains:\n- The extra 10,000 slots cost about 1,250 bytes of each summary.\n- About 20 bytes more per partition are charged for the larger shared summary.\n- Each added gram occurs in about 15-30% of partitions, so it is an exact skip test for the remaining 70-85%.\n- Those grams also leave the Bloom filter, which lowers its false positives.\n- This should help the medium and common groups most.\n\nI keep the band selection by frequency so the most-shared grams win the slots. The changes are moderate, so they should not hurt soundness or time.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:38:49.488267",
+  "llm_cost": 0.08144,
+  "llm_model": "claude-opus-5-5"
+}

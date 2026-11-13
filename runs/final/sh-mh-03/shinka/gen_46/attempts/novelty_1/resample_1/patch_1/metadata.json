@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "mid_frequency_8gram_exact_bits",
+  "patch_description": "This edit has two parts.\n\n1. **Add an 8-gram exact-bit section.** The current program has none. The earlier program that added this section scored 0.55, mainly by improving long common and medium queries. A 4-gram filter cannot rule those out because it ignores order, and an 8-gram captures more of it.\n\n2. **Choose the tracked 8-grams by frequency, not just by rank.** That earlier program tracked the most frequent 8-grams below 90% prevalence. Those are mostly near 90%, so each bit is almost always set and rarely skips a partition. A bit pays off most when its gram appears in a moderate share of partitions. I therefore pick the 8-grams whose sampled prevalence is closest to about 35%.\n\nBoth the 4-gram exact-bit list and the rest of the logic are unchanged. Soundness is kept:\n- Every check reports a gram absent only if it truly does not occur in the partition.\n- Grams that are not tracked fall through to the 4-gram Bloom filter, or are skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:50:35.965620",
+  "llm_cost": 0.107684,
+  "llm_model": "claude-opus-5-5"
+}

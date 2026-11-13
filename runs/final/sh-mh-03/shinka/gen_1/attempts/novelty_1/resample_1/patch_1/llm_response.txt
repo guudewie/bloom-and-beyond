@@ -1,0 +1,69 @@
+<NAME>
+adaptive_k_per_partition</NAME>
+
+<DESCRIPTION>
+Picks the number of hash functions for each partition from its own count of distinct non-stop-listed 4-grams. The optimum is k = m/n·ln2, clipped to 1..6. Partitions with few distinct 4-grams, such as short or repetitive ones, get a sparser and more selective filter. Saturated partitions keep k=1. The chosen k is stored in the summary's first byte, and the bit array shrinks by that one byte. Soundness is unchanged: build sets the bits for every non-stop-listed 4-gram with all k hashes, and may_contain checks exactly the same k hashes.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    codes = np.unique(codes)
+    n = max(len(codes), 1)
+    k = int(max(1, min(len(ALLC), round(size / n * 0.693))))
+    bits = np.zeros(size, dtype=bool)
+    for constant in ALLC[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return bytes([k]) + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    k = summary[0]
+    consts = ALLC[:k]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in consts:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[1 + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+=======
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9,
+        0xD6E8FEB86659FD93, 0xFF51AFD7ED558CCD, 0xC4CEB9FE1A85EC53)
+>>>>>>> REPLACE
+</DIFF>

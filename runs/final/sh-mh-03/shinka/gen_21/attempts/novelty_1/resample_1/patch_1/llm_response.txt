@@ -1,0 +1,35 @@
+<NAME>
+widen_mid_bitmap</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design, and its effect is uncertain.
+
+The current program handles 4-grams in three ways:
+- **Stop-list:** 4-grams found in at least 90% of training partitions are not recorded at all.
+- **Mid bitmap:** frequent 4-grams below that threshold get one exact presence bit each in a fixed bitmap. A clear bit is a sound proof of absence, and these grams cause no Bloom false positives.
+- **Bloom filter:** all other 4-grams go into a Bloom filter.
+
+Raising MIDT from 0.2 to 0.3 helped (0.5205 to 0.5235). This edit tests the trend in the same direction:
+- lower MIDT to 0.15;
+- raise the cap MAXMID from 24,000 to 30,000 grams.
+
+**Possible gain:** more medium-frequency grams get exact bits and leave the Bloom filter. That lowers the Bloom filter's load and its false-positive rate for the selective (rarer) grams, which matter most for the rare and medium queries.
+
+**Cost:**
+- The bitmap grows by about 750 bytes per partition (6,000 more bits).
+- The shared summary grows by about 48 KB, which charges about 7 more bytes per partition.
+
+My rough estimate suggests the extra exact bits may cost more space than they free in the Bloom filter. So the score could also drop; the result will show which way the trade-off goes.
+
+**Soundness:** this is unchanged. Each gram is recorded in exactly one structure, and every lookup is exact or a Bloom test.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDT = 0.2
+MAXMID = 24000
+=======
+MIDT = 0.15
+MAXMID = 30000
+>>>>>>> REPLACE
+</DIFF>

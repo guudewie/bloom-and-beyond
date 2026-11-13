@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_wider",
+  "patch_description": "Same structure as the current program, with a lower mid threshold (0.3 to 0.2) and a larger cap (20,000 to 24,000) on the frequent-gram bitmap. More frequent grams leave the Bloom filter, reducing its false positives on rarer grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:37:54.538982",
+  "llm_cost": 0.076048,
+  "llm_model": "claude-opus-5-5"
+}

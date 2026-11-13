@@ -1,0 +1,60 @@
+<NAME>
+minimizer_5gram_bloom</NAME>
+
+<DESCRIPTION>
+This replaces the dense 4-gram Bloom filter with a sparse filter over 5-grams chosen by minimizers. I have not scored it, and it may well score lower than the 4-gram filter. It addresses the Frequency limit (too many items saturating a fixed bit budget); the Order limit is unchanged.
+
+**Sampling rule.** For every window of 2 consecutive 5-grams in the text, only the 5-gram with the smaller hash is inserted. That is about two thirds of the positions instead of all of them, and the 5-grams are longer and more selective.
+
+**Why it is sound.**
+- Any query of at least 6 bytes contains at least one complete window.
+- If the query occurs in the partition, that window also occurs in the text. The minimum-hash gram of that text window was therefore indexed, unless it is in the stop-list, and the query skips windows whose minimum is a stop gram.
+- The minimum is chosen by the hash value, with ties broken by the gram code. Build and query rank grams the same way, so they pick the same gram.
+- Queries shorter than 6 bytes always return True.
+
+**Expected effect.** Fewer items mean a lower Bloom fill rate, so each absent check is more likely to land on an unset bit. Against that, a query gets fewer checks: a 6-byte query has only 1 window, where the 4-gram filter checked 3 grams. The trade-off may not pay off.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+N = 4
+=======
+N = 5
+W = 2
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+=======
+    codes = codes_of(text)
+    if len(codes) >= W:
+        h = codes * np.uint64(0x9E3779B97F4A7C15)
+        a, b = h[:-1], h[1:]
+        ca, cb = codes[:-1], codes[1:]
+        pick_a = (a < b) | ((a == b) & (ca <= cb))
+        codes = np.unique(np.where(pick_a, ca, cb))
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop) and len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+=======
+    if len(query) < N + W - 1:
+        return True
+    M = 1 << 64
+    gs = []
+    for i in range(len(query) - N + 1):
+        c = int.from_bytes(query[i:i + N], "little")
+        gs.append(((c * 0x9E3779B97F4A7C15) % M, c))
+    checked = set()
+    for i in range(len(gs) - W + 1):
+        code = min(gs[i:i + W])[1]
+        if code in stop or code in checked:
+            continue
+        checked.add(code)
+>>>>>>> REPLACE
+</DIFF>

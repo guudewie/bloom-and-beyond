@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "winnowing_minimizers",
+  "patch_description": "The Bloom filter is overloaded: one partition has roughly as many distinct 4-grams as the summary has bits, so about 70% of the bits are set. This change uses winnowing: for every window of 3 consecutive 4-grams, the partition records only the gram with the smallest rank-hash (its minimizer). That stores about half as many grams, so fewer bits are set and false positives drop.\n\nThe rank-hash is a second hash, separate from the Bloom hash. Stop-listed grams get the maximum rank, so they are never chosen unless the whole window is stop-listed. In that case the window is not checked.\n\nWhy it is sound: any query of at least 6 bytes contains complete 3-gram windows. Each such window also occurs in every partition containing the query, and its minimizer must have been stored there. On ties, build stores every gram that equals the window minimum, so checking any one of them is safe. Queries shorter than 6 bytes always return True.\n\nThe trade-off is that a query now checks fewer grams. I have not scored this change, so it is a gamble whether the lower fill outweighs that.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:55.556854",
+  "llm_cost": 0.073804,
+  "llm_model": "claude-opus-5-5"
+}

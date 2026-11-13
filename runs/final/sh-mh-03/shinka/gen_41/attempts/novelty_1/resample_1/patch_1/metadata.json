@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict8_midfreq",
+  "patch_description": "The design stays the same: a 4-gram stop-list, an exact 4-gram dictionary bitmap, an exact 8-gram dictionary bitmap, and a hashed 4-gram Bloom filter for everything else. The change is how the 8-gram dictionary entries are picked. They are now ranked by closeness to 50% document frequency, which gives the most information per bit. The dictionary is also somewhat larger and is learned from a denser sample.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:47:41.058327",
+  "llm_cost": 0.09048,
+  "llm_model": "claude-opus-5-5"
+}

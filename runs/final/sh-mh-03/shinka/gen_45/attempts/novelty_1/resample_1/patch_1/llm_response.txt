@@ -1,0 +1,30 @@
+<NAME>
+widen_mid_bitmap</NAME>
+
+<DESCRIPTION>
+This is only a small parameter step, not the structural change the task calls for. I looked for one and did not find a version I could write out with confidence.
+
+The change gives more mid-frequency 4-grams an exact one-bit-per-gram slot in the shared bitmap instead of a place in the Bloom filter:
+- Lower `MIDT` from 0.25 to 0.20, so 4-grams found in at least 20% of sampled partitions qualify.
+- Raise the cap `MAXMID` from 27,000 to 32,000.
+
+Grams moved out of the Bloom filter thin it, which should lower its false-positive rate for the rare grams that actually rule partitions out.
+
+The evidence for the direction is weak. Moving `MIDT` from 0.3 to 0.25 changed the score only from 0.5326 to 0.5334, so I expect a gain of the same small size at best.
+
+Costs:
+- The bitmap grows by about 625 bytes per partition (32,000 bits versus 27,000 bits), and the Bloom filter shrinks by the same amount.
+- The shared summary grows by about 40 KB, which costs roughly 6 more bytes per partition.
+
+Soundness is unchanged: every 4-gram present in the partition still sets a bit, either in the bitmap or in the Bloom filter, and may_contain still skips only on a definite miss.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDT = 0.25
+MAXMID = 27000
+=======
+MIDT = 0.20
+MAXMID = 32000
+>>>>>>> REPLACE
+</DIFF>

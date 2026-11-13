@@ -1,0 +1,14 @@
+<NAME>
+stop98_dict14k</NAME>
+
+<DESCRIPTION>
+Raise the stop-list threshold from 0.9 to 0.98 while keeping the 14,000-gram exact dictionary. 4-grams found in 90-98% of partitions then go into the exact bitmap instead of being ignored. The dictionary costs one bit per gram per partition, and those bits can still prove a query absent in the few partitions that lack the gram. That raised common-query pruning in the prior program that used threshold 0.98 with a 16,000-gram dictionary, which scored 0.521 against 0.502 for the 0.9 run with an 8,000-gram dictionary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.98
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,116 @@
+<NAME>
+exact_bitmap_frequent_grams</NAME>
+
+<DESCRIPTION>
+Split the 4-grams by how many partitions contain them. Grams found in at least 90% of partitions stay on the stop-list, as before. The 12,000 next most frequent grams are recorded exactly instead of going into the Bloom filter. train() learns this list and puts it in the shared summary. Each partition then stores one presence bit per listed gram, which costs 1,500 bytes. The Bloom filter keeps the rest of the budget and receives only the rarer grams.
+
+Why this should help:
+- A frequent gram costs about one bit either way: in the Bloom filter it sets a bit, in the exact list it uses its own bit.
+- In the exact list, an absent frequent gram proves the query absent with no false positives. In the Bloom filter the same check passes about half the time.
+- This should mainly help medium and common queries, which consist largely of frequent grams.
+
+The shared summary stores codes as 32-bit integers, so the list adds only a few bytes per partition to the charge.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+EXACT = 12000
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)).astype(np.uint32) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    thr = math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[counts >= thr])
+    rest = counts < thr
+    g2, c2 = grams[rest], counts[rest]
+    order = np.argsort(-c2, kind="stable")[:EXACT]
+    exact = np.sort(g2[order])
+    head = np.array([len(stop), len(exact)], dtype="<u4")
+    return head.tobytes() + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    head = np.frombuffer(shared[:8], dtype="<u4")
+    ns, ne = int(head[0]), int(head[1])
+    stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+    exact = np.frombuffer(shared[8 + 4 * ns:8 + 4 * ns + 4 * ne], dtype="<u4").astype(np.uint64)
+    return stop, exact
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, exact = _parse(shared)
+    ebytes = (len(exact) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - ebytes) * 8
+    codes = np.unique(codes_of(text))
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    ebits = np.zeros(ebytes * 8, dtype=bool)
+    if len(exact) and len(codes):
+        at = np.minimum(np.searchsorted(exact, codes), len(exact) - 1)
+        hit = exact[at] == codes
+        ebits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+=======
+    return np.packbits(ebits, bitorder="little").tobytes() + np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        s, e = _parse(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(e.tolist())}, (len(e) + 7) // 8)
+    stop, emap, ebytes = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - ebytes) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = emap.get(code)
+        if j is not None:
+            if not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+=======
+            if not (summary[ebytes + (position >> 3)] >> (position & 7)) & 1:
+>>>>>>> REPLACE
+</DIFF>

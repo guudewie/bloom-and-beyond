@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "larger_exact_dict_095",
+  "patch_description": "Move toward the better-scoring settings from the earlier runs. Raise the stop-list threshold from 0.90 to 0.95, so fewer 4-grams are stop-listed and more of them can be used to rule partitions out. Enlarge the exact-bit dictionary of the most frequent remaining 4-grams from 14,000 to 32,000 entries.\n\nFrequent 4-grams then get an exact presence bit with no hash collisions, so they cause no false positives. This also takes the most frequent 4-grams out of the Bloom filter, which lowers its load and its false-positive rate for the rare 4-grams.\n\nThe earlier runs point this way: threshold 0.95 with a 22,000 or 28,000-entry dictionary scored 0.528, against 0.517 for the current program. This edit is untested; 32,000 is a guess just past the best size tried.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:41:38.735235",
+  "llm_cost": 0.053136,
+  "llm_model": "claude-opus-5-5"
+}

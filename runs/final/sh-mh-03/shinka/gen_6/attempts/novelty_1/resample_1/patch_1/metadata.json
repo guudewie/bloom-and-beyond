@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Fixes the frequency problem. 4-grams found in 40-90% of training partitions currently go into the Bloom filter. There they fill the filter, yet each one rules out few partitions. This edit moves them out of the filter.\n\n- **Shared summary:** `train()` learns two sorted lists of 4-grams, stored as uint32. The first is the stop-list of grams in at least 90% of partitions, as before. The second is a \"band\" list of grams in 40-90% of partitions, capped at the 12,000 most frequent.\n- **Per-partition summary:** each summary stores one exact presence bit per band gram, with no false positives. The remaining budget is a K=1 Bloom filter over the other, rarer grams. That filter is now less loaded.\n- **Soundness:** `may_contain` checks band grams against the exact bitmap and skips stop grams. It checks everything else against the Bloom filter. Every gram's representation is complete, so no partition containing the query is skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:43.335650",
+  "llm_cost": 0.124784,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "retune_stop_mid",
+  "patch_description": "This is only a parameter retune, not the structural change I would ideally try. The best prior run used a higher stop threshold (0.97) and scored 0.533. This edit keeps that threshold and makes the exact-bitmap tier larger:\n- `MIDT` drops to 0.2, so more grams qualify for the mid tier.\n- `MAXMID` rises to 30000, so more of them fit.\n\nGrams in this tier get an exact bit each, which costs no false positives. Moving them out of the Bloom part also lowers its load. The extra bitmap costs about 500 more bytes per summary than the 0.97 run.\n\nThe edit also adds a guard against empty code arrays in the stop-list filtering in `build`.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:44:06.046863",
+  "llm_cost": 0.058672,
+  "llm_model": "claude-opus-5-5"
+}

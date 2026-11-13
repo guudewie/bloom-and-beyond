@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_mid_bitmap_u4",
+  "patch_description": "This is a parameter retune of the existing two-tier summary, not a new algorithm. It is a modest change and may land close to the current 0.53.\n\nHow the current summary works:\n- The most frequent 4-grams go on a shared stop-list and are never stored.\n- Mid-frequency 4-grams each get one exact bit in a fixed bitmap, at the index of that gram in a shared list.\n- All remaining 4-grams go into a Bloom filter. Its number of hash functions adapts to how many grams the partition holds.\n\nWhat changes:\n- **Shared-summary encoding.** The stop and mid lists are stored as uint32 instead of uint64. That roughly halves the shared summary, from 290 KB to about 130 KB. It also frees about 20 bytes of per-partition budget for the Bloom filter.\n- **Stop-list threshold, 0.97 \u2192 0.995.** Only grams found in nearly every partition are dropped. Grams in 97\u201399.5% of partitions now get exact mid-bitmap bits, so they can still rule out the few partitions that lack them.\n- **Mid-frequency floor, 0.20.** More grams that occur in at least 20% of partitions move out of the overloaded Bloom filter and into exact bits.\n- **Mid-list cap, 30,000 \u2192 31,000.** The fixed bitmap grows slightly to hold them.\n\nSoundness is unchanged:\n- A query gram on the stop-list is skipped, never used to rule a partition out.\n- A query gram with a mid-bitmap entry returns False only when its exact bit is 0.\n- Any other gram returns False only when a Bloom bit is 0.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:52:49.243514",
+  "llm_cost": 0.089528,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,18 @@
+<NAME>
+more_exact_4grams</NAME>
+
+<DESCRIPTION>
+Grow the exact 4-gram bitmap from 14,000 to 26,000 entries. Each of these frequent 4-grams gets its own collision-free bit in every summary, which takes it out of the hashed Bloom section.
+
+The evidence is a trend across earlier runs: 14,000 exact 4-grams scored 0.542 and 20,000 scored 0.5505 (both with 8,000 exact 8-grams). The aim is to see whether that trend continues.
+
+The cost is about 1.5 KB more bitmap per summary and roughly 48 KB more shared data. Mid-frequency grams are worth a dedicated bit, because each bit carries close to one full bit of information. The rarer grams left in the Bloom part are absent from most partitions, so they set few bits there.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+EXACT = 14000
+=======
+EXACT = 26000
+>>>>>>> REPLACE
+</DIFF>

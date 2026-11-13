@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_exact_bits_12k",
+  "patch_description": "This adds an exact bitmap for frequent 4-grams on top of the Bloom filter, using the approach of the 0.50 prior program. train() picks the 12,000 most frequent 4-grams that are not on the stop-list and stores them as a shared dictionary. Each summary then gives every dictionary 4-gram its own bit, so these 4-grams have no false positives. They also no longer occupy the Bloom filter, which lowers its fill and the false positives of the rarer 4-grams. The prior program used 8,000 dictionary entries; this tries a larger dictionary, because medium and common queries mostly consist of such frequent 4-grams. The stop-list and dictionary are stored as 4-byte codes, which roughly halves the stop-list's cost.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:51.379664",
+  "llm_cost": 0.088972,
+  "llm_model": "claude-opus-5-5"
+}

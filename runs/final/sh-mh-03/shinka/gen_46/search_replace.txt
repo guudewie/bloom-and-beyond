@@ -1,0 +1,141 @@
+<NAME>
+mid_frequency_8gram_exact_bits</NAME>
+
+<DESCRIPTION>
+This edit has two parts.
+
+1. **Add an 8-gram exact-bit section.** The current program has none. The earlier program that added this section scored 0.55, mainly by improving long common and medium queries. A 4-gram filter cannot rule those out because it ignores order, and an 8-gram captures more of it.
+
+2. **Choose the tracked 8-grams by frequency, not just by rank.** That earlier program tracked the most frequent 8-grams below 90% prevalence. Those are mostly near 90%, so each bit is almost always set and rarely skips a partition. A bit pays off most when its gram appears in a moderate share of partitions. I therefore pick the 8-grams whose sampled prevalence is closest to about 35%.
+
+Both the 4-gram exact-bit list and the rest of the logic are unchanged. Soundness is kept:
+- Every check reports a gram absent only if it truly does not occur in the partition.
+- Grams that are not tracked fall through to the 4-gram Bloom filter, or are skipped.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+EXACT = 28000
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)).astype(np.uint32) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    thr = math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[counts >= thr])
+    rest = counts < thr
+    g2, c2 = grams[rest], counts[rest]
+    order = np.argsort(-c2, kind="stable")[:EXACT]
+    exact = np.sort(g2[order])
+    head = np.array([len(stop), len(exact)], dtype="<u4")
+    return head.tobytes() + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    head = np.frombuffer(shared[:8], dtype="<u4")
+    ns, ne = int(head[0]), int(head[1])
+    stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+    exact = np.frombuffer(shared[8 + 4 * ns:8 + 4 * ns + 4 * ne], dtype="<u4").astype(np.uint64)
+    return stop, exact
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, exact = _parse(shared)
+    ebytes = (len(exact) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - ebytes) * 8
+    codes = np.unique(codes_of(text))
+=======
+EXACT = 20000
+EXACT8 = 8000
+STEP8 = 40
+TARGET8 = 0.35
+
+
+def codes_n(data: bytes, n: int) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - n + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(n):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def train(partitions) -> bytes:
+    sampled, s8 = [], []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)).astype(np.uint32))
+        if i % STEP8 == 0:
+            s8.append(np.unique(codes_n(text, 8)))
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    thr = math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[counts >= thr])
+    rest = counts < thr
+    g2, c2 = grams[rest], counts[rest]
+    order = np.argsort(-c2, kind="stable")[:EXACT]
+    exact = np.sort(g2[order])
+    del grams, counts, sampled
+    g8, c8 = np.unique(np.concatenate(s8), return_counts=True)
+    n8 = len(s8)
+    del s8
+    keep = c8 >= 2
+    g8, c8 = g8[keep], c8[keep]
+    dist = np.abs(c8 / float(n8) - TARGET8)
+    order = np.argsort(dist, kind="stable")[:EXACT8]
+    ex8 = np.sort(g8[order])
+    head = np.array([len(stop), len(exact), len(ex8)], dtype="<u4")
+    return (head.tobytes() + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+            + ex8.astype("<u8").tobytes())
+
+
+def _parse(shared):
+    head = np.frombuffer(shared[:12], dtype="<u4")
+    ns, ne, n8 = int(head[0]), int(head[1]), int(head[2])
+    o = 12
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    exact = np.frombuffer(shared[o:o + 4 * ne], dtype="<u4").astype(np.uint64); o += 4 * ne
+    ex8 = np.frombuffer(shared[o:o + 8 * n8], dtype="<u8").astype(np.uint64)
+    return stop, exact, ex8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, exact, ex8 = _parse(shared)
+    ebytes = (len(exact) + 7) // 8
+    e8b = (len(ex8) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - ebytes - e8b) * 8
+    b8 = np.zeros(e8b * 8, dtype=bool)
+    c8 = np.unique(codes_n(text, 8))
+    if len(ex8) and len(c8):
+        at = np.minimum(np.searchsorted(ex8, c8), len(ex8) - 1)
+        h = ex8[at] == c8
+        b8[at[h]] = True
+    p8 = np.packbits(b8, bitorder="little").tobytes()
+    codes = np.unique(codes_of(text))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(ebits, bitorder="little").tobytes() + np.packbits(bits, bitorder="little").tobytes()
+=======
+    return (np.packbits(ebits, bitorder="little").tobytes() + p8
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        s, e = _parse(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(e.tolist())}, (len(e) + 7) // 8)
+    stop, emap, ebytes = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - ebytes) * 8
+    for i in range(len(query) - N + 1):
+=======
+        s, e, e8 = _parse(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(e.tolist())},
+                              (len(e) + 7) // 8, {c: i for i, c in enumerate(e8.tolist())},
+                              (len(e8) + 7) // 8)
+    stop, emap, eb0, e8map, e8b = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb0 - e8b) * 8
+    for i in range(len(query) - 7):
+        j = e8map.get(int.from_bytes(query[i:i + 8], "little"))
+        if j is not None and not (summary[eb0 + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    ebytes = eb0 + e8b
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

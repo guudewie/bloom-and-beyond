@@ -1,0 +1,18 @@
+<NAME>
+mid_tune</NAME>
+
+<DESCRIPTION>
+This is a parameter retune of the per-partition bitmap of mid-frequency 4-grams, not a new design. The best result so far (0.5235) came from MIDT=0.2 and MAXMID=24000. The current settings, MIDT=0.15 and MAXMID=30000, enlarge the shared summary and lower the per-partition budget, and they scored worse (0.5189). Setting MIDT=0.25 and MAXMID=22000 shrinks the shared summary and the bitmap. That leaves more bits in the Bloom filter for the rare n-grams, which do the pruning for absent and rare queries.
+
+The expected effect is small: absent and rare scores may rise a little, at some cost on medium and common queries, which are scored by the mid-frequency bitmap. This edit does not address the order and frequency limits of the n-gram filter itself.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDT = 0.15
+MAXMID = 30000
+=======
+MIDT = 0.25
+MAXMID = 22000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,28 @@
+<NAME>
+larger_exact_dict</NAME>
+
+<DESCRIPTION>
+Two changes to the current program. The best prior run (stop-list threshold 0.95, exact dictionary of 28,000 grams) scored 0.529, against 0.517 for the current 0.90 / 14,000.
+
+1. **Restore threshold 0.95.** The current 0.90 stop-list discards 4-grams that still rule out some partitions. Lowering it to 0.90 dropped the score from 0.529 to 0.517, losing mainly on common and medium queries.
+2. **Grow the dictionary to 40,000 grams.** The dictionary gives the most frequent non-stop 4-grams one exact bit each, with no false positives. These grams appear in a moderate share of partitions, and this is where hashed Bloom collisions cost the most. Going from 14,000 to 28,000 helped, though that run also changed the threshold, so the part due to the larger dictionary alone is not known.
+
+Costs and risks:
+- **Budget:** the larger dictionary uses 5,000 bytes of the roughly 6,200-byte summary, leaving the Bloom filter about 1,200 bytes for the long tail of rarer grams.
+- **Shared summary:** it grows to about 160 KB plus the stop-list. That charges roughly 25 bytes per partition and stays well under the budget.
+- **Risk:** the smaller Bloom filter fills up and collides more, which could lower the scores on absent queries.
+- **Soundness:** the change keeps this as before.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DICT_SIZE = 14000
+=======
+DICT_SIZE = 40000
+>>>>>>> REPLACE
+</DIFF>

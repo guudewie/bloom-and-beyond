@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "rebalance_exact_bloom",
+  "patch_description": "This is a parameter rebalance, a guess that I have not measured, and not a new design.\n\nReturn the 8-gram settings to the best scoring configuration (0.55): STEP8=40, EXACT8=8000. In the current program, raising them to 12000 took bits from the Bloom filter and lowered the scores for absent and rare 6-byte queries.\n\nAlso reduce the exact 4-gram bitmap from 20000 to 14000 entries. My reasoning:\n- Low-ranked exact 4-grams are rare in most partitions, so their bitmap bits are almost always zero.\n- Each of those bits does better as Bloom space. That space is currently very small (about 2 KB) and heavily saturated.\n- So shifting about 6000 bits to the Bloom filter should cut its false positives, which most hurts the absent and rare groups.\n\nSoundness is unchanged: every 4-gram that is neither stop-listed nor in the exact list still goes into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:51:35.681562",
+  "llm_cost": 0.06566,
+  "llm_model": "claude-opus-5-5"
+}

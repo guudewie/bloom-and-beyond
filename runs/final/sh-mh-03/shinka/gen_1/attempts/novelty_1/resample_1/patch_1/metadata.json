@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "adaptive_k_per_partition",
+  "patch_description": "Picks the number of hash functions for each partition from its own count of distinct non-stop-listed 4-grams. The optimum is k = m/n\u00b7ln2, clipped to 1..6. Partitions with few distinct 4-grams, such as short or repetitive ones, get a sparser and more selective filter. Saturated partitions keep k=1. The chosen k is stored in the summary's first byte, and the bit array shrinks by that one byte. Soundness is unchanged: build sets the bits for every non-stop-listed 4-gram with all k hashes, and may_contain checks exactly the same k hashes.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:48.767058",
+  "llm_cost": 0.067424,
+  "llm_model": "claude-opus-5-5"
+}
