@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "order_8grams_of_stopwords",
+  "patch_description": "Stop-listed 4-grams currently say nothing, so queries made mostly of very common text are rarely ruled out. This change adds order information for exactly that text. For every text position where the 4-gram at i and the 4-gram at i+4 are both on the stop-list, the 8-gram at i is also inserted into the Bloom filter, under its own hash tag.\n\nmay_contain checks every 8-byte query window whose two halves are both stop grams. This is sound: the same rule decides insertion from the 8 bytes alone, so any such window that occurs in the text was inserted. That lets two very common 4-grams that occur in the partition, but never next to each other, rule it out.\n\nThe risk is that the extra items take space in the filter; k is adapted to the total number of items.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:08:37.537127",
+  "llm_cost": 0.066216,
+  "llm_model": "claude-opus-5-5"
+}

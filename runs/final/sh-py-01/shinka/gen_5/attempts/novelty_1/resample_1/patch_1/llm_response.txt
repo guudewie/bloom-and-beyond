@@ -1,0 +1,107 @@
+<NAME>
+exact_bitmap_for_common_grams</NAME>
+
+<DESCRIPTION>
+Frequent 4-grams are stored in the Bloom filter in nearly every partition. That wastes filter bits and adds collisions for the rare grams that actually prune. This edit moves them to an exact structure.
+
+- **Training:** `train()` learns a shared, sorted list G of the 4-grams that occur in 40–99% of the sampled partitions.
+- **Per partition:** each summary stores one exact presence bit per gram of G. The Bloom filter uses the remaining bytes and holds only the less frequent grams.
+- **Answering:** for grams in G, `may_contain` gives an exact answer with no false positives. Because G is no longer in the Bloom filter, its load drops and so do its false positives.
+- **Shared cost:** each gram in G costs 4 bytes once in the shared summary. The per-partition charge for this is about 4·|G|/9423 bytes, so it stays tiny.
+- **Soundness:** this is unchanged. A gram that is absent per the exact bitmap is truly absent from the partition, and the stop-list grams are skipped as before.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    hi = math.ceil(THRESHOLD * len(sampled))
+    lo = math.ceil(LOW * len(sampled))
+    stop = grams[counts >= hi].astype("<u4")
+    mid = grams[(counts >= lo) & (counts < hi)].astype("<u4")
+    return np.array([len(stop)], dtype="<u4").tobytes() + stop.tobytes() + mid.tobytes()
+
+
+LOW = 0.4
+
+
+def _parse(shared: bytes):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS))
+    stop, mid = _parse(shared)
+    mbytes = (len(mid) + 7) // 8
+    size = (total - mbytes) * 8
+    codes = np.unique(codes_of(text))
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    mbits = np.zeros(mbytes * 8, dtype=bool)
+    if len(mid):
+        at = np.minimum(np.searchsorted(mid, codes), len(mid) - 1)
+        hit = mid[at] == codes
+        mbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    return (np.packbits(mbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+=======
+    if shared not in _STOP_SETS:
+        s, m = _parse(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()),
+                              {c: i for i, c in enumerate(m.tolist())},
+                              (len(m) + 7) // 8)
+    stop, midx, mbytes = _STOP_SETS[shared]
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS))
+    size = (total - mbytes) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = midx.get(code)
+        if j is not None:
+            if not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[mbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

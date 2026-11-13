@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_with_frequent_6grams",
+  "patch_description": "Keeps the stop-list and the exact bitmap for frequent 4-grams. The Bloom filter now also stores the 6-grams whose three 4-grams are all frequent (stop-listed or exact-bitmap). This records order and context exactly where 4-grams cannot prune, which should help the common and medium queries. Rule-out power for the absent and rare groups is kept by adapting k to the larger number of inserted grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:59:37.957064",
+  "llm_cost": 0.09274,
+  "llm_model": "claude-opus-5-5"
+}

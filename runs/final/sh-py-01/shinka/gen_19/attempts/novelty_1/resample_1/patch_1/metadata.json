@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "raise_low_threshold",
+  "patch_description": "The exact bitmap section costs one bit per frequent gram in every partition. Raising LOW from 0.25 to 0.30 helped slightly in an earlier version, so this edit raises it to 0.35. That moves fewer moderately common grams into the exact section, shrinks the shared summary and the per-partition bitmap, and gives the adaptive-k Bloom filter more bits. This is a small tuning step, not a new design.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:54:59.538687",
+  "llm_cost": 0.055328,
+  "llm_model": "claude-opus-5-5"
+}

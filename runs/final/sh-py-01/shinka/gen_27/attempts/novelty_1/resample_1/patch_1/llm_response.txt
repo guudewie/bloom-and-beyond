@@ -1,0 +1,55 @@
+<NAME>
+adaptive_k_low030</NAME>
+
+<DESCRIPTION>
+Two small, tuned changes:
+
+1. **Mid-band threshold.** Set `LOW` back to 0.30. Of the three settings tried (0.25, 0.30, 0.35), 0.30 scored best: 0.8237 against 0.8213 for the other two.
+2. **Per-partition hash count.** Each partition now chooses its own number of Bloom hash functions, `k ≈ ln2 · bits / items`, clamped to 1–3. It stores `k` in its first byte, and `may_contain` reads `k` from there.
+   - Small partitions have few rare 4-grams, so they get a sparser filter. More hash functions then give them fewer false positives.
+   - Dense partitions keep `k = 1`.
+
+Soundness is unchanged: every n-gram is still either in the stop-list, recorded exactly in the frequent-gram bitmap, or inserted into the Bloom filter with all `k` hashes.
+
+I expect only a small gain from this; it does not address the order limit of n-gram filters.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+=======
+LOW = 0.30
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = total - nb
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(fbits, bitorder="little").tobytes()
+=======
+    size = total - nb - 8
+    n = max(len(codes), 1)
+    k = max(1, min(3, int(size / n * math.log(2))))
+    bits = np.zeros(size, dtype=bool)
+    for constant in ALLC[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(fbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nbytes * 8
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nbytes * 8 - 8
+    consts = ALLC[:summary[0]]
+    summary = summary[1:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for constant in CONSTANTS:
+            position
+=======
+        for constant in consts:
+            position
+>>>>>>> REPLACE
+</DIFF>

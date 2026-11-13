@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_low_threshold",
+  "patch_description": "Lower the cutoff for the exact-bitmap tier from 40% to 30% of partitions. Today, 4-grams found in 30-40% of partitions go into every Bloom filter, where they add load and raise false positives. Each of them costs only one bit in the exact bitmap, and that bit has no false positives. The extra shared bytes are cheap: about 8 bytes per gram spread over 9,423 partitions. I have not measured this change; it trades a smaller Bloom filter for a less loaded one.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:52:06.612962",
+  "llm_cost": 0.044632,
+  "llm_model": "claude-opus-5-5"
+}

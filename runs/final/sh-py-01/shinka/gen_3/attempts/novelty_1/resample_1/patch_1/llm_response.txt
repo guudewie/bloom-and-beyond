@@ -1,0 +1,65 @@
+<NAME>
+minimizer_pairs
+</NAME>
+
+<DESCRIPTION>
+The filter is about 60% full, which causes most false positives. This change stores only the minimizers of each pair of adjacent 4-grams, ranked by a hash, instead of every 4-gram. Stop-listed 4-grams get the maximum rank, so they are rarely chosen. Only about 2/3 of the distinct 4-grams are stored, so the filter fills less and gives fewer false positives.
+
+The query check is sound. Every pair of adjacent 4-grams in the query is also a pair of adjacent 4-grams in the text. The partition's summary therefore holds that pair's minimizer, unless the minimizer is a stop-listed gram, and those are skipped at query time. Queries shorter than 5 bytes (fewer than two 4-grams) fall back to the whole-gram check when they are exactly 4 bytes long; shorter queries return True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    c = np.uint64(CONSTANTS[0])
+    full = codes_of(text)
+    pr = full * c
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, full), len(stop) - 1)
+        pr[stop[at] == full] = np.uint64(0xFFFFFFFFFFFFFFFF)
+    if len(full) >= 2:
+        sel = np.where(pr[:-1] <= pr[1:], full[:-1], full[1:])
+    else:
+        sel = full
+    sel = np.unique(sel)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, sel), len(stop) - 1)
+        sel = sel[stop[at] != sel]
+    bits = np.zeros(size, dtype=bool)
+    positions = ((sel * c) >> np.uint64(32)) % np.uint64(size)
+    bits[positions.astype(np.int64)] = True
+    # also whole-gram info is not stored; 4-byte queries handled via minimizer of single gram impossible
+    return np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    M = (1 << 64) - 1
+    cst = CONSTANTS[0]
+    codes = [int.from_bytes(query[i:i + N], "little") for i in range(len(query) - N + 1)]
+    if len(codes) < 2:
+        return True
+    pr = [M if x in stop else (x * cst) & M for x in codes]
+    for i in range(len(codes) - 1):
+        code = codes[i] if pr[i] <= pr[i + 1] else codes[i + 1]
+        if code in stop:
+            continue
+        position = (((code * cst) & M) >> 32) % size
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,22 @@
+<NAME>
+lower_stop_threshold_wider_bitmap</NAME>
+
+<DESCRIPTION>
+The exact bitmap currently spends its bits on the most frequent non-stop 4-grams, those present in 95-99% of partitions. Their bit is almost always 1, so each one rules out very few partitions.
+
+This edit makes two changes:
+- **Lower the stop threshold to 0.9.** These near-universal grams go to the stop list. They then no longer load the Bloom filter or occupy bitmap slots.
+- **Raise M to 30000.** The bitmap then extends further down the frequency range, into grams with mid-range frequency, where each bit carries more pruning information.
+
+Soundness is unchanged: stop-listed grams are simply skipped during the check.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.99
+M = 26000
+=======
+THRESHOLD = 0.9
+M = 30000
+>>>>>>> REPLACE
+</DIFF>

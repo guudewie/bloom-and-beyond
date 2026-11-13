@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_with_frequent_pair_8grams",
+  "patch_description": "Stop-list plus exact bitmap for frequent 4-grams, and an adaptive-k Bloom filter for rare 4-grams. To capture order, it also indexes 8-grams whose two 4-gram halves are both common (stop or frequent), sampled by content hash (1 in 4). The query applies the identical content-based rule, so the scheme stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:59:54.939310",
+  "llm_cost": 0.1008,
+  "llm_model": "claude-opus-5-5"
+}

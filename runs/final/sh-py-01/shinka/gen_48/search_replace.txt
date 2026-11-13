@@ -1,0 +1,112 @@
+<NAME>
+frequent_6gram_bitmap</NAME>
+
+<DESCRIPTION>
+Adds order information for common and medium queries. 4-gram filters cannot reject a partition that has every 4-gram of the query in unrelated places, and that is the main loss for common and medium queries. train() also learns the 8,000 most frequent 6-grams found in fewer than 90% of sampled partitions, using a sparser sample to keep memory low.
+
+Each summary gets one exact bit per such 6-gram, costing 1,000 bytes taken from the Bloom area. may_contain checks every 6-byte window of the query against that bitmap.
+
+This stays sound: a bit is set whenever the 6-gram occurs in the partition, so a cleared bit proves the window, and hence the query, is absent.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+=======
+    sampled = []
+    s6 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+        if i % 40 == 0:
+            s6.append(np.unique(codes6(text)))
+    g6, c6 = np.unique(np.concatenate(s6), return_counts=True)
+    keep = c6 < 0.9 * len(s6)
+    g6, c6 = g6[keep], c6[keep]
+    six = np.sort(g6[np.argsort(-c6, kind="stable")[:M6]]).astype("<u8")
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(bm)], dtype=np.uint64)
+    return np.concatenate([head, stop, bm]).astype("<u4").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns, nb = int(arr[0]), int(arr[1])
+    return arr[2:2 + ns], arr[2 + ns:2 + ns + nb]
+
+
+def _sizes(shared, nb):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1
+    bmbytes = (nb + 7) // 8
+    return bmbytes, (total - bmbytes) * 8
+=======
+    head = np.array([len(stop), len(bm), len(six)], dtype=np.uint64)
+    return np.concatenate([head, stop, bm]).astype("<u4").tobytes() + six.tobytes()
+
+
+def codes6(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 5, 0)
+    codes = np.zeros(w, dtype=np.uint64)
+    for j in range(6):
+        codes |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+M6 = 8000
+
+
+def _parse6(shared):
+    arr = np.frombuffer(shared, dtype="<u4")
+    ns, nb, n6 = int(arr[0]), int(arr[1]), int(arr[2])
+    off = 4 * (3 + ns + nb)
+    return np.frombuffer(shared, dtype="<u8", count=n6, offset=off).astype(np.uint64)
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns, nb = int(arr[0]), int(arr[1])
+    return arr[3:3 + ns], arr[3 + ns:3 + ns + nb]
+
+
+def _sizes(shared, nb):
+    n6 = int(np.frombuffer(shared, dtype="<u4")[2])
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1
+    bmbytes = (nb + 7) // 8 + (n6 + 7) // 8
+    return bmbytes, (total - bmbytes) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    isbm, at = _member(bm, codes)
+    bmbits = np.zeros(bmbytes * 8, dtype=bool)
+    bmbits[at[isbm]] = True
+=======
+    isbm, at = _member(bm, codes)
+    bmbits = np.zeros(bmbytes * 8, dtype=bool)
+    bmbits[at[isbm]] = True
+    six = _parse6(shared)
+    o6 = ((len(bm) + 7) // 8) * 8
+    c6 = np.unique(codes6(text))
+    is6, at6 = _member(six, c6)
+    bmbits[o6 + at6[is6]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(bm.tolist())}, bmbytes, size)
+        _CACHE[shared] = c
+    stop, bmidx, bmbytes, size = c
+    if len(query) < N:
+        return True
+=======
+        o6 = ((len(bm) + 7) // 8) * 8
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(bm.tolist())}, bmbytes, size,
+             {g: o6 + i for i, g in enumerate(_parse6(shared).tolist())})
+        _CACHE[shared] = c
+    stop, bmidx, bmbytes, size, idx6 = c
+    if len(query) < N:
+        return True
+    for i in range(len(query) - 5):
+        j = idx6.get(int.from_bytes(query[i:i + 6], "little"))
+        if j is not None and not (summary[1 + (j >> 3)] >> (j & 7)) & 1:
+            return False
+>>>>>>> REPLACE
+</DIFF>

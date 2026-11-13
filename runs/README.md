@@ -47,3 +47,4 @@ One row per run. Each run's manifest.json has the rest.
 | final/sh-wp-03 | ShinkaEvolve | wikipedia | train | 65 | 0.5780 | 5.05 | 5c90c6f | 2026-11-13 |
 | final/sh-py-02 | ShinkaEvolve | python | train | 66 | 0.8320 | 5.17 | 35cb49a | 2026-11-13 |
 | final/sh-py-03 | ShinkaEvolve | python | train | 69 | 0.8362 | 5.15 | 35cb49a | 2026-11-13 |
+| final/sh-py-01 | ShinkaEvolve | python | train | 69 | 0.8324 | 5.24 | 35cb49a | 2026-11-13 |

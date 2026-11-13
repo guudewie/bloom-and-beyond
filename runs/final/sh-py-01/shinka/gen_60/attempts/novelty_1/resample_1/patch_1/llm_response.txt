@@ -1,0 +1,115 @@
+<NAME>
+informative_6gram_bitmap</NAME>
+
+<DESCRIPTION>
+Adds an exact bitmap over a set of 6-grams chosen in training, next to the existing 4-gram summary. An earlier program with a 6-gram bitmap raised the common-query scores, because a 6-gram records order that two separate 4-grams cannot. It chose the 6-grams found in up to 90% of partitions, and those rarely rule a partition out.
+
+This version ranks 6-grams by c·(n−c), where c is the number of sampled partitions containing the gram and n is the number sampled. That is the expected number of (query, partition) pairs it can prune, assuming the query's grams are sampled in proportion to how often they occur. It favours grams present in roughly 30-70% of partitions, which give the most pruning per bitmap bit.
+
+The 6-gram bitmap holds 5000 grams (625 bytes) and is checked first in `may_contain`. Every check only rejects a partition when a gram of the query is provably missing from it, so the program stays sound. Queries shorter than 4 bytes are still answered True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+=======
+M6 = 5000
+
+
+def codes6(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 5, 0)
+    codes = np.zeros(w, dtype=np.uint64)
+    for j in range(6):
+        codes |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    s6 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+        if i % 40 == 0:
+            s6.append(np.unique(codes6(text)))
+    g6, c6 = np.unique(np.concatenate(s6), return_counts=True)
+    n6 = len(s6)
+    sc = c6.astype(np.float64) * (n6 - c6)
+    six = np.sort(g6[np.argsort(-sc, kind="stable")[:M6]]).astype("<u8")
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(bm)], dtype=np.uint64)
+    return np.concatenate([head, stop, bm]).astype("<u4").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns, nb = int(arr[0]), int(arr[1])
+    return arr[2:2 + ns], arr[2 + ns:2 + ns + nb]
+
+
+def _sizes(shared, nb):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1  # 1 header byte
+    bmbytes = (nb + 7) // 8
+    return bmbytes, (total - bmbytes) * 8
+=======
+    head = np.array([len(stop), len(bm), len(six)], dtype=np.uint64)
+    return np.concatenate([head, stop, bm]).astype("<u4").tobytes() + six.tobytes()
+
+
+def _parse6(shared):
+    arr = np.frombuffer(shared, dtype="<u4")
+    ns, nb, n6 = int(arr[0]), int(arr[1]), int(arr[2])
+    off = 4 * (3 + ns + nb)
+    return np.frombuffer(shared, dtype="<u8", count=n6, offset=off).astype(np.uint64)
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns, nb = int(arr[0]), int(arr[1])
+    return arr[3:3 + ns], arr[3 + ns:3 + ns + nb]
+
+
+def _sizes(shared, nb):
+    n6 = int(np.frombuffer(shared, dtype="<u4")[2])
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1
+    bmbytes = (nb + 7) // 8 + (n6 + 7) // 8
+    return bmbytes, (total - bmbytes) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bmbits[at[isbm]] = True
+    rest = codes[~isbm]
+=======
+    bmbits[at[isbm]] = True
+    six = _parse6(shared)
+    o6 = ((len(bm) + 7) // 8) * 8
+    c6 = np.unique(codes6(text))
+    if len(six) and len(c6):
+        is6, at6 = _member(six, c6)
+        bmbits[o6 + at6[is6]] = True
+    rest = codes[~isbm]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(bm.tolist())}, bmbytes, size)
+        _CACHE[shared] = c
+    stop, bmidx, bmbytes, size = c
+    if len(query) < N:
+        return True
+=======
+        o6 = ((len(bm) + 7) // 8) * 8
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(bm.tolist())}, bmbytes, size,
+             {g: o6 + i for i, g in enumerate(_parse6(shared).tolist())})
+        _CACHE[shared] = c
+    stop, bmidx, bmbytes, size, idx6 = c
+    if len(query) < N:
+        return True
+    for i in range(len(query) - 5):
+        j = idx6.get(int.from_bytes(query[i:i + 6], "little"))
+        if j is not None and not (summary[1 + (j >> 3)] >> (j & 7)) & 1:
+            return False
+>>>>>>> REPLACE
+</DIFF>

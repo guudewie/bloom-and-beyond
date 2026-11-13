@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "informative_6gram_bitmap",
+  "patch_description": "Adds an exact bitmap over a set of 6-grams chosen in training, next to the existing 4-gram summary. An earlier program with a 6-gram bitmap raised the common-query scores, because a 6-gram records order that two separate 4-grams cannot. It chose the 6-grams found in up to 90% of partitions, and those rarely rule a partition out.\n\nThis version ranks 6-grams by c\u00b7(n\u2212c), where c is the number of sampled partitions containing the gram and n is the number sampled. That is the expected number of (query, partition) pairs it can prune, assuming the query's grams are sampled in proportion to how often they occur. It favours grams present in roughly 30-70% of partitions, which give the most pruning per bitmap bit.\n\nThe 6-gram bitmap holds 5000 grams (625 bytes) and is checked first in `may_contain`. Every check only rejects a partition when a gram of the query is provably missing from it, so the program stays sound. Queries shorter than 4 bytes are still answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:12:34.617121",
+  "llm_cost": 0.094832,
+  "llm_model": "claude-opus-5-5"
+}

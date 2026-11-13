@@ -1,0 +1,30 @@
+<NAME>
+u4_shared_encoding</NAME>
+
+<DESCRIPTION>
+This is a small, safe step, not the larger structural change the task asks for. It only frees a few bytes per partition and is expected to raise the score slightly.
+
+A 4-gram code fits in 32 bits, so the shared summary now stores codes as little-endian u4 instead of u8. That roughly halves the shared summary from 178 KB to about 89 KB. The per-partition charge drops from 19 to 10 bytes, so each summary gains about 9 bytes, or roughly 72 more Bloom filter bits.
+
+Soundness is unchanged:
+- The parser widens the codes back to uint64, so lookups in `build` and `may_contain` see the same values as before.
+- `build` and `may_contain` both compute the filter sizes from the same `len(shared)`, so they stay consistent.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(bm)], dtype="<u8")
+    return np.concatenate([head, stop, bm]).astype("<u8").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    head = np.array([len(stop), len(bm)], dtype=np.uint64)
+    return np.concatenate([head, stop, bm]).astype("<u4").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

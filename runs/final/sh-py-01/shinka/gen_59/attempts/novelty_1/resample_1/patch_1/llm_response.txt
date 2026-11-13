@@ -1,0 +1,37 @@
+<NAME>
+u32_shared_low035</NAME>
+
+<DESCRIPTION>
+Two small changes to the shared summary, keeping the same filter design.
+
+1. **Halve the shared summary.** A 4-gram code fits in 32 bits, so the stop-list and the frequent-gram list are stored as uint32 instead of uint64. This roughly halves the per-partition charge (about 19 down to about 10 bytes), which returns those bytes to each partition's Bloom filter.
+
+2. **Raise LOW to 0.35.** Earlier runs scored LOW=0.22 at 0.818, 0.25 at 0.820 and 0.30 at 0.824, so I am continuing the trend to 0.35. This is an extrapolation and has not been run.
+
+Soundness is unchanged: the same bits are set and tested, only the storage width of the shared lists differs.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+=======
+LOW = 0.35
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        return np.zeros(0, "<u8"), np.zeros(0, "<u8")
+    ns = int.from_bytes(shared[:8], "little")
+    arr = np.frombuffer(shared, dtype="<u8", offset=8)
+    return arr[:ns], arr[ns:]
+=======
+        return np.zeros(0, "<u8"), np.zeros(0, "<u8")
+    ns = int.from_bytes(shared[:8], "little")
+    arr = np.frombuffer(shared, dtype="<u4", offset=8).astype(np.uint64)
+    return arr[:ns], arr[ns:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return len(stop).to_bytes(8, "little") + stop.tobytes() + freq.tobytes()
+=======
+    return (len(stop).to_bytes(8, "little") + stop.astype("<u4").tobytes()
+            + freq.astype("<u4").tobytes())
+>>>>>>> REPLACE
+</DIFF>

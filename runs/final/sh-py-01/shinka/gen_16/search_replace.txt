@@ -1,0 +1,20 @@
+<NAME>
+larger_exact_bitmap</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design: it raises M, the number of 4-grams given a fixed bit in the exact bitmap, from 16,000 to 24,000.
+
+The trend so far supports a larger bitmap. M=20,000 scored better than 16,000 (0.822 against 0.819).
+
+The reasoning is that mid-frequency grams are best stored exactly. Each gets one dedicated bit, with no collisions. The hashed Bloom part is then left with only the rarer grams, so it is less saturated.
+
+The cost is about 4 extra bytes of per-partition charge for the larger shared summary. 24,000 is an untested guess past 20,000; it may or may not improve the score.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 16000  # exact bitmap grams
+=======
+M = 24000  # exact bitmap grams
+>>>>>>> REPLACE
+</DIFF>

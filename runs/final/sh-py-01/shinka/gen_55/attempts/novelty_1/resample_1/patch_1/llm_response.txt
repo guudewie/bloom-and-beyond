@@ -1,0 +1,50 @@
+<NAME>
+sampled_8gram_order</NAME>
+
+<DESCRIPTION>
+A 4-gram filter cannot tell whether a query's 4-grams occur together or at unrelated places. This edit adds a deterministic 1/16 sample of the partition's 8-grams to the same Bloom filter, so queries of 8 bytes or more get some order evidence.
+
+- **Sampling rule:** an 8-gram is kept when the top 4 bits of its multiplicative hash are zero. The choice depends only on the 8 bytes, so build and may_contain select the same 8-grams.
+- **Soundness:** any sampled 8-gram of a query that occurs in the partition was inserted when the summary was built, so testing it can never wrongly skip a partition.
+- **Expected effect:** this should help the medium and common cells of 10- and 16-byte queries. There, every 4-gram of the query is often present somewhere in the partition, but the full 8-byte window is not.
+- **Cost and risk:** the sampled 8-grams add load to the filter, which may lose some pruning on 6-byte queries. I have not measured whether the gain outweighs that loss.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    size = total - nb - 8
+=======
+        codes = codes[~hit]
+    buf = np.frombuffer(text, dtype=np.uint8)
+    w = max(len(buf) - 7, 0)
+    c8 = np.zeros(w, dtype=np.uint64)
+    for j in range(8):
+        c8 |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    c8 = np.unique(c8)
+    sel = ((c8 * np.uint64(SEL)) >> np.uint64(60)) == 0
+    codes = np.concatenate([codes, c8[sel] ^ np.uint64(SALT)])
+    size = total - nb - 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return True
+=======
+    for i in range(len(query) - 7):
+        c = int.from_bytes(query[i:i + 8], "little")
+        if ((c * SEL) % (1 << 64)) >> 60:
+            continue
+        code = c ^ SALT
+        for constant in consts:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+LOW = 0.32
+=======
+LOW = 0.32
+SEL = 0xA24BAED4963EE407
+SALT = 0x5BD1E9955BD1E995
+>>>>>>> REPLACE
+</DIFF>

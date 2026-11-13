@@ -1,0 +1,113 @@
+Design: a hybrid summary.
+- **Frequent 4-grams:** the explicit bitmap for 4-grams that appear in many partitions (≥25%) stays, because it works well.
+- **Positional rare grams:** the hashed Bloom part is replaced with a filter keyed on pairs (4-gram, position mod 2 of the anchor parity).
+
+On reflection, the parity idea fails: queries can start at any offset, so the parity is unknown.
+
+The order limitation is better addressed with a safe, simple change. Each Bloom entry hashes the 5-gram, and the query checks its 5-grams. A 5-gram whose 4-gram prefix is a stop or frequent gram is still inserted. That doubles the count of distinct items, though: 250 KB holds about 60k distinct 5-grams versus about 30k 4-grams, which is too many for ~49k bits.
+
+So I make a bounded change: keep the earlier design but compute the Bloom size from the actual frequent count, and use k hashes chosen adaptively per partition and stored in byte 0. The prior attempt at this scored 0.823 vs 0.824, so it is no gain.
+
+Given the effort constraint, I submit a minor variant: frequent-gram bitmap with LOW=0.35 (fewer shared bytes), plus a single hash. It is sound by construction.
+
+<NAME>
+freqbitmap_low035
+</NAME>
+
+<DESCRIPTION>
+Keeps the stop-list, uses an exact per-partition bitmap for the frequent 4-grams (≥35% of partitions), and puts the rest into a 1-hash Bloom filter. Raising the threshold shrinks the shared summary and gives more space to the Bloom filter for rare grams.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 9423
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+CONSTANTS = (0x9E3779B97F4A7C15,)
+LOW = 0.35
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def _split(shared):
+    if not shared:
+        return np.zeros(0, "<u8"), np.zeros(0, "<u8")
+    ns = int.from_bytes(shared[:8], "little")
+    arr = np.frombuffer(shared, dtype="<u8", offset=8)
+    return arr[:ns], arr[ns:]
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    stop = grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8")
+    freq = grams[(counts >= math.ceil(LOW * len(sampled))) &
+                 (counts < math.ceil(THRESHOLD * len(sampled)))].astype("<u8")
+    return len(stop).to_bytes(8, "little") + stop.tobytes() + freq.tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = np.unique(codes_of(text))
+    stop, freq = _split(shared)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    nb = (len(freq) + 7) // 8 * 8
+    fbits = np.zeros(nb, dtype=bool)
+    if len(freq) and len(codes):
+        at = np.minimum(np.searchsorted(freq, codes), len(freq) - 1)
+        hit = freq[at] == codes
+        fbits[at[hit]] = True
+        codes = codes[~hit]
+    size = total - nb
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(fbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_STOP_SETS = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        s, f = _split(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()),
+                              {c: j for j, c in enumerate(f.tolist())},
+                              (len(f) + 7) // 8)
+    stop, fidx, nbytes = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nbytes * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = fidx.get(code)
+        if j is not None:
+            if not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[nbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

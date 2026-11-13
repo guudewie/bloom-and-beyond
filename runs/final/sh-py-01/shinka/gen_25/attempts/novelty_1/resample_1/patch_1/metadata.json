@@ -1,0 +1,14 @@
+{
+  "generation": 25,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "add_frequent_5gram_bitmap",
+  "patch_description": "Common and medium queries are made of frequent 4-grams, so the summary cannot reject partitions that have all those 4-grams at unrelated places. This edit adds exact presence bits for frequent 5-grams.\n\nHow it works:\n- **Training.** `train()` learns the 5-grams found in at least 30% of a sample of every 40th partition. It tags them with a high bit and merges them into the shared sorted frequent list.\n- **Building.** Each partition records one exact bit per listed 5-gram. Rare 5-grams are not stored anywhere, so they cost nothing.\n- **Querying.** `may_contain` checks every 5-gram of the query that is in the list, in addition to the existing 4-gram checks.\n\nThe new bits partly capture n-gram adjacency, which targets the order limitation. A query 5-gram that is not in the list is never used to reject, so the change stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:57:46.664672",
+  "llm_cost": 0.095536,
+  "llm_model": "claude-opus-5-5"
+}

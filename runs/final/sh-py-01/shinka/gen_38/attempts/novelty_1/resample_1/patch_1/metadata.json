@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bitmap_bloom_adaptive_k_u4",
+  "patch_description": "The program combines two structures:\n- **Exact bitmap.** It records the 26,000 most frequent non-stop 4-grams, one bit each.\n- **Bloom filter for the rest.** It covers the remaining 4-grams, with the number of hash functions k chosen per partition and stored in a 1-byte header.\n\nThe shared summary is stored as 4-byte values to keep the per-partition charge small.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:03:01.466004",
+  "llm_cost": 0.077848,
+  "llm_model": "claude-opus-5-5"
+}

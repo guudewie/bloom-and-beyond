@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "common_6gram_order",
+  "patch_description": "The 4-gram filter records which 4-grams occur but not their order. That hurts most on queries built only from frequent 4-grams: the stop-list makes them free to look up but useless for pruning, and in the medium and common groups they are the bulk of the query. This edit adds a little order information.\n\n**Build.** For every 6-gram whose three 4-grams are all frequent or stop-listed, the partition inserts that 6-gram into the existing Bloom filter.\n- These 6-grams get a marker bit (bit 62) so their keys never collide with 4-gram keys.\n- The number of hash functions k is chosen from the combined count of rare 4-grams and these 6-grams.\n\n**Query.** `may_contain` checks the same 6-grams: every query window where all three 4-grams are common.\n- A missing bit proves that 6-byte sequence is absent, so the partition can be skipped.\n\n**Soundness.** Build and query apply the identical \"all three 4-grams common\" test to the same 6-byte windows, both against the shared stop and frequent lists. So any 6-gram the query checks would have been inserted if it occurred in the partition, and no containing partition is ever skipped.\n\n**Risk.** The extra keys raise the filter's load, which may cost some pruning on absent queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:01:20.988872",
+  "llm_cost": 0.078256,
+  "llm_model": "claude-opus-5-5"
+}

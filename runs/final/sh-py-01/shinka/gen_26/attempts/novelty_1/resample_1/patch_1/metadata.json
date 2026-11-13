@@ -1,0 +1,14 @@
+{
+  "generation": 26,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "frequent_5gram_bitmap",
+  "patch_description": "Add exact presence bits for 5-grams that occur in 20-99% of partitions. They do not go in the Bloom filter. These bits record the order of frequent tokens that the 4-grams lose, so they target the weak medium and common cells.\n\n- **Training:** train() learns these 5-grams from a sample and stores them in the shared summary.\n- **Build:** build() sets one bit per such 5-gram present in the partition. Other 5-grams are not recorded.\n- **Query:** may_contain() returns False if any of these 5-grams in the query has its bit clear.\n\nThis stays sound because a query is only rejected for a 5-gram that the bitmap covers exactly. 5-grams outside the learned list are never checked.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:57:50.898722",
+  "llm_cost": 0.102368,
+  "llm_model": "claude-opus-5-5"
+}

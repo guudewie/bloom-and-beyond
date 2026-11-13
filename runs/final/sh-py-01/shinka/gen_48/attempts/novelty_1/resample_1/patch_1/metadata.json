@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "frequent_6gram_bitmap",
+  "patch_description": "Adds order information for common and medium queries. 4-gram filters cannot reject a partition that has every 4-gram of the query in unrelated places, and that is the main loss for common and medium queries. train() also learns the 8,000 most frequent 6-grams found in fewer than 90% of sampled partitions, using a sparser sample to keep memory low.\n\nEach summary gets one exact bit per such 6-gram, costing 1,000 bytes taken from the Bloom area. may_contain checks every 6-byte window of the query against that bitmap.\n\nThis stays sound: a bit is set whenever the 6-gram occurs in the partition, so a cleared bit proves the window, and hence the query, is absent.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:06:27.065456",
+  "llm_cost": 0.096296,
+  "llm_model": "claude-opus-5-5"
+}

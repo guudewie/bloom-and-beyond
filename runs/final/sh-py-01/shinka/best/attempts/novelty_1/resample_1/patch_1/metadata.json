@@ -1,0 +1,14 @@
+{
+  "generation": 68,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bitmap46_bloom_balanced",
+  "patch_description": "This combines exact presence bitmaps for frequent 4-grams and 6-grams with an adaptive-k Bloom filter for all remaining 4-grams. Shared grams are stored compactly as uint32. M6 is reduced to 3000 so the Bloom filter keeps more bits, which should recover the absent and rare cells while keeping the gains on common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:15:29.263355",
+  "llm_cost": 0.11086,
+  "llm_model": "claude-opus-5-5"
+}

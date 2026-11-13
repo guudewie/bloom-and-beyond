@@ -1,0 +1,18 @@
+<NAME>
+raise_low_threshold</NAME>
+
+<DESCRIPTION>
+This is a small tuning step, not a new design. LOW is the frequency threshold above which a 4-gram gets its own exact bit in every summary instead of going into the Bloom filter.
+
+An exact bit costs every partition 1 bit, even the many that do not contain the gram. A gram present in a fraction p of partitions costs the Bloom filter only about 1.4·p bits on average. At low p the dedicated bit wastes space.
+
+The two prior runs point the same way: LOW=0.25 scored 0.8213 and LOW=0.30 scored 0.8237. So I raise LOW to 0.45. This shrinks the exact bitmap and the shared summary, which frees bits for the Bloom filter. The change cannot affect soundness, because both paths only ever answer "may contain" for grams that were recorded.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.30
+=======
+LOW = 0.45
+>>>>>>> REPLACE
+</DIFF>

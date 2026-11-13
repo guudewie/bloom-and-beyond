@@ -1,0 +1,57 @@
+<NAME>
+gapped_pair_keys_for_common_grams</NAME>
+
+<DESCRIPTION>
+The filter fails mostly on medium and common queries, because their 4-grams are all frequent: each one is either on the stop-list or in the exact bitmap. Knowing which frequent grams occur says nothing about their order.
+
+This change adds order information for exactly those cases. For every position i where both the 4-gram at i and the 4-gram at i+4 are frequent (on the stop-list or in the bitmap), build inserts a hashed key for the 8-gram (a, b) into the same Bloom filter. may_contain checks the same pairs at every offset of queries of 8 bytes or more.
+
+Soundness: every pair checked for a query occurs in any partition that contains the query, and build inserts all such pairs. So no partition containing the query is ever skipped.
+
+Trade-off: the extra keys raise the Bloom filter's fill, and so its false positives for other lookups. Whether the gain on 10- and 16-byte medium and common queries outweighs this is untested. Queries of 6 bytes are too short for an 8-gram pair, so they gain nothing.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    isstop, _ = _member(stop, codes)
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    if len(allc) > 4:
+        fs = np.sort(np.concatenate([stop, bm]))
+        fr, _ = _member(fs, allc)
+        a, b = allc[:-4], allc[4:]
+        ok = fr[:-4] & fr[4:]
+        pk = np.unique(a[ok] * np.uint64(C2) + b[ok])
+    else:
+        pk = np.zeros(0, dtype=np.uint64)
+    isstop, _ = _member(stop, codes)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    rest = codes[~isbm]
+=======
+    rest = np.concatenate([codes[~isbm], pk])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+C1 = 0x9E3779B97F4A7C15
+=======
+C1 = 0x9E3779B97F4A7C15
+C2 = 0xC2B2AE3D27D4EB4F
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, bmidx, bmbytes, size = c
+    for i in range(len(query) - N + 1):
+=======
+    stop, bmidx, bmbytes, size = c
+    for i in range(len(query) - 7):
+        a = int.from_bytes(query[i:i + 4], "little")
+        b = int.from_bytes(query[i + 4:i + 8], "little")
+        if (a in stop or a in bmidx) and (b in stop or b in bmidx):
+            key = (a * C2 + b) % (1 << 64)
+            p = (((key * C1) % (1 << 64)) >> 32) % size
+            if not (summary[bmbytes + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

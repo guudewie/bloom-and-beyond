@@ -1,0 +1,20 @@
+<NAME>
+lower_stop_threshold_bitmap</NAME>
+
+<DESCRIPTION>
+The summary has two parts: an exact bitmap with one bit for each of the M most frequent learned 4-grams, and a one-hash Bloom filter for all other 4-grams. A gram found in 95–99% of partitions almost never rules a partition out, yet it uses a bitmap bit in every summary.
+
+This edit lowers the stop-list threshold from 0.99 to 0.95, so those near-universal grams go to the stop list. It also raises M from 22,000 to 24,000, so the bitmap shifts toward mid-frequency grams, which carry more information per bit. This should help the medium and common queries.
+
+Soundness is unchanged: a stop-listed gram is skipped, and skipping a gram only makes the filter answer "may contain" more often. Retuning the threshold alone did not help in the grid search, but here it interacts with the exact bitmap, which the grid did not have. This is an untested guess.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.99
+M = 22000  # exact bitmap grams
+=======
+THRESHOLD = 0.95
+M = 24000  # exact bitmap grams
+>>>>>>> REPLACE
+</DIFF>

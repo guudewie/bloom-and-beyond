@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Give the frequent 4-grams their own exact bitmap and keep them out of the Bloom filter.\n\n**Why the current filter is weak.** A 250 KB partition holds tens of thousands of distinct 4-grams, and the filter has only about 50k bits. With one hash function the false-positive rate is roughly the share of bits set, so the filter is heavily saturated.\n\n**The change.** 4-grams found in between 40% and 99% of the sampled partitions get an exact presence bitmap, one bit per gram at that gram's index in a shared list.\n- These grams are removed from the Bloom filter, which lowers its fill and so its false-positive rate for every other gram.\n- Queries containing a frequent gram that this partition lacks now get an exact negative answer.\n- The shared summary stores both lists:\n  - an 8-byte header;\n  - the stop-list (grams in at least 99% of partitions), as before;\n  - the frequent-gram list, sorted so that `build` can look grams up with `searchsorted`.\n- The bitmap takes about M/8 bytes out of each summary, where M is the number of frequent grams.\n\n**Soundness.** It is preserved:\n- Every gram of the partition goes to exactly one of three places: the stop-list, which is never checked; the exact bitmap; or the Bloom filter.\n- `may_contain` checks each query gram in the place it was put.\n- Queries shorter than 4 bytes have no 4-grams to check, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:39.498639",
+  "llm_cost": 0.0791,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,39 @@
+<NAME>
+larger_exact_bitmap_u4</NAME>
+
+<DESCRIPTION>
+Two changes. The exact bitmap grows from 20,000 to 30,000 grams. In the shared summary, the 4-grams are stored as 4-byte instead of 8-byte integers, which halves its size and so its per-partition charge.
+
+Why the larger bitmap should help: going from 16,000 to 20,000 grams already improved the score. Each extra frequent gram moves out of the overloaded single-hash Bloom filter into a slot with no false positives. That should raise pruning for medium and common queries.
+
+Why soundness is unchanged:
+- Every 4-gram fits in 32 bits, so the 4-byte encoding loses nothing.
+- After parsing, the arrays are cast back to uint64, so the build and query paths compare the same codes as before.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 20000  # exact bitmap grams
+=======
+M = 30000  # exact bitmap grams
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(bm)], dtype="<u8")
+    return np.concatenate([head, stop, bm]).astype("<u8").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+    ns, nb = int(arr[0]), int(arr[1])
+    return arr[2:2 + ns], arr[2 + ns:2 + ns + nb]
+=======
+    head = np.array([len(stop), len(bm)], dtype=np.uint64)
+    return np.concatenate([head, stop, bm]).astype("<u4").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns, nb = int(arr[0]), int(arr[1])
+    return arr[2:2 + ns], arr[2 + ns:2 + ns + nb]
+>>>>>>> REPLACE
+</DIFF>

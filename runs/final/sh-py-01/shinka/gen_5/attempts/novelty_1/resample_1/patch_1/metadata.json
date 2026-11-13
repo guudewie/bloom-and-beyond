@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_common_grams",
+  "patch_description": "Frequent 4-grams are stored in the Bloom filter in nearly every partition. That wastes filter bits and adds collisions for the rare grams that actually prune. This edit moves them to an exact structure.\n\n- **Training:** `train()` learns a shared, sorted list G of the 4-grams that occur in 40\u201399% of the sampled partitions.\n- **Per partition:** each summary stores one exact presence bit per gram of G. The Bloom filter uses the remaining bytes and holds only the less frequent grams.\n- **Answering:** for grams in G, `may_contain` gives an exact answer with no false positives. Because G is no longer in the Bloom filter, its load drops and so do its false positives.\n- **Shared cost:** each gram in G costs 4 bytes once in the shared summary. The per-partition charge for this is about 4\u00b7|G|/9423 bytes, so it stays tiny.\n- **Soundness:** this is unchanged. A gram that is absent per the exact bitmap is truly absent from the partition, and the stop-list grams are skipped as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:51:12.702796",
+  "llm_cost": 0.087548,
+  "llm_model": "claude-opus-5-5"
+}

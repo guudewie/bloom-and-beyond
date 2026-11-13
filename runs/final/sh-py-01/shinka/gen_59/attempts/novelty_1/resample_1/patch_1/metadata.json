@@ -1,0 +1,14 @@
+{
+  "generation": 59,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "u32_shared_low035",
+  "patch_description": "Two small changes to the shared summary, keeping the same filter design.\n\n1. **Halve the shared summary.** A 4-gram code fits in 32 bits, so the stop-list and the frequent-gram list are stored as uint32 instead of uint64. This roughly halves the per-partition charge (about 19 down to about 10 bytes), which returns those bytes to each partition's Bloom filter.\n\n2. **Raise LOW to 0.35.** Earlier runs scored LOW=0.22 at 0.818, 0.25 at 0.820 and 0.30 at 0.824, so I am continuing the trend to 0.35. This is an extrapolation and has not been run.\n\nSoundness is unchanged: the same bits are set and tested, only the storage width of the shared lists differs.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:11:27.932973",
+  "llm_cost": 0.059156,
+  "llm_model": "claude-opus-5-5"
+}

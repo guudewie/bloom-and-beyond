@@ -1,0 +1,63 @@
+<NAME>
+order_6grams_for_common</NAME>
+
+<DESCRIPTION>
+The bitmap of frequent 4-grams and the Bloom filter both record which grams occur, not in what order. A query built entirely from common 4-grams therefore can never be ruled out, which is where the medium and common groups lose most.
+
+This edit adds, to the per-partition Bloom filter, every 6-gram whose three overlapping 4-grams are all stop-listed or frequent. These are exactly the grams that today carry no position or order information. The 6-gram codes are tagged with a high bit so they cannot collide with 4-gram codes.
+
+may_contain applies the same rule to the query, which keeps it sound because build inserts every 6-gram that the rule selects:
+- it looks up each 6-gram whose three 4-grams are all common;
+- it returns False if any of them is missing.
+
+The risk is the cost. The extra entries raise the Bloom filter's fill, which raises false positives for the rare 4-grams, so the trade could go either way.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    stop, freq = _split(shared)
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    stop, freq = _split(shared)
+    extra = np.zeros(0, dtype=np.uint64)
+    comb = np.sort(np.concatenate([stop, freq])).astype(np.uint64)
+    if len(comb) and len(allc) >= 3:
+        at = np.minimum(np.searchsorted(comb, allc), len(comb) - 1)
+        isc = comb[at] == allc
+        m = isc[:-2] & isc[1:-1] & isc[2:]
+        buf = np.frombuffer(text, dtype=np.uint8).astype(np.uint64)
+        nn = len(allc) - 2
+        six = (allc[:nn] | (buf[4:4 + nn] << np.uint64(32)) | (buf[5:5 + nn] << np.uint64(40))
+               | np.uint64(1 << 63))
+        extra = np.unique(six[m])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    size = total - nb
+=======
+        codes = codes[~hit]
+    codes = np.concatenate([codes, extra])
+    size = total - nb
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nbytes * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nbytes * 8
+    n4 = len(query) - N + 1
+    if n4 >= 3:
+        cm = []
+        for i in range(n4):
+            c = int.from_bytes(query[i:i + N], "little")
+            cm.append(c in stop or c in fidx)
+        for i in range(n4 - 2):
+            if cm[i] and cm[i + 1] and cm[i + 2]:
+                code = int.from_bytes(query[i:i + 6], "little") | (1 << 63)
+                position = (((code * CONSTANTS[0]) % (1 << 64)) >> 32) % size
+                if not (summary[nbytes + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

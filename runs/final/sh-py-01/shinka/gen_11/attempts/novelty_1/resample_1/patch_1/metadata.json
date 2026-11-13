@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bitmap_m20000",
+  "patch_description": "Expand the exact-bitmap gram set to 20000 grams, so more frequent grams get one exact bit each instead of a hashed Bloom position.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:52:21.221206",
+  "llm_cost": 0.043556,
+  "llm_model": "claude-opus-5-5"
+}

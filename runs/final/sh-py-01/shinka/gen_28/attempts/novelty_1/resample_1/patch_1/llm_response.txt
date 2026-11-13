@@ -1,0 +1,19 @@
+<NAME>
+lower_low_threshold</NAME>
+
+<DESCRIPTION>
+This is a small parameter tweak, not a new design, and it may not improve the score. It moves more mid-frequency 4-grams into the exact per-partition bitmap by lowering LOW from 0.35 to 0.25.
+
+The bitmap has one bit per listed gram, so it never gives a false positive for those grams. Every gram it takes over also comes out of the overloaded Bloom filter, which lowers that filter's false-positive rate for the rarer grams. The cost is a larger bitmap in every summary and a larger shared list.
+
+The evidence is weak. The earlier runs used LOW values of 0.30, 0.32 and 0.35, and all scored about 0.82, so moving to 0.25 will probably change the score only slightly, if at all.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.35
+=======
+LOW = 0.25
+>>>>>>> REPLACE
+
+</DIFF>

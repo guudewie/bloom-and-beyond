@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "add_8gram_order_keys",
+  "patch_description": "The 4-gram filter records which 4-grams occur but not their order. This edit adds order information by inserting each 8-gram of the partition into the same Bloom bit array, in addition to its 4-grams. An 8-gram is two adjacent 4-grams, so a query of 8 or more bytes can be ruled out when its 4-grams occur only at unrelated places. 8-grams are hashed with a different constant, so they do not collide systematically with the 4-gram positions. Queries shorter than 8 bytes check only 4-grams, so the check stays sound.\n\nThis is a gamble. The extra keys fill more of the bit array, which raises false positives for the 4-gram checks. That should hurt the 6-byte queries, which have no 8-gram to check. It should help the 10- and 16-byte medium and common queries more than it costs, but I have not measured it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:34.882581",
+  "llm_cost": 0.05696,
+  "llm_model": "claude-opus-5-5"
+}

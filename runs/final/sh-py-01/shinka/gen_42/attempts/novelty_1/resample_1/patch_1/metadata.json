@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "common_pair_8grams",
+  "patch_description": "The current filter cannot rule anything out with 4-grams that are on the stop-list or in the frequent-gram bitmap. Most such 4-grams occur in nearly every partition, so they prove nothing on their own. This change records some order information for them.\n\n**Build.** At every text position where both the 4-gram there and the 4-gram 4 bytes later are common (on the stop-list or the frequent list), the full 8-gram is also inserted into the same Bloom filter. The number of hash functions k already adapts to how many items the filter holds.\n\n**Query.** For each 8-byte window of the query whose two halves are both common, may_contain checks that 8-gram in the filter.\n\n**Soundness.** If the query occurs in the partition, every such 8-gram of the query also occurs in the partition with both halves common, so it was inserted. The check can therefore never wrongly skip a partition.\n\n**Expected effect.** This mainly targets medium and common queries of 10 and 16 bytes. The trade-off is a heavier load on the Bloom filter, which raises its false-positive rate for the other queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:04:29.580601",
+  "llm_cost": 0.085196,
+  "llm_model": "claude-opus-5-5"
+}

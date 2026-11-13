@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_lowered_threshold",
+  "patch_description": "This keeps the current program's design and extends its idea.\n\nHow the current program works:\n- n-grams that appear in at least 40% of partitions get exact bits in a shared-indexed bitmap, so they produce no false positives.\n- All other n-grams go into the Bloom filter.\n\nWhat changes: the frequent threshold drops from 40% to 25%.\n- More frequent n-grams leave the hashed filter, which lowers its fill and so its false-positive rate.\n- Each frequent 4-gram costs one exact bit, while in the filter it would cost roughly one hashed bit plus collision pressure.\n- The cost is a larger shared summary and so a slightly smaller per-partition budget. The shared summary grows by about 8 bytes per gram, roughly 1 byte per partition for every ~1,200 grams.\n\nWhether 25% is the right threshold has not been tested. As a rough estimate, it could double the shared summary to about 250 KB, which costs about 27 bytes per partition.\n\nThe program also deduplicates the codes before searching the stop-list. This is a minor efficiency gain and does not change any answer.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:51:16.301824",
+  "llm_cost": 0.073144,
+  "llm_model": "claude-opus-5-5"
+}

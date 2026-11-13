@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "frequent_6gram_exact_bits",
+  "patch_description": "Add a learned dictionary of frequent 6-grams (in 25%-99% of partitions) with one exact bit each per partition. This captures order information for common/medium queries that 4-gram sets can't (all 4-grams present but not adjacent), at ~1 bit per dictionary entry. Training counts 6-grams in chunks with pruning to bound memory; selection being approximate doesn't affect soundness since bits are exact.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:10:08.352665",
+  "llm_cost": 0.111736,
+  "llm_model": "claude-opus-5-5"
+}

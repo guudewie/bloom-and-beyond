@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wider_exact_bitmap_low015",
+  "patch_description": "This is a small parameter change, not a new design: the lower bound of the exact-bitmap band drops from 0.35 to 0.15. Everything else is unchanged.\n\nThe summary has three parts:\n- **Stop-list:** 4-grams found in at least 99% of the sampled partitions are ignored.\n- **Exact bitmap:** 4-grams found in a frequent-but-not-universal share of partitions get a fixed bit position each. This part has no false positives.\n- **Bloom filter:** all remaining 4-grams go into a Bloom filter, with the number of hash functions chosen per partition from its fill.\n\nLowering the bound moves more mid-frequency 4-grams out of the Bloom filter and into the exact bitmap. This should help in two ways:\n- Those 4-grams are tested without false positives, which matters for medium and common queries made of fairly frequent 4-grams.\n- The Bloom filter carries fewer keys, so it fills less and its false-positive rate falls for the rare 4-grams that decide absent and rare queries.\n\nThe cost is that the shared list grows by a few tens of KB, about 10 bytes more per partition. Soundness is unchanged: every 4-gram is either in the stop-list, recorded exactly in the bitmap, or inserted into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:07:03.788632",
+  "llm_cost": 0.087628,
+  "llm_model": "claude-opus-5-5"
+}

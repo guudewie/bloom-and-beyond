@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "low_threshold_032",
+  "patch_description": "This is a small retune, not a new design. It sets the lower cutoff for the exact frequent-gram bitmap to 0.32.\n\nEarlier runs on these programs tested three values:\n\n| LOW  | Score  |\n|------|--------|\n| 0.25 | 0.8204 |\n| 0.30 | 0.8237 |\n| 0.35 | 0.8213 |\n\n0.30 scored best, and 0.32 sits between the two best runs, so it may gain a little. The tradeoff behind it: a lower cutoff gives more frequent 4-grams their own exact bit, which helps common queries. It also makes the bitmap and the shared summary larger, leaving fewer bits for the Bloom filter that holds every other 4-gram.\n\nThe adaptive choice of the number of hash functions stays as it is. Expect at most a small gain; this does not address the order and frequency limits that cap the n-gram filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:57:01.866622",
+  "llm_cost": 0.05726,
+  "llm_model": "claude-opus-5-5"
+}

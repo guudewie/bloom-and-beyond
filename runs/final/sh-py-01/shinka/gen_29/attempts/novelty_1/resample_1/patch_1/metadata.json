@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_bitmap_bloom_adaptive",
+  "patch_description": "The summary has two tiers. A shared directory, learned once in train(), gives every frequent 4-gram a fixed bit position, so frequent 4-grams are stored exactly with no hashing and no collisions. The remaining rare 4-grams go into a Bloom filter whose hash count is chosen per partition from its fill.\n\nChanges from the current program:\n- **Lower directory threshold.** The cut-off for a dedicated bit drops to 0.22, so more mid-frequency grams get exact bits.\n- **Adaptive hash count.** Each partition picks its own number of hash functions and records it in a 1-byte header.\n- **Decoding moved to a helper.** The shared directory is decoded once per process into lookup structures, and the layout arithmetic lives in one helper.\n\nSoundness is unchanged:\n- Every 4-gram of the text is either in the stop list, has its directory bit set, or is inserted into the Bloom filter.\n- Queries shorter than 4 bytes have no 4-grams, so they always answer True.\n\nThis is a modest change of a setting already near its tuned value, so I do not expect a large gain over the current 0.824.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:58:53.957782",
+  "llm_cost": 0.0965,
+  "llm_model": "claude-opus-5-5"
+}

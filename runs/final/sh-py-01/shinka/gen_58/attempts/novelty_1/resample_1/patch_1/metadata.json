@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bitmap_select_by_entropy",
+  "patch_description": "Choose the exact-bitmap 4-grams by binary entropy of their partition frequency instead of raw frequency. Very frequent grams carry little pruning information; mid-frequency grams give the most information per bit. Very frequent ones are still in the Bloom filter if not stopped, so the change is sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:10:50.575131",
+  "llm_cost": 0.049992,
+  "llm_model": "claude-opus-5-5"
+}

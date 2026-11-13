@@ -1,0 +1,18 @@
+<NAME>
+larger_exact_bitmap</NAME>
+
+<DESCRIPTION>
+The exact bitmap, which lists the most frequent non-stop 4-grams in the shared summary, costs one bit per gram in every partition and gives no false positives. The Bloom part currently holds many grams in too few bits, so k is around 1 and its false-positive rate is high. Raising M from 24,000 to 32,000 does two things:
+- moves more mid-frequency grams into the exact bitmap;
+- shrinks the set of grams the Bloom filter must hold.
+
+The shared summary grows by only about 32 KB, which costs about 4 bytes per partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 24000
+=======
+M = 32000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "Each partition picks its own number of hash functions instead of always using one. The choice minimises the expected false-positive rate (1-exp(-k\u00b7n/m))^k, where n is the number of distinct non-stop 4-grams in the partition and m is the filter size in bits. The chosen k is stored in the first byte of the summary.\n\nPartitions with few distinct 4-grams (small or repetitive files) then get k>1 and far fewer false positives. Large partitions keep k=1. With k=1 the filter is one byte smaller than before, which costs almost nothing.\n\nSoundness holds because may_contain reads k from the summary and checks exactly the hash positions that build set.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:35.960006",
+  "llm_cost": 0.06442,
+  "llm_model": "claude-opus-5-5"
+}

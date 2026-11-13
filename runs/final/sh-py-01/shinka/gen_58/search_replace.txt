@@ -1,0 +1,20 @@
+Use the budget better: the 6-gram bitmap (5000 bits, 625 bytes) helps common queries but costs Bloom space for absent and rare queries. One small, safe tweak is to make 4-gram exact bitmap bits cheaper by preferring grams whose frequency is near 50%. A bitmap bit pays off most when the gram is in about half the partitions, since that bit has the most information. Currently the program takes the top-M most frequent grams, which are mostly ~90%-frequency grams carrying little information.
+
+I select bitmap grams by frequency score, preferring grams with counts closest to the middle. Grams not chosen go to the Bloom filter, which stays sound.
+
+<NAME>
+bitmap_select_by_entropy</NAME>
+
+<DESCRIPTION>
+Choose the exact-bitmap 4-grams by binary entropy of their partition frequency instead of raw frequency. Very frequent grams carry little pruning information; mid-frequency grams give the most information per bit. Very frequent ones are still in the Bloom filter if not stopped, so the change is sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    order = np.argsort(-rc, kind="stable")[:M]
+=======
+    p = rc / len(sampled)
+    ent = -(p * np.log2(p) + (1 - p) * np.log2(np.maximum(1 - p, 1e-9)))
+    order = np.argsort(-ent, kind="stable")[:M]
+>>>>>>> REPLACE
+</DIFF>

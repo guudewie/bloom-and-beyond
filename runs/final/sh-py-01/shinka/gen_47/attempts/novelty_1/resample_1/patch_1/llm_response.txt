@@ -1,0 +1,19 @@
+<NAME>
+lower_low_threshold</NAME>
+
+<DESCRIPTION>
+This is a small parameter change: lower LOW from 0.35 to 0.15, so 4-grams found in 15% to 99% of partitions get a dedicated bit each instead of sharing the hashed Bloom filter.
+
+- **Why it should help:** these mid-frequency grams are the ones that decide medium and common queries. An exact bit per gram has no false positives for them. Moving them out also lowers the fill of the Bloom filter that holds the rare grams.
+- **Cost:** a larger shared list, which charges more bytes against every partition's budget, and a longer exact bitmap in each summary.
+- **Uncertainty:** I have not measured the net effect. Earlier runs at 0.30 and 0.35 scored about the same, so this tests a clearly lower value.
+- **Soundness:** unchanged, because every gram is either in the stop-list, in the exact bitmap, or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.35
+=======
+LOW = 0.15
+>>>>>>> REPLACE
+</DIFF>

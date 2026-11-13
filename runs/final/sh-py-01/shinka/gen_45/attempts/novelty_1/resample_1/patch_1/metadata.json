@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bitmap_bloom_plus_frequent6grams",
+  "patch_description": "The current summary has three parts. A stop-list drops 4-grams found in at least 99% of partitions. An exact bitmap covers the 20,000 most frequent remaining 4-grams. A one-hash Bloom filter holds the rest.\n\nIts weak spot is order. Common and medium queries are built from frequent 4-grams, and those are present in most partitions somewhere, just not side by side. That is the \"order\" limit of an n-gram filter.\n\nThis version adds order information where it helps. Into the same Bloom filter it also inserts 6-grams whose three overlapping 4-grams are all bitmap grams. A frequent 6-gram made of frequent 4-grams then becomes a much more selective key. A partition holding all the pieces at unrelated places can be skipped.\n\nThe query applies the same rule, so the check stays sound:\n- It checks every 6-gram window whose three 4-grams are all bitmap grams.\n- The text side computes per-position bitmap membership and inserts exactly those 6-grams.\n\nThe 6-grams use a separate hash constant from the 4-grams. This adds load to the Bloom filter, so it trades some rare-gram precision for order evidence. Training is unchanged, and so is the budget arithmetic.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:05:20.434022",
+  "llm_cost": 0.096612,
+  "llm_model": "claude-opus-5-5"
+}

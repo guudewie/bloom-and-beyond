@@ -1,0 +1,14 @@
+{
+  "generation": 67,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq4_plus_bloom_tuned",
+  "patch_description": "This keeps the best known architecture and organizes it into stages, each with one job:\n\n- **Shared summary.** train() learns three things and returns them as the shared summary:\n  - a stop-list of 4-grams found in at least 99% of partitions;\n  - an exact bitmap index for 4-grams found in 30-99% of partitions;\n  - a curated set of mid-frequency 6-grams.\n- **Storage.** The shared summary is stored compactly: the 4-gram codes as uint32 and the 6-gram codes as 6 bytes each.\n- **Bloom filter.** The remaining rare 4-grams go into a Bloom filter. Its hash count k is chosen adaptively per partition and capped at 3.\n- **Hashing.** The hashes come from a single 64-bit hash with double hashing, so may_contain does less work per lookup.\n- **6-gram limit.** MAX6 is raised modestly to 12000, because answering time leaves headroom (73.9 of 150 core-seconds).\n\nThe program is sound because:\n- every non-stop 4-gram of the partition is recorded, either in the exact bitmap or in the Bloom filter;\n- every curated 6-gram is recorded exactly.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:15:15.568164",
+  "llm_cost": 0.094652,
+  "llm_model": "claude-opus-5-5"
+}

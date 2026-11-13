@@ -1,0 +1,20 @@
+<NAME>
+lower_low_threshold</NAME>
+
+<DESCRIPTION>
+This lowers the cut-off for the exact frequent-gram bitmap from 30% to 22% of partitions, so more medium-frequency 4-grams get their own exact bit instead of a slot in the Bloom filter. This is a parameter tweak, not a new design; earlier programs tuned LOW to 0.30 and 0.32, so any gain will probably be small, and the score could even drop.
+
+The reasoning compares the cost of the two places a gram can go:
+- **In the Bloom filter**, a gram with partition frequency p is inserted into about a fraction p of summaries. Each insertion costs roughly 1.44 bits of filter capacity, and it raises the false-positive rate for the rarer grams that do the pruning.
+- **In the bitmap**, the gram costs exactly 1 bit per summary. It also adds 8 bytes to the shared summary, which is about 0.007 bits per partition. In return its answer is exact.
+
+So moving grams with p around 0.2-0.3 into the bitmap costs about the same space, removes their false positives, and takes load off the Bloom filter. The larger shared summary takes a few more bytes from every partition's budget.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.30
+=======
+LOW = 0.22
+>>>>>>> REPLACE
+</DIFF>

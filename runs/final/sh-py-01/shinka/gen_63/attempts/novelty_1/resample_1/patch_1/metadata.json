@@ -1,0 +1,14 @@
+{
+  "generation": 63,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mixed_bitmap_tuned",
+  "patch_description": "The design has three parts:\n- an exact bitmap over the most frequent non-stop 4-grams;\n- an exact bitmap over the most frequent 6-grams (excluding near-universal ones), which captures order information for common queries;\n- a Bloom filter over the remaining 4-grams.\n\nThe 6-gram bitmap is smaller (3000 entries), so more space goes to the Bloom filter and absent and rare queries should be hurt less. The 6-grams are sampled every 20th partition instead of every 40th, for better frequency estimates. The design stays sound because every check is exact membership or a Bloom test on grams that are present in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:12:56.476387",
+  "llm_cost": 0.097304,
+  "llm_model": "claude-opus-5-5"
+}

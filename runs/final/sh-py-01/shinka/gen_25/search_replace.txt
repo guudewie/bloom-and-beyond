@@ -1,0 +1,85 @@
+<NAME>
+add_frequent_5gram_bitmap</NAME>
+
+<DESCRIPTION>
+Common and medium queries are made of frequent 4-grams, so the summary cannot reject partitions that have all those 4-grams at unrelated places. This edit adds exact presence bits for frequent 5-grams.
+
+How it works:
+- **Training.** `train()` learns the 5-grams found in at least 30% of a sample of every 40th partition. It tags them with a high bit and merges them into the shared sorted frequent list.
+- **Building.** Each partition records one exact bit per listed 5-gram. Rare 5-grams are not stored anywhere, so they cost nothing.
+- **Querying.** `may_contain` checks every 5-gram of the query that is in the list, in addition to the existing 4-gram checks.
+
+The new bits partly capture n-gram adjacency, which targets the order limitation. A query 5-gram that is not in the list is never used to reject, so the change stays sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    stop = grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8")
+    freq = grams[(counts >= math.ceil(LOW * len(sampled))) &
+                 (counts < math.ceil(THRESHOLD * len(sampled)))].astype("<u8")
+    return len(stop).to_bytes(8, "little") + stop.tobytes() + freq.tobytes()
+=======
+TAG = np.uint64(1 << 62)
+LOW5 = 0.30
+STEP5 = 40
+
+
+def codes5_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - 4, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(5):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes | TAG
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    s5 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+        if i % STEP5 == 0:
+            s5.append(np.unique(codes5_of(text)))
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    stop = grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8")
+    freq = grams[(counts >= math.ceil(LOW * len(sampled))) &
+                 (counts < math.ceil(THRESHOLD * len(sampled)))].astype("<u8")
+    g5, c5 = np.unique(np.concatenate(s5), return_counts=True)
+    del s5
+    f5 = g5[(c5 >= math.ceil(LOW5 * len(sampled) * STEP / STEP5)) &
+            (c5 < math.ceil(THRESHOLD * len(sampled) * STEP / STEP5))].astype("<u8")
+    freq = np.sort(np.concatenate([freq, f5])).astype("<u8")
+    return len(stop).to_bytes(8, "little") + stop.tobytes() + freq.tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        hit = freq[at] == codes
+        fbits[at[hit]] = True
+        codes = codes[~hit]
+=======
+        hit = freq[at] == codes
+        fbits[at[hit]] = True
+        codes = codes[~hit]
+    if len(freq):
+        c5 = np.unique(codes5_of(text))
+        if len(c5):
+            at = np.minimum(np.searchsorted(freq, c5), len(freq) - 1)
+            hit = freq[at] == c5
+            fbits[at[hit]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nbytes * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nbytes * 8
+    for i in range(len(query) - 4):
+        code = int.from_bytes(query[i:i + 5], "little") | (1 << 62)
+        j = fidx.get(code)
+        if j is not None and not (summary[j >> 3] >> (j & 7)) & 1:
+            return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

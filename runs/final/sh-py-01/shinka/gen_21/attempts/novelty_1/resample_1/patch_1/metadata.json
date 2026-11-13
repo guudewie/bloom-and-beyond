@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bitmap_bloom_u4shared",
+  "patch_description": "Same as the parents: a stop-list of very common grams, an exact bitmap for the most frequent remaining grams, and a Bloom filter for the rest. The shared summary now stores grams as 4-byte integers instead of 8-byte ones, which halves its size and lowers the per-partition charge. The bitmap grows to 26000 grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:56:17.545562",
+  "llm_cost": 0.079736,
+  "llm_model": "claude-opus-5-5"
+}

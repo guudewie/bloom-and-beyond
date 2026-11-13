@@ -1,0 +1,21 @@
+<NAME>
+lower_explicit_threshold</NAME>
+
+<DESCRIPTION>
+Lower the frequency threshold for the explicit shared-indexed bitmap from 40% to 25%. A 4-gram present in at least a quarter of the partitions is stored more cheaply as one exact bit per partition than as a Bloom-filter entry. Its own test then has no false positives. Moving these grams out of the Bloom filter also unloads it, so the rarer grams that remain get fewer false positives.
+
+The extra cost is small. Each moved gram adds 8 shared bytes, spread across all 9,423 partitions, and 1 bit to every summary.
+
+Soundness is unchanged:
+- Grams on the stop-list are still skipped.
+- Grams in the explicit list are tested exactly.
+- All other grams are tested against the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.40
+=======
+LOW = 0.25
+>>>>>>> REPLACE
+</DIFF>

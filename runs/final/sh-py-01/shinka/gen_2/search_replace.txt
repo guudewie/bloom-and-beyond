@@ -1,0 +1,34 @@
+<NAME>
+add_8gram_order_keys</NAME>
+
+<DESCRIPTION>
+The 4-gram filter records which 4-grams occur but not their order. This edit adds order information by inserting each 8-gram of the partition into the same Bloom bit array, in addition to its 4-grams. An 8-gram is two adjacent 4-grams, so a query of 8 or more bytes can be ruled out when its 4-grams occur only at unrelated places. 8-grams are hashed with a different constant, so they do not collide systematically with the 4-gram positions. Queries shorter than 8 bytes check only 4-grams, so the check stays sound.
+
+This is a gamble. The extra keys fill more of the bit array, which raises false positives for the 4-gram checks. That should hurt the 6-byte queries, which have no 8-gram to check. It should help the 10- and 16-byte medium and common queries more than it costs, but I have not measured it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+=======
+    buf = np.frombuffer(text, dtype=np.uint8)
+    w = max(len(buf) - 7, 0)
+    c8 = np.zeros(w, dtype=np.uint64)
+    for j in range(8):
+        c8 |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    c8 = np.unique(c8)
+    bits = np.zeros(size, dtype=bool)
+    p8 = ((c8 * np.uint64(0xD6E8FEB86659FD93)) >> np.uint64(32)) % np.uint64(size)
+    bits[p8.astype(np.int64)] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+=======
+    for i in range(len(query) - 7):
+        code = int.from_bytes(query[i:i + 8], "little")
+        position = (((code * 0xD6E8FEB86659FD93) % (1 << 64)) >> 32) % size
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

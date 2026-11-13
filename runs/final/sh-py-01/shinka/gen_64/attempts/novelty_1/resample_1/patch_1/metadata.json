@@ -1,0 +1,14 @@
+{
+  "generation": 64,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "u4_shared_storage",
+  "patch_description": "A 4-gram code fits in 32 bits, so the shared stop-list and frequent-gram list are now stored as uint32 instead of uint64. This halves the shared summary, which leaves more bytes in every per-partition summary. The frequent-gram threshold LOW goes from 0.25 to 0.3, between the two prior settings, so the explicit frequent-gram bitmap stays moderately sized. Soundness is unchanged: the same codes are only stored more compactly.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:14:02.658634",
+  "llm_cost": 0.050936,
+  "llm_model": "claude-opus-5-5"
+}

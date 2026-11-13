@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "minimizer_pairs",
+  "patch_description": "The filter is about 60% full, which causes most false positives. This change stores only the minimizers of each pair of adjacent 4-grams, ranked by a hash, instead of every 4-gram. Stop-listed 4-grams get the maximum rank, so they are rarely chosen. Only about 2/3 of the distinct 4-grams are stored, so the filter fills less and gives fewer false positives.\n\nThe query check is sound. Every pair of adjacent 4-grams in the query is also a pair of adjacent 4-grams in the text. The partition's summary therefore holds that pair's minimizer, unless the minimizer is a stop-listed gram, and those are skipped at query time. Queries shorter than 5 bytes (fewer than two 4-grams) fall back to the whole-gram check when they are exactly 4 bytes long; shorter queries return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:35.703777",
+  "llm_cost": 0.06324,
+  "llm_model": "claude-opus-5-5"
+}

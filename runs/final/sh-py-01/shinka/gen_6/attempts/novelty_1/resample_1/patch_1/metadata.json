@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_common_bitmap_plus_bloom",
+  "patch_description": "The summary now has two parts with different jobs.\n\n- **Exact bitmap for frequent 4-grams.** train() learns two lists from the shared statistics:\n  - a stop-list of 4-grams found in at least 99% of partitions;\n  - the next 16,000 most frequent 4-grams.\n\n  Each summary stores one exact presence bit per entry of the second list (2,000 bytes). These are the 4-grams that make common and medium queries hard to prune. They give no false positives here, and they no longer crowd the Bloom filter.\n- **Bloom filter for the rare 4-grams.** The rest of the budget holds a Bloom filter over the remaining, rarer 4-grams of the partition. That filter now carries far fewer items, so its false-positive rate drops.\n\nmay_contain answers soundly:\n- it ignores stop-list grams;\n- it checks bitmap grams exactly;\n- it checks all other grams in the Bloom filter.\n\nA query shorter than 4 bytes gets True.\n\nThe shared summary is about 130 KB, which costs 14 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:51:06.090125",
+  "llm_cost": 0.068436,
+  "llm_model": "claude-opus-5-5"
+}

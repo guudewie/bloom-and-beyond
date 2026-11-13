@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compact_shared_u32_bitmap",
+  "patch_description": "The shared summary now stores 4-grams as uint32 instead of uint64, which halves its size. The space saved pays for a larger exact bitmap of frequent grams (M=24000). A 4-gram fits exactly in 32 bits, so nothing is lost. The bitmap gives exact presence bits for the grams that cause most false positives in the hashed filter. Rarer grams still go into a one-hash Bloom filter. Parsing is centralised in one function that widens the arrays to uint64, and may_contain caches the lookup structures per shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:53:42.505488",
+  "llm_cost": 0.080584,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_explicit_threshold",
+  "patch_description": "Lower the frequency threshold for the explicit shared-indexed bitmap from 40% to 25%. A 4-gram present in at least a quarter of the partitions is stored more cheaply as one exact bit per partition than as a Bloom-filter entry. Its own test then has no false positives. Moving these grams out of the Bloom filter also unloads it, so the rarer grams that remain get fewer false positives.\n\nThe extra cost is small. Each moved gram adds 8 shared bytes, spread across all 9,423 partitions, and 1 bit to every summary.\n\nSoundness is unchanged:\n- Grams on the stop-list are still skipped.\n- Grams in the explicit list are tested exactly.\n- All other grams are tested against the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:51:00.852904",
+  "llm_cost": 0.0474,
+  "llm_model": "claude-opus-5-5"
+}

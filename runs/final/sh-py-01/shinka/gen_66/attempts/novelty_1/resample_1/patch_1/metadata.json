@@ -1,0 +1,14 @@
+{
+  "generation": 66,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_wider_vocab",
+  "patch_description": "This is a small, low-risk change to the current two-tier design, not a new algorithm. The design keeps an exact per-gram bitmap for frequent 4-grams and a Bloom filter for the rest; I widen the bitmap and give it better statistics.\n\nThe reasoning is that a 4-gram present in a sizeable share of partitions is cheaper to record exactly than to hash. In the exact bitmap it costs exactly one bit and never collides with anything. In the Bloom filter it raises the false-positive rate for the rare grams, and those are the grams that actually prove queries absent.\n\nChanges:\n- **More grams go to the exact bitmap.** The lower frequency threshold `LOW` drops from 0.35 to 0.30. This pulls more mid-frequency grams out of the Bloom filter and makes it sparser.\n- **Shared summary stays compact.** It is still stored as 4-byte values, so the per-partition budget charge stays small.\n- **More accurate frequency estimates.** Training samples every 5th partition instead of every 10th.\n\nThe change is sound because the query path is untouched:\n- Stop-list grams are ignored.\n- Bitmap grams are checked exactly.\n- All other grams go through the Bloom filter.\n\nSo no partition containing the query can be skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:15:06.170196",
+  "llm_cost": 0.090004,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "frequent_5gram_bitmap",
+  "patch_description": "Add a second exact bitmap over frequent 5-grams, those found in 40-95% of the sampled training partitions. This partly fixes the order limit: a common query's 4-grams can all be present while one of its 5-grams is missing. The bitmap records exactly which of these 5-grams occur, so a 0 bit proves the query absent, and the check stays sound. Bloom space shrinks somewhat to pay for it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:06:09.037729",
+  "llm_cost": 0.103156,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_gram_bitmaps",
+  "patch_description": "This program adds a second summary layer that captures some of the order information a 4-gram filter loses.\n\n- **New 6-gram layer.** train() also learns a list of about 8,000 frequent 6-grams, those present in 20-90% of the sampled partitions. It keeps the ones whose partition frequency is closest to 50%, because those split the partitions most evenly and so carry the most information.\n- **Exact bit per learned 6-gram.** Each partition gets one exact bit for each learned 6-gram. These bits target medium and common queries, which are built mostly from frequent 4-grams the Bloom filter cannot distinguish.\n- **Bounded training memory.** To keep memory in check, train() samples every 20th partition for 6-grams and keeps only the 1/8 of 6-grams selected by a hash.\n- **Smaller shared summary.** The stored 4-gram stop-list and frequent list are now 4-byte values, and the 6-grams are 6 bytes each.\n- **Bloom filter.** It covers the remaining 4-grams in the leftover space, as before.\n\nSoundness is unchanged in kind:\n- A query 6-gram that is on the learned list and whose bit is clear proves the query absent.\n- An unlisted 6-gram is ignored.\n- The 4-gram logic is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:13:03.540323",
+  "llm_cost": 0.114844,
+  "llm_model": "claude-opus-5-5"
+}

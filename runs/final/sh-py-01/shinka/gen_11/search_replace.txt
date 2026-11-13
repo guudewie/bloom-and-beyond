@@ -1,0 +1,22 @@
+Increase the number of exact bitmap grams M. Right now M=16000 uses 2000 bytes of bitmap, and the shared summary costs 14 bytes per partition. The frequent grams, from about 10% to 99% partition frequency, each cost 1 bit exactly instead of polluting the Bloom filter. Grams that occur in more partitions benefit the most.
+
+Raising M to 24000 costs:
+- 3000 bytes of bitmap per partition;
+- 64 KB more shared, which is about 7 more bytes per partition.
+
+What remains for the Bloom filter is about 3200 bytes, or 25.6k bits, for the remaining rarer grams. This is a tradeoff and the result is uncertain. Grams ranked 16k-24k probably have partition frequency of about 10-20%, so on average each partition holds roughly 1200 of them. Moving them out of the Bloom filter saves roughly 1200 hashed bits but costs 8000 exact bits. That is net negative.
+
+A better option is to drop the stop-list threshold from 0.99 to 0.9. Grams found in at least 90% of partitions are nearly always present, so the bitmap bits they occupy could almost all be removed. The skip potential lost is tiny. However, fewer grams then become checkable, so this change also has unclear value.
+
+I'll try a modest M of 20000 instead.
+
+<NAME>
+bitmap_m20000</NAME>
+<DESCRIPTION>Expand the exact-bitmap gram set to 20000 grams, so more frequent grams get one exact bit each instead of a hashed Bloom position.</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+M = 16000  # exact bitmap grams
+=======
+M = 20000  # exact bitmap grams
+>>>>>>> REPLACE
+</DIFF>

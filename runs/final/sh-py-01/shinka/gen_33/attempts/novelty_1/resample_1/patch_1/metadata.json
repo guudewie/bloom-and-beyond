@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "frequent_6gram_bitmap",
+  "patch_description": "Adds a second exact bitmap, which targets the order limit for medium and common queries. Train learns the list of 6-grams found in 25-99% of a sample of partitions. Each summary then stores one bit per learned 6-gram, saying whether that 6-gram occurs in the partition. The bits come out of the Bloom filter's space.\n\nQueries of 6 bytes or more often consist of frequent 4-grams that together rule nothing out. Such a query can still contain a frequent 6-gram that is missing from the partition, and the new bitmap proves the query absent in that case.\n\nSoundness: a 6-gram that is not on the shared list is simply not checked, so no partition that contains the query can be skipped.\n\nCost and limits:\n- I have not measured how many 6-grams reach the 25% threshold. Each one costs a bit of Bloom space in every summary, so if the list is long it raises the false positives of the existing 4-gram filter.\n- Training memory: train collects each sampled partition's unique 6-grams before counting them. It samples every 40th partition (about 235 partitions) to keep this to a couple of hundred MB.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:00:25.114755",
+  "llm_cost": 0.097696,
+  "llm_model": "claude-opus-5-5"
+}

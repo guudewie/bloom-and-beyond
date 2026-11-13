@@ -1,0 +1,51 @@
+<NAME>
+order_8grams_of_stopwords</NAME>
+
+<DESCRIPTION>
+Stop-listed 4-grams currently say nothing, so queries made mostly of very common text are rarely ruled out. This change adds order information for exactly that text. For every text position where the 4-gram at i and the 4-gram at i+4 are both on the stop-list, the 8-gram at i is also inserted into the Bloom filter, under its own hash tag.
+
+may_contain checks every 8-byte query window whose two halves are both stop grams. This is sound: the same rule decides insertion from the 8 bytes alone, so any such window that occurs in the text was inserted. That lets two very common 4-grams that occur in the partition, but never next to each other, rule it out.
+
+The risk is that the extra items take space in the filter; k is adapted to the total number of items.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    size = total - nb - 8
+=======
+        codes = codes[~hit]
+    if len(stop):
+        allc = codes_of(text)
+        if len(allc) > 4:
+            at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+            isst = stop[at] == allc
+            m = isst[:-4] & isst[4:]
+            a = allc[:-4][m]
+            b = allc[4:][m]
+            e = np.unique((a | (b << np.uint64(32))) ^ np.uint64(0x5bd1e9955bd1e995))
+            codes = np.concatenate([codes, e])
+    size = total - nb - 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+=======
+    M64 = (1 << 64) - 1
+    for i in range(len(query) - 7):
+        a = int.from_bytes(query[i:i + 4], "little")
+        b = int.from_bytes(query[i + 4:i + 8], "little")
+        if a in stop and b in stop:
+            code = (a | (b << 32)) ^ 0x5bd1e9955bd1e995
+            for constant in consts:
+                position = (((code * constant) & M64) >> 32) % size
+                if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+>>>>>>> REPLACE
+</DIFF>

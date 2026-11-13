@@ -1,0 +1,26 @@
+<NAME>
+low_threshold_032</NAME>
+
+<DESCRIPTION>
+This is a small retune, not a new design. It sets the lower cutoff for the exact frequent-gram bitmap to 0.32.
+
+Earlier runs on these programs tested three values:
+
+| LOW  | Score  |
+|------|--------|
+| 0.25 | 0.8204 |
+| 0.30 | 0.8237 |
+| 0.35 | 0.8213 |
+
+0.30 scored best, and 0.32 sits between the two best runs, so it may gain a little. The tradeoff behind it: a lower cutoff gives more frequent 4-grams their own exact bit, which helps common queries. It also makes the bitmap and the shared summary larger, leaving fewer bits for the Bloom filter that holds every other 4-gram.
+
+The adaptive choice of the number of hash functions stays as it is. Expect at most a small gain; this does not address the order and frequency limits that cap the n-gram filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+=======
+LOW = 0.32
+>>>>>>> REPLACE
+</DIFF>

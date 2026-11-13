@@ -1,0 +1,54 @@
+<NAME>
+common_pair_8grams</NAME>
+
+<DESCRIPTION>
+The current filter cannot rule anything out with 4-grams that are on the stop-list or in the frequent-gram bitmap. Most such 4-grams occur in nearly every partition, so they prove nothing on their own. This change records some order information for them.
+
+**Build.** At every text position where both the 4-gram there and the 4-gram 4 bytes later are common (on the stop-list or the frequent list), the full 8-gram is also inserted into the same Bloom filter. The number of hash functions k already adapts to how many items the filter holds.
+
+**Query.** For each 8-byte window of the query whose two halves are both common, may_contain checks that 8-gram in the filter.
+
+**Soundness.** If the query occurs in the partition, every such 8-gram of the query also occurs in the partition with both halves common, so it was inserted. The check can therefore never wrongly skip a partition.
+
+**Expected effect.** This mainly targets medium and common queries of 10 and 16 bytes. The trade-off is a heavier load on the Bloom filter, which raises its false-positive rate for the other queries.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    nb = (len(freq) + 7) // 8 * 8
+=======
+    allc = codes_of(text)
+    common = np.sort(np.concatenate([stop, freq])) if (len(stop) + len(freq)) else None
+    pairs = np.zeros(0, dtype=np.uint64)
+    if common is not None and len(allc) > 4:
+        at = np.minimum(np.searchsorted(common, allc), len(common) - 1)
+        isc = common[at] == allc
+        m = isc[:-4] & isc[4:]
+        pairs = np.unique(allc[:-4][m] | (allc[4:][m] << np.uint64(32)))
+    nb = (len(freq) + 7) // 8 * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    size = total - nb - 8
+=======
+        codes = codes[~hit]
+    codes = np.concatenate([codes, pairs])
+    size = total - nb - 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    consts = CONSTANTS[:k]
+    for i in range(len(query) - N + 1):
+=======
+    consts = CONSTANTS[:k]
+    for i in range(len(query) - 7):
+        c1 = int.from_bytes(query[i:i + 4], "little")
+        c2 = int.from_bytes(query[i + 4:i + 8], "little")
+        if (c1 in stop or c1 in fidx) and (c2 in stop or c2 in fidx):
+            code = c1 | (c2 << 32)
+            for constant in consts:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

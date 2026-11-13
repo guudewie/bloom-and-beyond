@@ -1,0 +1,14 @@
+{
+  "generation": 62,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_freq_bitmap_u4_shared",
+  "patch_description": "This is the exact-bitmap design from the prior programs:\n- **Stop-list:** 4-grams found in at least 99% of partitions are ignored.\n- **Exact bitmap:** 4-grams found in 35-99% of partitions each get one bit in a bitmap indexed by their position in a shared sorted list. These lookups have no false positives.\n- **Bloom filter:** all other 4-grams go into a Bloom filter whose number of hash functions k is chosen per partition. The value of k is stored in the summary's first byte.\n\nThe only parameter change from the current program is storing the shared lists as 4-byte values instead of 8-byte values. This roughly halves the shared summary and frees 8 bytes in each partition summary.\n\nSoundness is unchanged:\n- Every non-stop 4-gram of the partition is recorded, either in the exact bitmap or the Bloom filter.\n- A query of fewer than 4 bytes has no 4-grams to check, so it always returns True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:12:49.727883",
+  "llm_cost": 0.0767,
+  "llm_model": "claude-opus-5-5"
+}

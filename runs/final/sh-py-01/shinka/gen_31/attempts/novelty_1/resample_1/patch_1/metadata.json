@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_hybrid_filter",
+  "patch_description": "The summary keeps the same two-tier layout: an exact bitmap over the most frequent non-stop 4-grams, followed by a hashed filter for the remaining 4-grams. What changes is that the hashed filter now adapts to each partition.\n\n- **Per-partition hash count.** `build` counts the partition's remaining 4-grams and picks the number of hash functions that minimises false positives for that load: k \u2248 (bits / count) \u00b7 ln 2, clamped to 1-6. It stores k in a one-byte header.\n- **Effect.** Small or repetitive partitions get several hash functions and far fewer false positives. Dense partitions keep k = 1, as before.\n- **Hash positions.** Positions use double hashing, h1 + i\u00b7h2, from two multiplicative hashes.\n- **Lookup.** `may_contain` reads k from the header and tests all k bits. A missing bit returns False.\n- **Soundness.** It is unchanged: a query is ruled out only by one of its 4-grams being provably absent. Queries shorter than 4 bytes have no 4-grams to test, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:59:42.638306",
+  "llm_cost": 0.092608,
+  "llm_model": "claude-opus-5-5"
+}

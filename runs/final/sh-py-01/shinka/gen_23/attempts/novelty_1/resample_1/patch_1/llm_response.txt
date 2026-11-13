@@ -1,0 +1,40 @@
+<NAME>
+u4_shared_m24k
+</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design. It changes two settings.
+
+1. **Smaller shared summary.** The shared summary now stores its 4-gram codes as 4-byte integers instead of 8-byte ones, which is lossless because a 4-gram fits in 32 bits. This roughly halves the shared summary. Each partition is charged ceil(len(shared) / 9,423) bytes for it, so the halving gives back several bytes of every partition's budget for the hashed filter.
+
+2. **Larger exact bitmap.** M rises from 20,000 to 24,000. These frequent 4-grams are each recorded as one exact bit per partition, which costs less than letting them set bits in the hashed filter.
+
+I expect a small gain at best. Earlier runs are mixed:
+- M=22,000 with 8-byte codes scored slightly above M=20,000.
+- M=30,000 with 4-byte codes scored lower.
+
+M=24,000 is untested between those.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 20000  # exact bitmap grams
+=======
+M = 24000  # exact bitmap grams
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(bm)], dtype="<u8")
+    return np.concatenate([head, stop, bm]).astype("<u8").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    head = np.array([len(stop), len(bm)], dtype=np.uint64)
+    return np.concatenate([head, stop, bm]).astype("<u4").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bitmap4_plus_bitmap5",
+  "patch_description": "Exact per-partition bitmaps for frequent 4-grams plus the most informative (near-50% frequency) 5-grams, giving order information for common queries; the remaining 4-grams go into a Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:54:55.670320",
+  "llm_cost": 0.087624,
+  "llm_model": "claude-opus-5-5"
+}

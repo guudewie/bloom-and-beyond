@@ -1,0 +1,128 @@
+{
+  "run": "sh-py-01",
+  "method": "shinka",
+  "arm": "python",
+  "seed": 1,
+  "split": "train",
+  "scorer": "modal",
+  "budget_usd": 5.0,
+  "models": {
+    "claude-opus-5-5": {
+      "route": "api",
+      "effort": "low",
+      "max_tokens": 64000,
+      "timeout": 600,
+      "cache": "none"
+    },
+    "claude-sonnet-5-5": {
+      "route": "api",
+      "effort": "medium",
+      "max_tokens": 64000,
+      "timeout": 600,
+      "cache": "none"
+    },
+    "claude-haiku-5-5": {
+      "route": "cli",
+      "effort": "low",
+      "timeout": 300,
+      "cache": "none"
+    }
+  },
+  "config": {
+    "budget_usd": 5.0,
+    "generations": 500,
+    "models": {
+      "claude-opus-5-5": {
+        "route": "api",
+        "effort": "low",
+        "max_tokens": 64000,
+        "timeout": 600,
+        "cache": "none"
+      },
+      "claude-sonnet-5-5": {
+        "route": "api",
+        "effort": "medium",
+        "max_tokens": 64000,
+        "timeout": 600,
+        "cache": "none"
+      },
+      "claude-haiku-5-5": {
+        "route": "cli",
+        "effort": "low",
+        "timeout": 300,
+        "cache": "none"
+      }
+    },
+    "runner": {
+      "max_evaluation_jobs": 4,
+      "max_proposal_jobs": 6,
+      "max_db_workers": 2
+    },
+    "evo": {
+      "llm_models": [
+        "claude-opus-5-5"
+      ],
+      "llm_dynamic_selection": "fixed",
+      "novelty_llm_models": null,
+      "embedding_model": null,
+      "use_text_feedback": true
+    },
+    "db": {
+      "num_islands": 2,
+      "archive_size": 40
+    }
+  },
+  "port": 55698,
+  "started": "2026-11-13T16:48:11+00:00",
+  "commit": "35cb49a131cc312a60ee772fcf4af0df7a93bdd2",
+  "uncommitted": [
+    "?? runs/final/sh-py-01.log",
+    "?? runs/final/sh-py-01/",
+    "?? runs/final/sh-py-02.log",
+    "?? runs/final/sh-py-02/",
+    "?? runs/final/sh-py-03.log",
+    "?? runs/final/sh-py-03/"
+  ],
+  "routes": [
+    "api"
+  ],
+  "versions": {
+    "shinka": "0.0.7",
+    "anthropic": "2.3.0"
+  },
+  "ended": "2026-11-13T17:17:39+00:00",
+  "summary": {
+    "programs": 69,
+    "best_fitness": 0.8323871888023272,
+    "scoring_failures": 0,
+    "failed_proposals": {},
+    "cpus": {
+      "GenuineIntel 6/85": 5,
+      "AuthenticAMD 25/1": 59,
+      "AuthenticAMD 23/49": 2,
+      "GenuineIntel 6/143": 1,
+      "GenuineIntel 6/106": 2
+    },
+    "images": [
+      "im-S3MeFeCBDKc1T7OAmtkHS5"
+    ],
+    "model_calls": 68,
+    "failed_model_calls": 0,
+    "tokens": {
+      "claude-opus-5-5": {
+        "input_tokens": 564006,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 149097,
+        "thinking_tokens": 39753
+      }
+    },
+    "cost_by_model_usd": {
+      "claude-opus-5-5": 5.238
+    },
+    "cost_usd": 5.238,
+    "embeddings_usd": 0.0,
+    "cli_cost_usd": null,
+    "over_budget_usd": 0.238
+  }
+}

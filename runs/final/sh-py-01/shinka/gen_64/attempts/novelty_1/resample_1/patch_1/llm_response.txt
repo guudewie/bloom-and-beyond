@@ -1,0 +1,28 @@
+<NAME>
+u4_shared_storage
+</NAME>
+
+<DESCRIPTION>
+A 4-gram code fits in 32 bits, so the shared stop-list and frequent-gram list are now stored as uint32 instead of uint64. This halves the shared summary, which leaves more bytes in every per-partition summary. The frequent-gram threshold LOW goes from 0.25 to 0.3, between the two prior settings, so the explicit frequent-gram bitmap stays moderately sized. Soundness is unchanged: the same codes are only stored more compactly.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+=======
+LOW = 0.3
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8", offset=8)
+    return arr[:ns], arr[ns:]
+=======
+    arr = np.frombuffer(shared, dtype="<u4", offset=8).astype(np.uint64)
+    return arr[:ns], arr[ns:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return len(stop).to_bytes(8, "little") + stop.tobytes() + freq.tobytes()
+=======
+    return (len(stop).to_bytes(8, "little") + stop.astype("<u4").tobytes()
+            + freq.astype("<u4").tobytes())
+>>>>>>> REPLACE
+</DIFF>

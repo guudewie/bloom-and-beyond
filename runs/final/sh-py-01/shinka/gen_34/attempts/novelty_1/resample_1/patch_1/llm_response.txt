@@ -1,0 +1,89 @@
+<NAME>
+common_6gram_order</NAME>
+
+<DESCRIPTION>
+The 4-gram filter records which 4-grams occur but not their order. That hurts most on queries built only from frequent 4-grams: the stop-list makes them free to look up but useless for pruning, and in the medium and common groups they are the bulk of the query. This edit adds a little order information.
+
+**Build.** For every 6-gram whose three 4-grams are all frequent or stop-listed, the partition inserts that 6-gram into the existing Bloom filter.
+- These 6-grams get a marker bit (bit 62) so their keys never collide with 4-gram keys.
+- The number of hash functions k is chosen from the combined count of rare 4-grams and these 6-grams.
+
+**Query.** `may_contain` checks the same 6-grams: every query window where all three 4-grams are common.
+- A missing bit proves that 6-byte sequence is absent, so the partition can be skipped.
+
+**Soundness.** Build and query apply the identical "all three 4-grams common" test to the same 6-byte windows, both against the shared stop and frequent lists. So any 6-gram the query checks would have been inserted if it occurred in the partition, and no containing partition is ever skipped.
+
+**Risk.** The extra keys raise the filter's load, which may cost some pruning on absent queries.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    size = total - nb - 8
+=======
+        codes = codes[~hit]
+    buf = np.frombuffer(text, dtype=np.uint8)
+    allc = codes_of(text)
+    if len(allc) >= 3:
+        comm = np.zeros(len(allc), dtype=bool)
+        for arr in (stop, freq):
+            if len(arr):
+                at = np.minimum(np.searchsorted(arr, allc), len(arr) - 1)
+                comm |= arr[at] == allc
+        ok = comm[:-2] & comm[1:-1] & comm[2:]
+        w = len(allc) - 2
+        c6 = np.zeros(w, dtype=np.uint64)
+        for j in range(6):
+            c6 |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+        c6 = np.unique(c6[ok]) | np.uint64(1 << 62)
+        codes = np.concatenate([codes, c6])
+    size = total - nb - 8
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    consts = CONSTANTS[:k]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = fidx.get(code)
+        if j is not None:
+            if not (summary[1 + (j >> 3)] >> (j & 7)) & 1:
+                return False
+            continue
+=======
+    consts = CONSTANTS[:k]
+    common = []
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            common.append(True)
+            continue
+        j = fidx.get(code)
+        if j is not None:
+            common.append(True)
+            if not (summary[1 + (j >> 3)] >> (j & 7)) & 1:
+                return False
+            continue
+        common.append(False)
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+            if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+            if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    for i in range(len(common) - 2):
+        if common[i] and common[i + 1] and common[i + 2]:
+            code = int.from_bytes(query[i:i + 6], "little") | (1 << 62)
+            for constant in consts:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

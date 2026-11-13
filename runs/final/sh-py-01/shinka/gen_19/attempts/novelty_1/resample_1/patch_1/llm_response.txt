@@ -1,0 +1,15 @@
+<NAME>
+raise_low_threshold</NAME>
+
+<DESCRIPTION>
+The exact bitmap section costs one bit per frequent gram in every partition. Raising LOW from 0.25 to 0.30 helped slightly in an earlier version, so this edit raises it to 0.35. That moves fewer moderately common grams into the exact section, shrinks the shared summary and the per-partition bitmap, and gives the adaptive-k Bloom filter more bits. This is a small tuning step, not a new design.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+=======
+LOW = 0.35
+>>>>>>> REPLACE
+
+</DIFF>
