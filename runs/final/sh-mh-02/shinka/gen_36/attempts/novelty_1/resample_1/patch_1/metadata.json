@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_dict_4_6_8grams",
+  "patch_description": "The program is restructured into three parts.\n\n**Shared summary: a tiered gram dictionary.** train() builds a dictionary of 4-grams, 6-grams and 8-grams. Each dictionary gram gets one exact bit per partition, so it has no false positives. 6-grams and 8-grams catch co-occurrence, which helps longer and common queries; 4-grams cover the short queries.\n\n**Bloom filter: only grams that are rare across partitions.** Grams outside the dictionary go into a 4-gram Bloom filter, minus the stop-list.\n\n**Merging counts during training.** Counts are merged in batches, which keeps memory bounded while training. Only grams found in at least 2 sampled partitions are kept.\n\n**Soundness.** may_contain only returns False when a dictionary bit is absent or a Bloom bit is absent. It does not consult the 4-gram stop-list or the 6/8-gram tables when the query is too short for them. Each checked gram always set its bit in build, so the program cannot skip a partition that contains the query.\n\n**Budget.** The shared summary is about 380 KB, which charges about 55 bytes per partition. That leaves about 6,195 bytes for each summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:46:12.910478",
+  "llm_cost": 0.090672,
+  "llm_model": "claude-opus-5-5"
+}

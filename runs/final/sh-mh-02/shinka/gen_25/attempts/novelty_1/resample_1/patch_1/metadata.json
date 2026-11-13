@@ -1,0 +1,14 @@
+{
+  "generation": 25,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dictionary_4and6gram",
+  "patch_description": "The summary has three parts: a stop-list, a hashed Bloom filter, and two exact bitmaps. The bitmaps target the two weak spots of a single-gram filter, order and uneven frequency.\n\n1. **Stop-list.** 4-grams found in at least 90% of partitions are left out. may_contain ignores them.\n2. **Exact 4-gram bitmap.** The 13,000 most frequent remaining 4-grams that occur in 8-90% of partitions get one bit each. These bits have no false positives.\n3. **Exact 6-gram bitmap.** The 11,000 most frequent 6-grams that occur in at most 80% of partitions get one bit each.\n   - A frequent 6-gram captures some order: it can only be present if its letters appear next to each other.\n   - Medium and common queries are mostly made of stop-listed or very frequent 4-grams, which rule nothing out. Their frequent 6-grams are recorded exactly, so they can still prune.\n4. **Bloom filter.** All other 4-grams go into a one-hash Bloom filter that fills the rest of the budget.\n\n**Soundness.** may_contain returns False only when a dictionary bit is clear or a Bloom bit is clear. Each of those bits was set for every gram that occurs in the partition, so a partition containing the query is never skipped.\n\n**Training memory.** Counting every distinct 6-gram over the sample would not fit in memory. Train streams the partitions, samples 6-grams from every 20th one, and merges the counts every 30 samples while pruning singletons. The counts are only approximate, but that affects which grams are chosen, never soundness.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:42:22.328903",
+  "llm_cost": 0.11508,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,55 @@
+<NAME>
+stopgram_pair_8grams</NAME>
+
+<DESCRIPTION>
+The stop-listed 4-grams (in at least 90% of partitions) carry no information under the current filter. This edit adds 8-grams to the same bit array, using a different hash constant, but only 8-grams made of two adjacent stop-listed 4-grams.
+
+- **Why it should help:** common queries are often made largely of frequent grams, and those currently give the filter nothing to check. Adding these 8-grams gives them some order information, since an 8-gram records which two frequent 4-grams appear next to each other.
+- **Soundness:** every such 8-gram in the text is inserted. A query only tests an 8-gram when both of its halves are stop grams, so that 8-gram would have been inserted in any partition that contains the query.
+
+I have not checked how much fill these extra 8-grams add to the bit array. They could raise the false positives of the regular 4-gram checks and lower the absent and rare scores, so this needs a run to confirm it is a net gain.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+    stop = np.frombuffer(shared, dtype="<u8")
+    bits = np.zeros(size, dtype=bool)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        isstop = stop[at] == codes
+        if len(codes) > 4:
+            pair = isstop[:-4] & isstop[4:]
+            c8 = codes[:-4][pair] | (codes[4:][pair] << np.uint64(32))
+            c8 = np.unique(c8)
+            pos8 = ((c8 * np.uint64(PAIRC)) >> np.uint64(32)) % np.uint64(size)
+            bits[pos8.astype(np.int64)] = True
+        codes = codes[~isstop]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - 7):
+        a = int.from_bytes(query[i:i + 4], "little")
+        b = int.from_bytes(query[i + 4:i + 8], "little")
+        if a in stop and b in stop:
+            code = a | (b << 32)
+            position = (((code * PAIRC) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONSTANTS = (
+=======
+PAIRC = 0xD6E8FEB86659FD93
+CONSTANTS = (
+>>>>>>> REPLACE
+</DIFF>

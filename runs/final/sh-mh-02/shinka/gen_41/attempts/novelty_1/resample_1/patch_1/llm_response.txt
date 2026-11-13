@@ -1,0 +1,34 @@
+<NAME>
+larger_exact_mid_bitmap</NAME>
+
+<DESCRIPTION>
+Widen the exact bitmap that the shared summary defines for mid-frequency 4-grams. Today the summary has two parts: a bitmap with one bit per 4-gram in a trained list of mid-frequency grams, and a Bloom filter for the remaining grams after the stop-list. The bitmap is exact, so its bits never collide; the Bloom filter is quite full and gives false positives. Moving more of the frequent-but-not-ubiquitous grams into the bitmap does two things:
+- Those grams get exact answers.
+- Fewer grams are left for the Bloom filter, so it is less full and gives fewer false positives.
+
+The changes:
+- Train on a denser sample: every 5th partition instead of every 10th.
+- Lower the bitmap's frequency floor MID_LO from 0.1 to 0.05.
+- Raise the list cap MID_CAP from 22,000 to 30,000.
+
+Cost: the larger list adds about 32 KB to the shared summary, which charges about 5 more bytes against every per-partition summary.
+
+Expected effect: modest. The two prior runs tried MID_LO 0.06 and 0.04 with caps of 26,000 and scored 0.5225 and 0.5230, against 0.5223 for the current program.
+
+Soundness is unchanged: a partition is still skipped only when one of the query's 4-grams is provably missing.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+=======
+STEP = 5
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID_LO = 0.1
+MID_CAP = 22000
+=======
+MID_LO = 0.05
+MID_CAP = 30000
+>>>>>>> REPLACE
+</DIFF>

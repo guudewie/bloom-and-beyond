@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "u4_dict_bigger",
+  "patch_description": "Exact-bit dictionary of mid-frequency 4-grams stored compactly as uint32 in the shared summary, which allows a larger dictionary (30k entries) at about the same per-partition charge, plus a Bloom filter for the remaining grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:40:37.342272",
+  "llm_cost": 0.078132,
+  "llm_model": "claude-opus-5-5"
+}

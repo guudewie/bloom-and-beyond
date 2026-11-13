@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "big4dict_8gram_hybrid",
+  "patch_description": "This crossover combines the inspiration program's large exact 4-gram dictionary with the current program's compact shared format and its hashed 8-gram dictionary. The 4-gram dictionary grows to 20,000 entries, the 6-gram dictionary is dropped, and the 8-gram dictionary grows to 12,000 entries. A Bloom filter with an adaptive number of hash functions covers the remaining 4-grams. All tables are stored as u4 values to keep the per-partition charge for the shared summary small.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:56:50.604561",
+  "llm_cost": 0.12458,
+  "llm_model": "claude-opus-5-5"
+}

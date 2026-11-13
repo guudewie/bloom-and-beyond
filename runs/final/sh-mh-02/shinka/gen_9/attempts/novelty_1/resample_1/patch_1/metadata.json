@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stop_plus_exact_band",
+  "patch_description": "This combines the two earlier ideas. The current program's exact-bit dictionary held the top 6,000 grams. Most of those are near-ubiquitous grams that are almost always present, so about 750 bytes of bits rule little out.\n\nThe new layout:\n- **Stop-list:** the 90% stop-list comes back. These grams are dropped entirely, which frees space in the Bloom filter.\n- **Exact band:** the next 8,000 most frequent grams get exact presence bits, with no false positives and no cost to the Bloom filter. These grams appear in a large share of partitions, so they matter most for medium and common queries.\n- **Bloom filter:** everything rarer goes into the Bloom filter, as before.\n\nThe shared summary stores grams as 4-byte integers rather than 8-byte ones. This keeps its size about the same as the baseline's stop-list while also carrying the dictionary.\n\nSoundness holds:\n- Stop grams are never used to skip.\n- Dictionary grams are exactly recorded.\n- All other grams go through the Bloom filter as before.\n- Queries shorter than 4 bytes have no 4-grams, so they are never skipped.\n\nI have not measured the effect; the feedback will show whether the band helps.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:37:20.583184",
+  "llm_cost": 0.082276,
+  "llm_model": "claude-opus-5-5"
+}

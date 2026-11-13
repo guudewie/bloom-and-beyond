@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 11,
+  "patch_name": "add_8gram_dictionary",
+  "patch_description": "Add a third learned dictionary, of hashed 8-grams, next to the existing 4-gram and 6-gram dictionaries. 8-grams record local order over a longer span than 4- and 6-grams. A 16-byte query whose 4-grams all occur at unrelated places in a partition can still be ruled out when one of its 8-grams is missing.\n\nEvidence from the prior programs:\n- The prior variant that had an 8-gram dictionary scored much better on long common queries: 16/common 0.486 against 0.367 here, and 10/common 0.410 against 0.301.\n- That variant had no 6-gram dictionary and lost on 6-byte queries: 6/common 0.177 against 0.290 here.\n\nThis version keeps both dictionaries, so it should get the long-query gain without the short-query loss. Expected effect is an estimate; I have not measured it.\n\nTo stay within the per-partition budget, the three dictionaries share the bits:\n\n| Dictionary | Before | After |\n|---|---|---|\n| 4-gram (DMAX) | 13,000 | 11,000 |\n| 6-gram (D6) | 11,000 | 8,000 |\n| 8-gram (D8) | none | 8,000 |\n\nThe rest of each summary is the hashed 4-gram Bloom filter, as before.\n\n8-grams are hashed to 32 bits in the same way as the 6-grams, which keeps the shared summary small. The 8-gram dictionary keeps grams seen in at least 2 and at most 80% of the sampled partitions, the most frequent first.\n\nSoundness is unchanged. `may_contain` returns False only when an 8-gram of the query matches a dictionary entry whose bit is 0, and build sets that bit for every 8-gram hash present in the partition. Hash collisions can only set extra bits, so they never cause a wrong skip.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:53:41.755430",
+  "llm_cost": 0.13892,
+  "llm_model": "claude-opus-5-5"
+}

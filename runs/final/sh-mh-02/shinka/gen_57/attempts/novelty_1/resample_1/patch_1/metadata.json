@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "stop_gram_5gram_extension",
+  "patch_description": "The current filter cannot use the 4-grams on its stop-list: they occur in at least 90% of partitions, so a query made of such 4-grams can never be ruled out. This edit extends those 4-grams by one byte.\n\n- **What train() learns.** From a 1-in-10 sample of partitions, train() collects the 5-grams whose first four bytes are a stop 4-gram. It keeps those found in 4-90% of sampled partitions, at most 10,000 of them, and adds them to the shared summary.\n- **What build() stores.** Each partition gets one exact bit per kept 5-gram, placed next to the existing exact bits for mid-frequency 4-grams. These bits need no hashing, so they have no false positives.\n- **What may_contain() checks.** When the query has a stop 4-gram followed by at least one more byte, it looks up that 5-gram's bit. If the bit is clear, the partition is skipped.\n\n**Soundness.** A bit is cleared only if build() saw that exact 5-gram absent from the partition, and 5-grams not on the shared list are never used to skip. So the check never skips a partition that contains the query.\n\n**Expected effect.** A prior program with this design scored about 0.55 against 0.523 here. Most of the gain was on medium and common queries, which are mostly made of common n-grams.\n\n**Cost.** The larger shared summary charges about 29 bytes per partition instead of 21. Answering took about 40 of 150 core-seconds in that program.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:59:22.301616",
+  "llm_cost": 0.117364,
+  "llm_model": "claude-opus-5-5"
+}

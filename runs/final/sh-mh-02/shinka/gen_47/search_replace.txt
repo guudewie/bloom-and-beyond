@@ -1,0 +1,195 @@
+<NAME>
+add_8gram_dictionary</NAME>
+
+<DESCRIPTION>
+Add a third learned dictionary, of hashed 8-grams, next to the existing 4-gram and 6-gram dictionaries. 8-grams record local order over a longer span than 4- and 6-grams. A 16-byte query whose 4-grams all occur at unrelated places in a partition can still be ruled out when one of its 8-grams is missing.
+
+Evidence from the prior programs:
+- The prior variant that had an 8-gram dictionary scored much better on long common queries: 16/common 0.486 against 0.367 here, and 10/common 0.410 against 0.301.
+- That variant had no 6-gram dictionary and lost on 6-byte queries: 6/common 0.177 against 0.290 here.
+
+This version keeps both dictionaries, so it should get the long-query gain without the short-query loss. Expected effect is an estimate; I have not measured it.
+
+To stay within the per-partition budget, the three dictionaries share the bits:
+
+| Dictionary | Before | After |
+|---|---|---|
+| 4-gram (DMAX) | 13,000 | 11,000 |
+| 6-gram (D6) | 11,000 | 8,000 |
+| 8-gram (D8) | none | 8,000 |
+
+The rest of each summary is the hashed 4-gram Bloom filter, as before.
+
+8-grams are hashed to 32 bits in the same way as the 6-grams, which keeps the shared summary small. The 8-gram dictionary keeps grams seen in at least 2 and at most 80% of the sampled partitions, the most frequent first.
+
+Soundness is unchanged. `may_contain` returns False only when an 8-gram of the query matches a dictionary entry whose bit is 0, and build sets that bit for every 8-gram hash present in the partition. Hash collisions can only set extra bits, so they never cause a wrong skip.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+HI6 = 0.80
+=======
+HI6 = 0.80
+D8 = 8000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DMAX = 13000
+=======
+DMAX = 11000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+D6 = 11000
+=======
+D6 = 8000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def h6_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 5, 0)
+    codes = np.zeros(w, dtype=np.uint64)
+    for j in range(6):
+        codes |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return np.unique((codes * np.uint64(C)) >> np.uint64(32))
+=======
+def hn_of(data: bytes, n: int) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - n + 1, 0)
+    codes = np.zeros(w, dtype=np.uint64)
+    for j in range(n):
+        codes |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return np.unique((codes * np.uint64(C)) >> np.uint64(32))
+
+
+def h6_of(data: bytes) -> np.ndarray:
+    return hn_of(data, 6)
+
+
+def _mark(table, h):
+    bits = np.zeros(((len(table) + 7) // 8) * 8, dtype=bool)
+    if len(table) and len(h):
+        at = np.minimum(np.searchsorted(table, h), len(table) - 1)
+        bits[at[table[at] == h]] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    buf6 = []
+    n6 = 0
+=======
+    buf6 = []
+    n6 = 0
+    g8 = np.zeros(0, dtype=np.uint64)
+    c8 = np.zeros(0, dtype=np.int64)
+    buf8 = []
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            buf6.append(h6_of(text))
+            n6 += 1
+=======
+            buf6.append(h6_of(text))
+            buf8.append(hn_of(text, 8))
+            n6 += 1
+            if len(buf8) >= 30:
+                g8, c8 = _merge(g8, c8, buf8)
+                buf8 = []
+                keep = c8 >= 2
+                g8, c8 = g8[keep], c8[keep]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if buf6:
+        g6, c6 = _merge(g6, c6, buf6)
+=======
+    if buf6:
+        g6, c6 = _merge(g6, c6, buf6)
+    if buf8:
+        g8, c8 = _merge(g8, c8, buf8)
+    d8 = np.zeros(0, dtype=np.uint64)
+    if n6 and len(g8):
+        ok = (c8 <= HI6 * n6) & (c8 >= 2)
+        g, cc = g8[ok], c8[ok]
+        if len(g) > D8:
+            g = g[np.argsort(-cc, kind="stable")[:D8]]
+        d8 = np.sort(g)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (len(stop).to_bytes(4, "little") + len(mg).to_bytes(4, "little")
+            + stop.astype("<u4").tobytes()
+            + mg.astype("<u4").tobytes() + d6.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    if len(shared) < 8:
+        e = np.zeros(0, dtype=np.uint64)
+        return e, e, e
+    ns = int.from_bytes(shared[:4], "little")
+    nd = int.from_bytes(shared[4:8], "little")
+    arr = np.frombuffer(shared[8:], dtype="<u4").astype(np.uint64)
+    return arr[:ns], arr[ns:ns + nd], arr[ns + nd:]
+=======
+    return (len(stop).to_bytes(4, "little") + len(mg).to_bytes(4, "little")
+            + len(d6).to_bytes(4, "little")
+            + stop.astype("<u4").tobytes()
+            + mg.astype("<u4").tobytes() + d6.astype("<u4").tobytes()
+            + d8.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    if len(shared) < 12:
+        e = np.zeros(0, dtype=np.uint64)
+        return e, e, e, e
+    ns = int.from_bytes(shared[:4], "little")
+    nd = int.from_bytes(shared[4:8], "little")
+    n6 = int.from_bytes(shared[8:12], "little")
+    arr = np.frombuffer(shared[12:], dtype="<u4").astype(np.uint64)
+    return (arr[:ns], arr[ns:ns + nd], arr[ns + nd:ns + nd + n6],
+            arr[ns + nd + n6:])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dic, d6 = _parse(shared)
+    if len(stop) and len(codes):
+=======
+    stop, dic, d6, d8 = _parse(shared)
+    if len(stop) and len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head += np.packbits(bits6, bitorder="little").tobytes()
+    dbytes += b6
+=======
+    head += np.packbits(bits6, bitorder="little").tobytes()
+    dbytes += b6
+    head += _mark(d8, hn_of(text, 8))
+    dbytes += (len(d8) + 7) // 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        s, d, d6 = _parse(shared)
+        m = {g: i for i, g in enumerate(d.tolist())}
+        for g in s.tolist():
+            m[g] = -1
+        total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+        b4 = (len(d) + 7) // 8
+        m6 = {g: i for i, g in enumerate(d6.tolist())}
+        dbytes = b4 + (len(d6) + 7) // 8
+        c = (m, dbytes, (total - dbytes) * 8, m6, b4)
+        _CACHE[shared] = c
+    m, dbytes, size, m6, b4 = c
+=======
+        s, d, d6, d8 = _parse(shared)
+        m = {g: i for i, g in enumerate(d.tolist())}
+        for g in s.tolist():
+            m[g] = -1
+        total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+        b4 = (len(d) + 7) // 8
+        m6 = {g: i for i, g in enumerate(d6.tolist())}
+        m8 = {g: i for i, g in enumerate(d8.tolist())}
+        o8 = b4 + (len(d6) + 7) // 8
+        dbytes = o8 + (len(d8) + 7) // 8
+        c = (m, dbytes, (total - dbytes) * 8, m6, b4, m8, o8)
+        _CACHE[shared] = c
+    m, dbytes, size, m6, b4, m8, o8 = c
+    if m8:
+        for i in range(len(query) - 7):
+            code = int.from_bytes(query[i:i + 8], "little")
+            j = m8.get(((code * C) & M64) >> 32)
+            if j is not None and not (summary[o8 + (j >> 3)] >> (j & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

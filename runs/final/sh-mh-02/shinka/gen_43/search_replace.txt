@@ -1,0 +1,69 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+Choose the number of hash functions for the residual 4-gram Bloom filter separately for each partition. The rule is k = round(ln2 · m/n), capped between 1 and 4, where m is the filter size in bits and n is the number of residual 4-grams. k is stored in one byte at the end of the summary.
+
+- **Why per partition:** the global grid search fixed k=1 for all partitions, which is the best compromise on average. Partitions with few distinct residual 4-grams are under-filled at k=1 and get a lower false-positive rate with more hashes. Dense partitions stay at k=1.
+- **How the hashes are made:** double hashing from the 64-bit product. h1 is the high 32 bits, h2 is the low 32 bits forced odd, and hash i is (h1 + i·h2) mod m. For k=1 this is exactly the current h1 mod m.
+- **Soundness:** build sets every probe position and may_contain checks the same positions, so a partition containing the query is never skipped.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    size = (total - len(head)) * 8
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+        pos = ((codes * np.uint64(C)) >> np.uint64(32)) % np.uint64(size)
+        bits[pos.astype(np.int64)] = True
+    return head + np.packbits(bits, bitorder="little").tobytes()
+=======
+    size = (total - len(head) - 1) * 8
+    bits = np.zeros(size, dtype=bool)
+    k = 1
+    if len(codes):
+        k = int(max(1, min(4, round(0.693 * size / len(codes)))))
+        hv = codes * np.uint64(C)
+        h1 = hv >> np.uint64(32)
+        h2 = (hv & np.uint64(0xFFFFFFFF)) | np.uint64(1)
+        for i in range(k):
+            pos = (h1 + np.uint64(i) * h2) % np.uint64(size)
+            bits[pos.astype(np.int64)] = True
+    return head + np.packbits(bits, bitorder="little").tobytes() + bytes([k])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        c = (m, dbytes, (total - dbytes) * 8, m6, b4, m8, b4 + b6)
+=======
+        c = (m, dbytes, (total - dbytes - 1) * 8, m6, b4, m8, b4 + b6)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - 3):
+        code = int.from_bytes(query[i:i + 4], "little")
+        j = m.get(code)
+        if j is not None:
+            if j >= 0 and not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        p = (((code * C) & M64) >> 32) % size
+        if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+=======
+    k = summary[-1]
+    for i in range(len(query) - 3):
+        code = int.from_bytes(query[i:i + 4], "little")
+        j = m.get(code)
+        if j is not None:
+            if j >= 0 and not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        hv = (code * C) & M64
+        h1 = hv >> 32
+        h2 = (hv & 0xFFFFFFFF) | 1
+        for t in range(k):
+            p = ((h1 + t * h2) & M64) % size
+            if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

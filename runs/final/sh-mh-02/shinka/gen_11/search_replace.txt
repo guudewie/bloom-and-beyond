@@ -1,0 +1,21 @@
+<NAME>
+lower_dict_threshold</NAME>
+
+<DESCRIPTION>
+This retunes the exact-bit dictionary of mid-frequency 4-grams to cover more of them, by lowering LOW from 0.15 to 0.08 and raising DMAX from 16,000 to 30,000. It is a guess based on a cost argument; I have not measured it on the data.
+
+- **Cost argument.** A gram in the dictionary always costs one bit in every summary. Left in the Bloom filter, a gram with document frequency p is inserted into p of the summaries. It also adds collisions that hurt every other gram in the filter.
+- **Why lower the cutoff.** The Bloom filter is fairly full with one hash function. The best point to switch from Bloom to an exact bit is therefore probably below 15% frequency.
+- **Effect on the filter.** Moving grams in the 8-15% band to exact bits should lower the filter's fill and its false positives. That should mainly help the absent, rare and medium queries.
+- **Cost of the larger shared summary.** Each extra dictionary gram adds 8 bytes to the shared summary. That raises the per-partition charge by only a few tens of bytes, roughly 35 at most. Soundness is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 16000
+LOW = 0.15
+=======
+DMAX = 30000
+LOW = 0.08
+>>>>>>> REPLACE
+</DIFF>

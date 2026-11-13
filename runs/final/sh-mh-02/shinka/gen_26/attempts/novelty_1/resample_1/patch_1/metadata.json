@@ -1,0 +1,14 @@
+{
+  "generation": 26,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stop_gram_5gram_extension",
+  "patch_description": "**Idea.** 4-grams on the stop-list (those in at least 90% of partitions) currently carry no information, so a query made mostly of them cannot be ruled out. This change uses those windows to record some order information:\n\n- **build:** wherever a stop 4-gram occurs, the partition also inserts the 5-gram that extends it one byte to the right. These go into the same hashed bitmap, with a salt bit so they hash apart from the 4-grams.\n- **may_contain:** for each stop 4-gram in the query that has a following byte, it checks the matching 5-gram.\n\n**Soundness.** Every such 5-gram that occurs in the text is inserted, so a query contained in the partition always finds its bits set, including at the end of the partition and at multi-byte characters.\n\n**Expected effect and risk.** This should help common and medium queries, which are dominated by frequent grams. The cost is a fuller bitmap, which raises false positives for the other 4-grams; whether the gain outweighs that is untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:42:16.983850",
+  "llm_cost": 0.06786,
+  "llm_model": "claude-opus-5-5"
+}

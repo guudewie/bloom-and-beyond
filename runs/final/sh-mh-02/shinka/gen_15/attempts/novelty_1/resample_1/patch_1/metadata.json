@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "winnowed_bloom",
+  "patch_description": "Winnowing (minimizer selection) cuts how many 4-grams go into the Bloom filter. This lowers its fill and so its false-positive rate.\n\n**Build.** For every window of 3 consecutive 4-grams in the text, compute a hash for each gram. The hash multiplies the 4-byte code by an odd 64-bit constant mod 2^64. That multiplication is a bijection, so two different grams never tie. Stop-list grams get the maximum hash value. In each window, only the gram with the minimum hash is selected. Only selected grams that are not stop-listed and not in the exact dictionary are inserted into the Bloom filter. This is roughly half of the grams, so the filter is much less saturated. The exact dictionary bits are kept for every gram.\n\n**Query.** Every gram is still checked against the exact dictionary. In addition, every 3-gram window of the query computes its minimizer the same way. If that minimizer is not stop-listed and not in the dictionary, its Bloom bit is checked.\n\n**Why this is sound.** If the query occurs in the partition, each of its windows appears identically in the text, so the text selected the same gram and inserted it. Queries shorter than 6 bytes get only dictionary checks, which is still sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:38:58.089626",
+  "llm_cost": 0.098268,
+  "llm_model": "claude-opus-5-5"
+}

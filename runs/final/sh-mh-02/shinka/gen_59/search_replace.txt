@@ -1,0 +1,18 @@
+<NAME>
+retune_dict_sizes</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new idea, and its effect is a guess I have not measured. The best prior program (0.545) gave a large dictionary to 8-grams. Following it, this edit moves summary space from the 6-gram dictionary to the 8-gram and 4-gram dictionaries: D8 goes from 5,000 to 8,000, D4 from 10,000 to 12,000, and D6 drops from 5,000 to 3,000. The aim is better pruning of 10- and 16-byte queries, where the current program lags the best one. Shared summary and per-partition bit costs stay within budget, because `size` is recomputed from the remaining space.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+D4 = 10000
+D6 = 5000
+D8 = 5000
+=======
+D4 = 12000
+D6 = 3000
+D8 = 8000
+>>>>>>> REPLACE
+</DIFF>

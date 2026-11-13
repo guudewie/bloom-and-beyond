@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "larger_exact_mid_bitmap",
+  "patch_description": "Widen the exact bitmap that the shared summary defines for mid-frequency 4-grams. Today the summary has two parts: a bitmap with one bit per 4-gram in a trained list of mid-frequency grams, and a Bloom filter for the remaining grams after the stop-list. The bitmap is exact, so its bits never collide; the Bloom filter is quite full and gives false positives. Moving more of the frequent-but-not-ubiquitous grams into the bitmap does two things:\n- Those grams get exact answers.\n- Fewer grams are left for the Bloom filter, so it is less full and gives fewer false positives.\n\nThe changes:\n- Train on a denser sample: every 5th partition instead of every 10th.\n- Lower the bitmap's frequency floor MID_LO from 0.1 to 0.05.\n- Raise the list cap MID_CAP from 22,000 to 30,000.\n\nCost: the larger list adds about 32 KB to the shared summary, which charges about 5 more bytes against every per-partition summary.\n\nExpected effect: modest. The two prior runs tried MID_LO 0.06 and 0.04 with caps of 26,000 and scored 0.5225 and 0.5230, against 0.5223 for the current program.\n\nSoundness is unchanged: a partition is still skipped only when one of the query's 4-grams is provably missing.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:48:57.595991",
+  "llm_cost": 0.057968,
+  "llm_model": "claude-opus-5-5"
+}

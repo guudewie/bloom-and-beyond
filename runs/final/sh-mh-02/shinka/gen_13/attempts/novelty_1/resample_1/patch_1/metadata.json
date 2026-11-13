@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "u4_shared_bigger_dict",
+  "patch_description": "This edit makes two changes, both aimed at fitting more exact information into the same budget.\n\n1. **Store the shared summary as 32-bit values.** Every 4-gram fits in 32 bits, so the stop-list and dictionary can be stored as `<u4` instead of `<u8`. That halves the shared summary and lowers the bytes charged to every partition.\n2. **Raise DICT from 12,000 to 16,000.** Each dictionary gram gets an exact, collision-free bit in every summary. A 16,000-entry dictionary previously gave the best result, scoring 0.519, and halving the shared summary leaves extra budget on top of that.\n\nPadding uses 0xFFFFFFFF. That 4-gram is not valid UTF-8, so it can never occur in real text.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:38:17.877198",
+  "llm_cost": 0.060784,
+  "llm_model": "claude-opus-5-5"
+}

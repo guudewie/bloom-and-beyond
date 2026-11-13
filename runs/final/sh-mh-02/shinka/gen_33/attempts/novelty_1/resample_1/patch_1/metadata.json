@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_compact",
+  "patch_description": "This edit combines the best prior design with a cheaper encoding of the shared summary.\n\n**What the summary records.** Each partition's summary has three parts:\n- one bit per dictionary 4-gram that appears in the partition;\n- one bit per dictionary 6-gram that appears in the partition;\n- a Bloom filter for the remaining 4-grams that are not on the stop-list.\n\n**Why the 6-gram part helps.** It records some order information, which 4-grams alone cannot. The best prior program used this design and scored 0.543, gaining most on common and medium queries.\n\n**What changes here.** The stop-list and the 4-gram dictionary are now stored as 4-byte integers instead of 8-byte ones. 6-grams still need 8 bytes. This should shrink the shared summary from about 270 KB to roughly 160 KB. A smaller shared summary is charged fewer bytes per partition, which leaves more room in each partition's summary.\n\n**Soundness.** It is unchanged:\n- Every 4-gram is either on the stop-list, in the 4-gram dictionary, or in the Bloom filter.\n- Every 6-gram dictionary bit is set exactly when that 6-gram occurs in the partition.\n- Queries shorter than 4 bytes have no n-grams to check, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:45:13.094156",
+  "llm_cost": 0.129972,
+  "llm_model": "claude-opus-5-5"
+}

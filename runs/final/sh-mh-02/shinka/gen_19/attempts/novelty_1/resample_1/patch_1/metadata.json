@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_dictionary_bloom",
+  "patch_description": "This version reorganises the best prior program into explicit modules and widens its exact tier. The change is a retune of one parameter family, not a new structure, so expect at most a small gain.\n\n**Three-tier summary.**\n- **Stop tier.** The shared summary holds the 4-grams found in at least 90% of sampled partitions. These are skipped entirely.\n- **Exact tier.** The shared summary also holds a dictionary of mid-frequency 4-grams. Each partition stores one exact bit per dictionary entry. An exact bit has no false positives, and these grams no longer fill the Bloom filter.\n- **Bloom tier.** The remaining rare 4-grams go into a one-hash Bloom filter. It now has fewer entries, so it has fewer false positives.\n\n**Organisation.**\n- The shared-summary layout is parsed in one place (`_layout`).\n- A per-process cache holds the stop set, the dictionary index and the Bloom size.\n- `build` and `may_contain` share the same size computation, so they cannot disagree.\n\n**What changed from the best prior program.**\n- The dictionary may hold up to 24,000 grams (was 20,000).\n- The frequency floor for entering it is lowered to 8% of sampled partitions (was 10%).\n\nThe earlier runs suggested that moving more mid-frequency grams into the exact tier was still paying off. Each exact bit costs one bit per partition but takes a heavy item out of the Bloom filter.\n\n**Soundness.** Every 4-gram of the partition is recorded in exactly one tier. Queries shorter than 4 bytes have no 4-grams, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:40:17.467769",
+  "llm_cost": 0.086264,
+  "llm_model": "claude-opus-5-5"
+}

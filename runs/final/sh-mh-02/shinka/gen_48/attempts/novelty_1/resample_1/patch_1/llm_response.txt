@@ -1,0 +1,34 @@
+<NAME>
+retune_dict_sizes</NAME>
+
+<DESCRIPTION>
+This is a retuning of the dictionary sizes, not a new design. The 6-gram and 8-gram dictionaries take bits away from the residual 4-gram Bloom filter.
+
+The prior best variant (0.5446) used 13,000 4-gram entries plus 11,000 6-gram entries, with no 8-gram dictionary. The current program spreads 9,000 + 6,000 entries over 6-grams and 8-grams, and its 4-gram dictionary is smaller (12,000). It scores lower, mainly on 6-byte queries.
+
+The changes:
+- Grow the 4-gram dictionary to 13,000, which helps 6-byte queries most.
+- Shrink the 6-gram dictionary to 8,000.
+- Keep an 8-gram dictionary of 5,000, which helps the common 10- and 16-byte queries.
+- Raise the high-frequency cutoff to 0.85, so near-ubiquitous longer grams are still eligible.
+
+Soundness is unchanged: every structure only ever records grams that occur in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 12000
+LOW = 0.07
+STEPL = 20
+D6 = 9000
+D8 = 6000
+HI = 0.80
+=======
+DMAX = 13000
+LOW = 0.07
+STEPL = 20
+D6 = 8000
+D8 = 5000
+HI = 0.85
+>>>>>>> REPLACE
+</DIFF>

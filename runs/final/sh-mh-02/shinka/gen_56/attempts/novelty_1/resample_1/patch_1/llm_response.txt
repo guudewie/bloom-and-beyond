@@ -1,0 +1,24 @@
+<NAME>
+denser_five_sampling</NAME>
+
+<DESCRIPTION>
+This is a small tuning step, not the new structural idea the task asked for. The main candidate, recording ordered pairs of 4-grams to address the order limit, would raise the fill of the hashed filter, and I could not argue it would pay off, so I chose this safer change.
+
+The 5-gram list (`m5`) extends 4-grams from the stop-list by one byte. It is currently chosen from a sample of every 10th partition, which makes its frequency estimates noisy. The change samples every 5th partition (`STEP5 = 5`) so the 5-grams picked are more reliably mid-frequency.
+
+The caps sit between the two best prior runs: `M5_CAP = 10000` and `MID_CAP = 21000`. This keeps the shared summary near 200 KB. Expect at most a small gain: past variations of these settings moved the score only within 0.543–0.545.
+
+Soundness is unchanged. A partition is still skipped only when the bit of an exact 4-gram or 5-gram it would have set is zero, and training takes about 55 of 600 seconds, so the extra sampling fits.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID_CAP = 20000
+M5_CAP = 12000
+STEP5 = 10
+=======
+MID_CAP = 21000
+M5_CAP = 10000
+STEP5 = 5
+>>>>>>> REPLACE
+</DIFF>

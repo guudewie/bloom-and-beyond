@@ -1,0 +1,36 @@
+<NAME>
+casefold_grams</NAME>
+
+<DESCRIPTION>
+The filter is overfull: a partition has far more distinct 4-grams than the summary has bits, so most bits are set and most lookups pass. This edit folds ASCII uppercase letters to lowercase before forming 4-grams, in the text and in the query alike.
+
+- **Expected gain:** many 4-grams differ only in case (capitalised words, acronyms), so folding should cut the number of distinct grams per partition. That lowers the bit fill and the false-positive rate of every remaining lookup.
+- **Expected cost:** grams that differed only in case can no longer tell partitions apart, which loses a little discrimination.
+- **Soundness:** if the query occurs in the text, its folded form occurs in the folded text. Every folded 4-gram of the query is then present in the folded partition, so no partition containing the query is skipped.
+- **Stop-list:** `train()` learns it from folded grams too, so its entries match the codes that `build()` and `may_contain` look up.
+
+I have not measured either effect, so the net change in score is untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def codes_of(data: bytes) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data, dtype=np.uint8)
+=======
+_FOLD = bytes((b + 32) if 65 <= b <= 90 else b for b in range(256))
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data.translate(_FOLD), dtype=np.uint8)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    query = query.translate(_FOLD)
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

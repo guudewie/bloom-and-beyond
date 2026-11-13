@@ -1,0 +1,14 @@
+{
+  "generation": 35,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "multi_dict_ngrams",
+  "patch_description": "This program restructures the summary into a set of explicit presence dictionaries plus a residual Bloom filter.\n\n**Training.** One streaming pass over a sample of partitions builds two dictionaries:\n- a dictionary of medium-frequency 4-grams, with a stop-list for 4-grams found in nearly every partition;\n- a dictionary of 8-grams that are frequent but not ubiquitous.\n\n**Summary.** Each partition stores one exact bit per dictionary entry, then fills the remaining bytes with a Bloom filter of its uncommon 4-grams.\n\n**Query.** A query is rejected if any of its dictionary 8-grams or 4-grams is marked absent, or if any of its residual 4-grams misses the Bloom filter.\n\n**Why it should help.** The 8-gram dictionary targets the common and medium cells, where order information matters, and it avoids storing many hashed bits for common text.\n\n**Soundness.** Every check is exact presence of a substring of the query, so no partition containing the query is ever skipped.\n\n**Training memory.** The 8-gram counts are pruned periodically during the pass, so training stays streaming.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:45:30.816120",
+  "llm_cost": 0.092212,
+  "llm_model": "claude-opus-5-5"
+}

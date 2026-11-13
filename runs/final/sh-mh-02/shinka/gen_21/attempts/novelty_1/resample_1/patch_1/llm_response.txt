@@ -1,0 +1,25 @@
+<NAME>
+mid_bitmap_tune</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. I considered adding order information with hashed 8-grams. I dropped it because a partition has roughly 150k distinct 8-grams, which would saturate any filter of a few kilobytes and rule nothing out.
+
+The change has two parts:
+- **Better frequency estimates.** Sample twice as many training partitions (STEP 10 → 5).
+- **Larger exact bitmap.** Lower the lower bound for the exact per-gram bitmap (MID_LO 0.06 → 0.04). More fairly frequent 4-grams then get one exact, collision-free bit each instead of a slot in the hashed Bloom section.
+
+The expected gain is small and unmeasured. The bitmap grows only if more than 26,000 candidate 4-grams pass the new lower bound; otherwise MID_CAP keeps it the same size. Training time stays well within its limit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+=======
+STEP = 5
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID_LO = 0.06
+=======
+MID_LO = 0.04
+>>>>>>> REPLACE
+</DIFF>

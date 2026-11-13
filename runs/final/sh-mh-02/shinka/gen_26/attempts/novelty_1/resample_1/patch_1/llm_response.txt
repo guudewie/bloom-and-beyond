@@ -1,0 +1,54 @@
+<NAME>
+stop_gram_5gram_extension</NAME>
+
+<DESCRIPTION>
+**Idea.** 4-grams on the stop-list (those in at least 90% of partitions) currently carry no information, so a query made mostly of them cannot be ruled out. This change uses those windows to record some order information:
+
+- **build:** wherever a stop 4-gram occurs, the partition also inserts the 5-gram that extends it one byte to the right. These go into the same hashed bitmap, with a salt bit so they hash apart from the 4-grams.
+- **may_contain:** for each stop 4-gram in the query that has a following byte, it checks the matching 5-gram.
+
+**Soundness.** Every such 5-gram that occurs in the text is inserted, so a query contained in the partition always finds its bits set, including at the end of the partition and at multi-byte characters.
+
+**Expected effect and risk.** This should help common and medium queries, which are dominated by frequent grams. The cost is a fuller bitmap, which raises false positives for the other 4-grams; whether the gain outweighs that is untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    if len(stop):
+=======
+    raw = codes_of(text)
+    codes = np.unique(raw)
+    ext = np.zeros(0, np.uint64)
+    if len(stop) and len(raw) > 1:
+        buf = np.frombuffer(text, dtype=np.uint8)
+        r = raw[:-1]
+        a = np.minimum(np.searchsorted(stop, r), len(stop) - 1)
+        isst = stop[a] == r
+        idx = np.nonzero(isst)[0]
+        ext = np.unique(r[idx] | (buf[idx + 4].astype(np.uint64) << np.uint64(32))
+                        | np.uint64(1 << 62))
+    if len(stop):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+=======
+    bits = np.zeros(size, dtype=bool)
+    codes = np.concatenate([codes, ext])
+    if len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        if code in stop:
+            continue
+=======
+        if code in stop:
+            if i + 4 < len(query):
+                c5 = code | (query[i + 4] << 32) | (1 << 62)
+                position = (((c5 * CONST) % (1 << 64)) >> 32) % size
+                p = mbytes + (position >> 3)
+                if not (summary[p] >> (position & 7)) & 1:
+                    return False
+            continue
+>>>>>>> REPLACE
+</DIFF>

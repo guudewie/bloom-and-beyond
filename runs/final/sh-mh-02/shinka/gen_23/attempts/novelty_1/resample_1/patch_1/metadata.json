@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "u32_shared_bigger_dict",
+  "patch_description": "Store the stop-list and the dictionary as 32-bit integers instead of 64-bit, since a 4-gram fits in 32 bits. This halves the shared summary and its per-partition charge. The saved space goes to a larger exact-bit dictionary: up to 30,000 mid-frequency 4-grams, down to 6% document frequency. The previous program found that a larger dictionary helps: 24,000 grams at 8% scored 0.526, against 0.524 for 20,000 at 10%. Each dictionary gram gets an exact bit, so it no longer adds collisions to the saturated Bloom part. Soundness is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:41:29.468596",
+  "llm_cost": 0.05742,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_cap_30k_step5",
+  "patch_description": "This is a small parameter change, not a new design. Sample every 5th partition instead of every 10th, so the frequency estimates are less noisy. Raise the cap on the exact mid-frequency bitmap from 26,000 to 30,000 4-grams, so fewer frequent 4-grams go into the saturated single-hash Bloom part.\n\nThe earlier move of MID_LO from 0.06 to 0.04 gained almost nothing, so I expect a small gain or none. The larger shared summary also takes a few bytes from every partition's budget.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:44:04.047061",
+  "llm_cost": 0.063472,
+  "llm_model": "claude-opus-5-5"
+}

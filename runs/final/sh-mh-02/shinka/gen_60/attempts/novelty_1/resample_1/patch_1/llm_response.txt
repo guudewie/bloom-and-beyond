@@ -1,0 +1,41 @@
+Here is one targeted change: give the Bloom filter more bits by shrinking the dictionary sections.
+
+**Why it should help**
+- Each entry in the 4-gram dictionary (13,000 bits) and the 6-gram dictionary (11,000 bits) costs one bit in every summary. That is about 3,000 of the roughly 6,230 bytes in each summary.
+- The hashed 4-gram filter gets the remainder, about 25,000 bits. A typical partition probably holds 30-40k distinct 4-grams that are not in the stop-list. With that many items in so few bits, the filter is likely too full, which hurts absent and rare queries.
+
+**What it costs**
+- Dictionary entries that occur in most partitions rarely rule a partition out, so dropping them should cost little.
+- Fewer 6-gram dictionary entries may lose some of the gain on common queries. Fewer 4-gram dictionary entries pushes more 4-grams into the filter instead.
+- I cannot measure this ahead of time; the score feedback will show whether the trade pays off.
+
+**The change**
+- Raise the lower cut-offs: 4-grams found in under 15% of training partitions (was 7%), and 6-gram hashes found in under 10% (new), no longer get dictionary slots. They go into the shared hashed filter, which saves fixed bits.
+- Cap the 4-gram dictionary at 9,000 entries (was 13,000) and the 6-gram dictionary at 8,000 (was 11,000).
+
+Soundness is unaffected. Every 4-gram in the text is still recorded somewhere: in the stop-list, the dictionary or the hashed filter. The 6-gram bits remain exact for their dictionary entries.
+
+<NAME>
+rebalance_dicts</NAME>
+
+<DESCRIPTION>Shrink the 4-gram and 6-gram dictionaries (higher lower frequency cut-offs, smaller caps) so the hashed 4-gram filter gets more bits and fewer false positives, especially for absent and rare queries.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 13000
+LOW = 0.07
+STEP6 = 20
+D6 = 11000
+=======
+DMAX = 9000
+LOW = 0.15
+LOW6 = 0.10
+STEP6 = 20
+D6 = 8000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        ok = c6 <= HI6 * n6
+=======
+        ok = (c6 <= HI6 * n6) & (c6 >= LOW6 * n6)
+>>>>>>> REPLACE
+</DIFF>

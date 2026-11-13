@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stopgram_pair_8grams",
+  "patch_description": "The stop-listed 4-grams (in at least 90% of partitions) carry no information under the current filter. This edit adds 8-grams to the same bit array, using a different hash constant, but only 8-grams made of two adjacent stop-listed 4-grams.\n\n- **Why it should help:** common queries are often made largely of frequent grams, and those currently give the filter nothing to check. Adding these 8-grams gives them some order information, since an 8-gram records which two frequent 4-grams appear next to each other.\n- **Soundness:** every such 8-gram in the text is inserted. A query only tests an 8-gram when both of its halves are stop grams, so that 8-gram would have been inserted in any partition that contains the query.\n\nI have not checked how much fill these extra 8-grams add to the bit array. They could raise the false positives of the regular 4-gram checks and lower the absent and rare scores, so this needs a run to confirm it is a net gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:44.183012",
+  "llm_cost": 0.054864,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,166 @@
+<NAME>
+stop_gram_5gram_exact_bitmap</NAME>
+
+<DESCRIPTION>
+Stop 4-grams, those found in at least 90% of partitions, are currently ignored, so queries made mostly of common text get almost no pruning. This edit learns, in train(), the most frequent 5-grams that extend a stop 4-gram and are present in 6–90% of partitions. Each partition records them in an exact bit per 5-gram, which costs no Bloom space and adds no false positives. An earlier attempt put these extensions into the Bloom filter and polluted it.
+
+train() is one pass, so the stop set is not known while 5-grams are collected. A provisional stop set therefore comes from the first 40 partitions, and the final 5-gram list keeps only those whose prefix is in the final stop set.
+
+To pay for the new bits, the 4-gram exact cap goes back to the better 0.04/26000 setting minus 4000, and 8000 5-gram slots are added.
+
+Soundness holds because a cleared bit means that exact 5-gram is absent from the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID_LO = 0.06
+MID_CAP = 30000
+=======
+MID_LO = 0.04
+MID_CAP = 22000
+M5_CAP = 8000
+STEP5 = 10
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(t)).astype(np.uint32)
+               for i, t in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    n = len(sampled)
+    hi = math.ceil(THRESHOLD * n)
+    stop = grams[counts >= hi]
+=======
+def _five(text, raw, stop):
+    if len(stop) == 0 or len(raw) < 2:
+        return np.zeros(0, np.uint64)
+    buf = np.frombuffer(text, dtype=np.uint8)
+    r = raw[:-1]
+    a = np.minimum(np.searchsorted(stop, r), len(stop) - 1)
+    idx = np.nonzero(stop[a] == r)[0]
+    return np.unique(r[idx] | (buf[idx + 4].astype(np.uint64) << np.uint64(32)))
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    early = []
+    pstop = None
+    five = []
+    n5 = 0
+    for i, t in enumerate(partitions):
+        raw = codes_of(t)
+        u = None
+        if i < 40:
+            u = np.unique(raw)
+            early.append(u)
+            if i == 39:
+                g, c = np.unique(np.concatenate(early), return_counts=True)
+                pstop = g[c >= 32]
+                early = None
+        if i % STEP == 0:
+            if u is None:
+                u = np.unique(raw)
+            sampled.append(u.astype(np.uint32))
+        if pstop is not None and i % STEP5 == 0:
+            five.append(_five(t, raw, pstop))
+            n5 += 1
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    n = len(sampled)
+    hi = math.ceil(THRESHOLD * n)
+    stop = grams[counts >= hi]
+    m5 = np.zeros(0, np.uint64)
+    if five and n5:
+        g5, c5 = np.unique(np.concatenate(five), return_counts=True)
+        pre = g5 & np.uint64(0xFFFFFFFF)
+        st64 = stop.astype(np.uint64)
+        if len(st64):
+            a = np.minimum(np.searchsorted(st64, pre), len(st64) - 1)
+            ok = st64[a] == pre
+        else:
+            ok = np.zeros(len(g5), bool)
+        ok &= (c5 >= math.ceil(MID_LO * n5)) & (c5 < math.ceil(THRESHOLD * n5))
+        g5, c5 = g5[ok], c5[ok]
+        if len(g5) > M5_CAP:
+            g5 = g5[np.argsort(-c5, kind="stable")[:M5_CAP]]
+        m5 = np.sort(g5)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (len(stop).to_bytes(4, "little") + stop.astype("<u4").tobytes()
+            + mid.astype("<u4").tobytes())
+
+
+def _parse(shared: bytes):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    ns = int.from_bytes(shared[:4], "little")
+    stop = np.frombuffer(shared, dtype="<u4", count=ns, offset=4).astype(np.uint64)
+    mid = np.frombuffer(shared, dtype="<u4", offset=4 + 4 * ns).astype(np.uint64)
+    return stop, mid
+=======
+    return (len(stop).to_bytes(4, "little") + len(m5).to_bytes(4, "little")
+            + stop.astype("<u4").tobytes() + m5.astype("<u8").tobytes()
+            + mid.astype("<u4").tobytes())
+
+
+def _parse(shared: bytes):
+    if not shared:
+        e = np.zeros(0, np.uint64)
+        return e, e, e
+    ns = int.from_bytes(shared[:4], "little")
+    n5 = int.from_bytes(shared[4:8], "little")
+    stop = np.frombuffer(shared, dtype="<u4", count=ns, offset=8).astype(np.uint64)
+    m5 = np.frombuffer(shared, dtype="<u8", count=n5, offset=8 + 4 * ns).astype(np.uint64)
+    mid = np.frombuffer(shared, dtype="<u4", offset=8 + 4 * ns + 8 * n5).astype(np.uint64)
+    return stop, mid, m5
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, mid = _parse(shared)
+    mbytes, size = _sizes(shared, len(mid))
+    codes = np.unique(codes_of(text))
+=======
+    stop, mid, m5 = _parse(shared)
+    nm = len(mid)
+    mbytes, size = _sizes(shared, nm + len(m5))
+    raw = codes_of(text)
+    codes = np.unique(raw)
+    mbits = np.zeros(mbytes * 8, dtype=bool)
+    if len(m5):
+        f = _five(text, raw, stop)
+        if len(f):
+            at = np.minimum(np.searchsorted(m5, f), len(m5) - 1)
+            hit = m5[at] == f
+            mbits[nm + at[hit]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    mbits = np.zeros(mbytes * 8, dtype=bool)
+    if len(mid) and len(codes):
+=======
+    if len(mid) and len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        s, m = _parse(shared)
+        _CACHE[shared] = (frozenset(s.tolist()),
+                          {c: j for j, c in enumerate(m.tolist())},
+                          _sizes(shared, len(m)))
+    stop, mid, (mbytes, size) = _CACHE[shared]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+=======
+        s, m, f = _parse(shared)
+        _CACHE[shared] = (frozenset(s.tolist()),
+                          {c: j for j, c in enumerate(m.tolist())},
+                          _sizes(shared, len(m) + len(f)),
+                          {c: j + len(m) for j, c in enumerate(f.tolist())})
+    stop, mid, (mbytes, size), m5 = _CACHE[shared]
+    lq = len(query)
+    for i in range(lq - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            if i + 4 < lq:
+                j = m5.get(code | (query[i + 4] << 32))
+                if j is not None and not (summary[j >> 3] >> (j & 7)) & 1:
+                    return False
+            continue
+>>>>>>> REPLACE
+</DIFF>

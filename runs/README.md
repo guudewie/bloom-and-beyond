@@ -41,3 +41,4 @@ One row per run. Each run's manifest.json has the rest.
 | smoke/sh-cd-06 | ShinkaEvolve | code | dev | 9 | 0.8869 | 0.61 | 2ea3b31 | 2026-11-13 |
 | final/sh-mh-03 | ShinkaEvolve | military_history | train | 65 | 0.5505 | 5.02 | 1dd65b4 | 2026-11-13 |
 | final/sh-mh-01 | ShinkaEvolve | military_history | train | 61 | 0.5530 | 5.02 | 1dd65b4 | 2026-11-13 |
+| final/sh-mh-02 | ShinkaEvolve | military_history | train | 62 | 0.5497 | 5.12 | 1dd65b4 | 2026-11-13 |

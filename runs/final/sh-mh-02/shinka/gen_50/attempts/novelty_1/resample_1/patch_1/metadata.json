@@ -1,0 +1,14 @@
+{
+  "generation": 50,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict48_tuned_safe",
+  "patch_description": "Base: the best prior program (0.545). It already has:\n- a stop-list of 4-grams found in at least 90% of partitions;\n- a dictionary of mid-frequency 4-grams (in 8% to 90% of partitions), one presence bit each per partition;\n- a dictionary of frequent 8-grams, one presence bit each;\n- a 1-hash Bloom filter for the remaining rare 4-grams.\n\nChanges:\n1. **6-gram dictionary added.** The 6/10/16 medium and common queries are bounded by how order is lost between 4-grams. A 6-gram dictionary of 6,000 entries costs 750 bytes per summary and gives positional evidence. The first prior program already used one and did better on 6/common.\n2. **Hashed dictionary keys.** The 8-gram and 6-gram dictionaries store 32-bit hashes in the shared summary, which keeps it smaller. The stop-list and 4-gram dictionary are stored as u4.\n\nSoundness is preserved:\n- A dictionary bit is set for every hash present in the partition.\n- A hash collision only causes a false positive, never a wrong skip.\n- Stop-listed 4-grams are skipped; other 4-grams go through the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:55:03.391509",
+  "llm_cost": 0.116892,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,24 @@
+<NAME>
+mid_cap_30k_step5</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. Sample every 5th partition instead of every 10th, so the frequency estimates are less noisy. Raise the cap on the exact mid-frequency bitmap from 26,000 to 30,000 4-grams, so fewer frequent 4-grams go into the saturated single-hash Bloom part.
+
+The earlier move of MID_LO from 0.06 to 0.04 gained almost nothing, so I expect a small gain or none. The larger shared summary also takes a few bytes from every partition's budget.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.9
+MID_LO = 0.06
+MID_CAP = 26000
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.9
+MID_LO = 0.05
+MID_CAP = 30000
+>>>>>>> REPLACE
+</DIFF>

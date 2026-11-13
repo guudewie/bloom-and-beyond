@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_6_8_combo",
+  "patch_description": "This combines the 4-gram exact-bit dictionary with hashed dictionaries of 6-grams and 8-grams.\n\n- **Shared summary encoding.** Everything is stored as uint32 values, so the shared summary stays compact and costs few bytes per partition.\n- **6-gram dictionary.** It targets 6- and 10-byte common and medium queries. 6-grams found in at most 80% of sampled partitions are kept; the 8,000 most frequent of those get one bit each.\n- **8-gram dictionary.** It targets 16-byte common queries. 8-grams found in at least 3 and at most 85% of sampled partitions are kept; the 8,000 most frequent of those get one bit each.\n- **4-gram dictionary.** The 12,000 most frequent mid-frequency 4-grams get exact bits.\n- **Bloom filter.** The remaining rare 4-grams go into a Bloom filter that uses the rest of the per-partition budget.\n\nWhy it is sound:\n- The 6- and 8-gram dictionaries hash each gram to 32 bits. A hash collision only marks a bit as present, which makes the filter less selective but never makes it miss a match.\n- Queries too short for a given gram length are not tested with those grams.\n- Stop-listed 4-grams are skipped, never used to rule a partition out.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:48:56.115857",
+  "llm_cost": 0.119156,
+  "llm_model": "claude-opus-5-5"
+}

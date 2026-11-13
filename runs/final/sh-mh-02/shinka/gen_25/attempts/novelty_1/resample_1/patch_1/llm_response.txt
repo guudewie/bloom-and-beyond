@@ -1,0 +1,173 @@
+<NAME>
+dual_dictionary_4and6gram</NAME>
+
+<DESCRIPTION>
+The summary has three parts: a stop-list, a hashed Bloom filter, and two exact bitmaps. The bitmaps target the two weak spots of a single-gram filter, order and uneven frequency.
+
+1. **Stop-list.** 4-grams found in at least 90% of partitions are left out. may_contain ignores them.
+2. **Exact 4-gram bitmap.** The 13,000 most frequent remaining 4-grams that occur in 8-90% of partitions get one bit each. These bits have no false positives.
+3. **Exact 6-gram bitmap.** The 11,000 most frequent 6-grams that occur in at most 80% of partitions get one bit each.
+   - A frequent 6-gram captures some order: it can only be present if its letters appear next to each other.
+   - Medium and common queries are mostly made of stop-listed or very frequent 4-grams, which rule nothing out. Their frequent 6-grams are recorded exactly, so they can still prune.
+4. **Bloom filter.** All other 4-grams go into a one-hash Bloom filter that fills the rest of the budget.
+
+**Soundness.** may_contain returns False only when a dictionary bit is clear or a Bloom bit is clear. Each of those bits was set for every gram that occurs in the partition, so a partition containing the query is never skipped.
+
+**Training memory.** Counting every distinct 6-gram over the sample would not fit in memory. Train streams the partitions, samples 6-grams from every 20th one, and merges the counts every 30 samples while pruning singletons. The counts are only approximate, but that affects which grams are chosen, never soundness.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 6926
+STEP = 10
+STEP6 = 20
+THRESHOLD = 0.9
+LOW = 0.08
+D4 = 13000
+D6 = 11000
+HI6 = 0.80
+C1 = 0x9E3779B97F4A7C15
+
+
+def codes_of(data: bytes, n: int) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - n + 1, 0)
+    codes = np.zeros(w, dtype=np.uint64)
+    for j in range(n):
+        codes |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def _merge(g, c, parts):
+    allg = np.concatenate([g] + parts)
+    allc = np.concatenate([c] + [np.ones(len(p), dtype=np.int64) for p in parts])
+    ug, inv = np.unique(allg, return_inverse=True)
+    uc = np.bincount(inv, weights=allc).astype(np.int64)
+    return ug, uc
+
+
+def train(partitions) -> bytes:
+    s4 = []
+    g6 = np.zeros(0, dtype=np.uint64)
+    c6 = np.zeros(0, dtype=np.int64)
+    buf6 = []
+    n6 = 0
+    for i, t in enumerate(partitions):
+        if i % STEP == 0:
+            s4.append(np.unique(codes_of(t, 4)))
+        if i % STEP6 == 0:
+            buf6.append(np.unique(codes_of(t, 6)))
+            n6 += 1
+            if len(buf6) >= 30:
+                g6, c6 = _merge(g6, c6, buf6)
+                buf6 = []
+                keep = c6 >= 2
+                g6, c6 = g6[keep], c6[keep]
+    if buf6:
+        g6, c6 = _merge(g6, c6, buf6)
+    grams, counts = np.unique(np.concatenate(s4), return_counts=True)
+    ns = len(s4)
+    hi = math.ceil(THRESHOLD * ns)
+    lo = math.ceil(LOW * ns)
+    stop = np.sort(grams[counts >= hi])
+    mid = (counts >= lo) & (counts < hi)
+    mg, mc = grams[mid], counts[mid]
+    if len(mg) > D4:
+        mg = mg[np.argsort(-mc, kind="stable")[:D4]]
+    mg = np.sort(mg)
+    if n6 > 0 and len(g6):
+        ok = c6 <= HI6 * n6
+        g, c = g6[ok], c6[ok]
+        if len(g) > D6:
+            g = g[np.argsort(-c, kind="stable")[:D6]]
+        d6 = np.sort(g)
+    else:
+        d6 = np.zeros(0, dtype=np.uint64)
+    head = np.array([len(stop), len(mg), len(d6)], dtype="<u8")
+    return np.concatenate([head, stop.astype("<u8"), mg.astype("<u8"),
+                           d6.astype("<u8")]).astype("<u8").tobytes()
+
+
+def _layout(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+    if len(arr) < 3:
+        e = np.zeros(0, dtype=np.uint64)
+        stop = dic = d6 = e
+    else:
+        a, b, c = int(arr[0]), int(arr[1]), int(arr[2])
+        stop = arr[3:3 + a]
+        dic = arr[3 + a:3 + a + b]
+        d6 = arr[3 + a + b:3 + a + b + c]
+    b4 = (len(dic) + 7) // 8
+    b6 = (len(d6) + 7) // 8
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    size = (total - b4 - b6) * 8
+    return stop, dic, d6, b4, b6, size
+
+
+def _remove(codes, table):
+    if len(table) == 0 or len(codes) == 0:
+        return codes, np.zeros(0, dtype=np.int64)
+    at = np.minimum(np.searchsorted(table, codes), len(table) - 1)
+    hit = table[at] == codes
+    return codes[~hit], at[hit]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, dic, d6, b4, b6, size = _layout(shared)
+    codes = np.unique(codes_of(text, 4))
+    codes, _ = _remove(codes, stop)
+    bits4 = np.zeros(b4 * 8, dtype=bool)
+    codes, idx = _remove(codes, dic)
+    bits4[idx] = True
+    bits6 = np.zeros(b6 * 8, dtype=bool)
+    c6 = np.unique(codes_of(text, 6))
+    _, idx6 = _remove(c6, d6)
+    bits6[idx6] = True
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+        pos = ((codes * np.uint64(C1)) >> np.uint64(32)) % np.uint64(size)
+        bits[pos.astype(np.int64)] = True
+    return (np.packbits(bits4, bitorder="little").tobytes()
+            + np.packbits(bits6, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    c = _CACHE.get(shared)
+    if c is None:
+        stop, dic, d6, b4, b6, size = _layout(shared)
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(dic.tolist())},
+             {g: i for i, g in enumerate(d6.tolist())}, b4, b6, size)
+        _CACHE[shared] = c
+    stop, dic, d6, b4, b6, size = c
+    for i in range(len(query) - 5):
+        j = d6.get(int.from_bytes(query[i:i + 6], "little"))
+        if j is not None and not (summary[b4 + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    off = b4 + b6
+    for i in range(len(query) - 3):
+        code = int.from_bytes(query[i:i + 4], "little")
+        if code in stop:
+            continue
+        j = dic.get(code)
+        if j is not None:
+            if not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        p = (((code * C1) % (1 << 64)) >> 32) % size
+        if not (summary[off + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

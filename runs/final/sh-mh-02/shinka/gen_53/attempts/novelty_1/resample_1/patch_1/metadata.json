@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_m5_balanced",
+  "patch_description": "Starts from the best prior program: a stop-list of 4-grams found in at least 90% of partitions, an explicit bitmap for mid-frequency 4-grams, explicit bits for 5-gram extensions of stop-listed 4-grams, and a Bloom filter for the rest.\n- M5_CAP is set between the two earlier values (10000). This balances how well common and medium queries are pruned against the shared-summary charge.\n- MID_CAP stays at 21000.\n- The 5-gram sample is taken from every 8th partition, which gives better frequency estimates.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:56:49.637831",
+  "llm_cost": 0.103048,
+  "llm_model": "claude-opus-5-5"
+}

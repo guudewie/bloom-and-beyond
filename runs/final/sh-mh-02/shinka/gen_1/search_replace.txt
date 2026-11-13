@@ -1,0 +1,45 @@
+<NAME>
+mixed_4_7_gram_bloom</NAME>
+
+<DESCRIPTION>
+This is an untested bet. It could score below the current 0.476, because the filter grows fuller.
+
+The 4-gram filter knows which 4-grams a partition holds but not their order. As a result it prunes common and medium queries poorly. This edit also inserts every 7-gram into the same Bloom filter, with a different hash. A 7-gram records the order of nearby 4-grams, so it can rule out queries whose 4-grams all occur but never next to each other.
+
+Soundness is kept. Every 7-gram of the text is inserted, so a query of 7 or more bytes is checked against every 7-gram it contains. Shorter queries use only the 4-gram test, as before.
+
+The cost is that the bit array fills up more, which raises false positives for absent queries.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+        bits[positions.astype(np.int64)] = True
+    buf = np.frombuffer(text, dtype=np.uint8)
+    w = max(len(buf) - 6, 0)
+    c7 = np.zeros(w, dtype=np.uint64)
+    for j in range(7):
+        c7 |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    c7 = np.unique(c7)
+    positions = ((c7 * np.uint64(H7)) >> np.uint64(32)) % np.uint64(size)
+    bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+H7 = 0xD6E8FEB86659FD93
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+                return False
+    return True
+=======
+                return False
+    for i in range(len(query) - 6):
+        code = int.from_bytes(query[i:i + 7], "little")
+        position = (((code * H7) % (1 << 64)) >> 32) % size
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

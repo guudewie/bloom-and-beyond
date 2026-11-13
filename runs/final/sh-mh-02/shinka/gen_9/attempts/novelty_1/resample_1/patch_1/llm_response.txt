@@ -1,0 +1,100 @@
+<NAME>
+stop_plus_exact_band</NAME>
+
+<DESCRIPTION>
+This combines the two earlier ideas. The current program's exact-bit dictionary held the top 6,000 grams. Most of those are near-ubiquitous grams that are almost always present, so about 750 bytes of bits rule little out.
+
+The new layout:
+- **Stop-list:** the 90% stop-list comes back. These grams are dropped entirely, which frees space in the Bloom filter.
+- **Exact band:** the next 8,000 most frequent grams get exact presence bits, with no false positives and no cost to the Bloom filter. These grams appear in a large share of partitions, so they matter most for medium and common queries.
+- **Bloom filter:** everything rarer goes into the Bloom filter, as before.
+
+The shared summary stores grams as 4-byte integers rather than 8-byte ones. This keeps its size about the same as the baseline's stop-list while also carrying the dictionary.
+
+Soundness holds:
+- Stop grams are never used to skip.
+- Dictionary grams are exactly recorded.
+- All other grams go through the Bloom filter as before.
+- Queries shorter than 4 bytes have no 4-grams, so they are never skipped.
+
+I have not measured the effect; the feedback will show whether the band helps.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 6000
+EXACT_BYTES = DICT // 8
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")[:DICT]
+    return np.sort(grams[order]).astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - EXACT_BYTES) * 8
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u8")
+    exact = np.zeros(DICT, dtype=bool)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        hit = stop[at] == codes
+        exact[at[hit]] = True
+        codes = codes[~hit]
+=======
+DICT = 8000
+EXACT_BYTES = DICT // 8
+
+
+def _parse(shared):
+    ns = int.from_bytes(shared[:4], "little")
+    arr = np.frombuffer(shared[4:], dtype="<u4").astype(np.uint64)
+    return arr[:ns], arr[ns:]
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")
+    thr = math.ceil(THRESHOLD * len(sampled))
+    ns = int((counts >= thr).sum())
+    stop = np.sort(grams[order[:ns]])
+    dic = np.sort(grams[order[ns:ns + DICT]])
+    dic = np.concatenate([dic, np.full(DICT - len(dic), 0xFFFFFFFF, dtype=dic.dtype)]) if len(dic) < DICT else dic
+    return (ns.to_bytes(4, "little") + stop.astype("<u4").tobytes()
+            + dic.astype("<u4").tobytes())
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - EXACT_BYTES) * 8
+    codes = np.unique(codes_of(text))
+    stop, dic = _parse(shared)
+    exact = np.zeros(DICT, dtype=bool)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    if len(dic) and len(codes):
+        at = np.minimum(np.searchsorted(dic, codes), len(dic) - 1)
+        hit = dic[at] == codes
+        exact[at[hit]] = True
+        codes = codes[~hit]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {g: i for i, g in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+=======
+        stop_a, dic_a = _parse(shared)
+        d = {g: i for i, g in enumerate(dic_a.tolist())}
+        for g in stop_a.tolist():
+            d[g] = -1
+        _STOP_SETS[shared] = d
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+=======
+        if idx is not None:
+            if idx >= 0 and not (summary[idx >> 3] >> (idx & 7)) & 1:
+>>>>>>> REPLACE
+</DIFF>

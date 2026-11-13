@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "stop_gram_5gram_exact_bitmap",
+  "patch_description": "Stop 4-grams, those found in at least 90% of partitions, are currently ignored, so queries made mostly of common text get almost no pruning. This edit learns, in train(), the most frequent 5-grams that extend a stop 4-gram and are present in 6\u201390% of partitions. Each partition records them in an exact bit per 5-gram, which costs no Bloom space and adds no false positives. An earlier attempt put these extensions into the Bloom filter and polluted it.\n\ntrain() is one pass, so the stop set is not known while 5-grams are collected. A provisional stop set therefore comes from the first 40 partitions, and the final 5-gram list keeps only those whose prefix is in the final stop set.\n\nTo pay for the new bits, the 4-gram exact cap goes back to the better 0.04/26000 setting minus 4000, and 8000 5-gram slots are added.\n\nSoundness holds because a cleared bit means that exact 5-gram is absent from the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:52:14.380473",
+  "llm_cost": 0.116436,
+  "llm_model": "claude-opus-5-5"
+}

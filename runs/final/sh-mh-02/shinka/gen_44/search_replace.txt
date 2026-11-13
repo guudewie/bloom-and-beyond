@@ -1,0 +1,30 @@
+<NAME>
+drop_8gram_dict_restore_budget</NAME>
+
+<DESCRIPTION>
+This edit undoes the 8-gram dictionary added in the current version. It is a retreat to the better earlier setting, not a new idea.
+
+The current program scores 0.532. The prior version scored 0.5446 with the same design minus the 8-gram dictionary. The 8-gram bitmap took about 750 bytes per summary. That space came out of the 4-gram Bloom filter and the 6-gram dictionary, which hurt the 6- and 10-byte queries more than the 8-grams helped the 16-byte ones.
+
+The changes:
+- Set `D8 = 0`, so the 8-gram dictionary is empty and costs nothing. `pick(0)` then returns an empty table, and `may_contain` skips its 8-gram loop because that dictionary is empty.
+- Restore `D6 = 11000` and `DMAX = 13000`, the prior's sizes.
+
+This should reproduce roughly the prior's 0.545. It stays sound: entries are only recorded when present, and everything not in a dictionary still goes through the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 12000
+LOW = 0.07
+STEPL = 20
+D6 = 9000
+D8 = 6000
+=======
+DMAX = 13000
+LOW = 0.07
+STEPL = 20
+D6 = 11000
+D8 = 0
+>>>>>>> REPLACE
+</DIFF>

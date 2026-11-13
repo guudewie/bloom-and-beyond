@@ -1,0 +1,140 @@
+<NAME>
+compressed_mid_bitmap</NAME>
+
+<DESCRIPTION>
+**Idea.** Spend the bits of the exact bitmap more efficiently by compressing it, and widen it to cover many more 4-grams.
+
+**Why it should help.** Today each mid-frequency 4-gram costs one raw bit in every summary. Most of those bits are 0: the 4-grams occur in only 4-20% of partitions. A sparse bitmap like that compresses well with zlib.
+
+**What changes.**
+- **Wider bitmap.** `MID_LO` drops to 1% and the cap rises to 90k. Many more 4-grams then get an exact, collision-free bit instead of crowding the 1-hash Bloom tail. This raises the shared summary to about 360 KB, which is charged at roughly 52 bytes per partition.
+- **Summary layout.** `[flag][2-byte len][zlib bitmap][bloom]`. The tail Bloom filter takes whatever bytes remain, so its size varies per partition and is derived from the summary length.
+- **Fallback.** If the compressed bitmap is too large, flag 0 puts every 4-gram into a Bloom filter over the whole budget.
+
+**Soundness.** Every 4-gram of the text is either set exactly in the bitmap or inserted into the Bloom filter.
+
+**Answering cost.** Decompressing in `may_contain` runs about 10 µs. The last decompressed summary is cached, which should keep answering within the 150 core-second limit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+import math
+
+import numpy as np
+=======
+import math
+import zlib
+
+import numpy as np
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID_LO = 0.04
+MID_CAP = 28000
+=======
+MID_LO = 0.01
+MID_CAP = 90000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def build(text: bytes, shared: bytes) -> bytes:
+    mid = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    mbytes, size = _sizes(shared, len(mid))
+    codes = np.unique(codes_of(text))
+    mbits = np.zeros(mbytes * 8, dtype=bool)
+    if len(mid) and len(codes):
+        at = np.minimum(np.searchsorted(mid, codes), len(mid) - 1)
+        hit = mid[at] == codes
+        mbits[at[hit]] = True
+        codes = codes[~hit]
+    head = np.packbits(mbits, bitorder="little").tobytes()
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+        pos = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+        bits[pos.astype(np.int64)] = True
+    return head + np.packbits(bits, bitorder="little").tobytes()
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        m = np.frombuffer(shared, dtype="<u4").tolist()
+        _CACHE[shared] = ({c: j for j, c in enumerate(m)}, _sizes(shared, len(m)))
+    mid, (mbytes, size) = _CACHE[shared]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        j = mid.get(code)
+        if j is not None:
+            if not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        position = (((code * CONST) % (1 << 64)) >> 32) % size
+        p = mbytes + (position >> 3)
+        if not (summary[p] >> (position & 7)) & 1:
+            return False
+    return True
+=======
+def _bloom(codes, size):
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+        pos = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+        bits[pos.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    mid = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    allcodes = np.unique(codes_of(text))
+    codes = allcodes
+    mbits = np.zeros(((len(mid) + 7) // 8) * 8, dtype=bool)
+    if len(mid) and len(codes):
+        at = np.minimum(np.searchsorted(mid, codes), len(mid) - 1)
+        hit = mid[at] == codes
+        mbits[at[hit]] = True
+        codes = codes[~hit]
+    comp = zlib.compress(np.packbits(mbits, bitorder="little").tobytes(), 9)
+    rest = total - 3 - len(comp)
+    if len(mid) and rest >= 1200:
+        return (b"\x01" + len(comp).to_bytes(2, "little") + comp
+                + _bloom(codes, rest * 8))
+    return b"\x00" + _bloom(allcodes, (total - 1) * 8)
+
+
+_CACHE = {}
+_LAST = [None, None]
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        m = np.frombuffer(shared, dtype="<u4").tolist()
+        _CACHE[shared] = {c: j for j, c in enumerate(m)}
+    mid = _CACHE[shared]
+    if len(query) < N:
+        return True
+    if summary[0] == 1:
+        clen = int.from_bytes(summary[1:3], "little")
+        off = 3 + clen
+        if _LAST[0] is not summary and _LAST[0] != summary:
+            _LAST[0] = summary
+            _LAST[1] = zlib.decompress(summary[3:off])
+        head = _LAST[1]
+    else:
+        off = 1
+        head = None
+        mid = {}
+    size = (len(summary) - off) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        j = mid.get(code)
+        if j is not None:
+            if not (head[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        position = (((code * CONST) % (1 << 64)) >> 32) % size
+        p = off + (position >> 3)
+        if not (summary[p] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

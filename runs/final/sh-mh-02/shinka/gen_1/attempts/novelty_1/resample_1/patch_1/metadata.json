@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "mixed_4_7_gram_bloom",
+  "patch_description": "This is an untested bet. It could score below the current 0.476, because the filter grows fuller.\n\nThe 4-gram filter knows which 4-grams a partition holds but not their order. As a result it prunes common and medium queries poorly. This edit also inserts every 7-gram into the same Bloom filter, with a different hash. A 7-gram records the order of nearby 4-grams, so it can rule out queries whose 4-grams all occur but never next to each other.\n\nSoundness is kept. Every 7-gram of the text is inserted, so a query of 7 or more bytes is checked against every 7-gram it contains. Shorter queries use only the 4-gram test, as before.\n\nThe cost is that the bit array fills up more, which raises false positives for absent queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:45.878816",
+  "llm_cost": 0.053104,
+  "llm_model": "claude-opus-5-5"
+}

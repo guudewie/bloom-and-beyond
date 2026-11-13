@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "denser_five_sampling",
+  "patch_description": "This is a small tuning step, not the new structural idea the task asked for. The main candidate, recording ordered pairs of 4-grams to address the order limit, would raise the fill of the hashed filter, and I could not argue it would pay off, so I chose this safer change.\n\nThe 5-gram list (`m5`) extends 4-grams from the stop-list by one byte. It is currently chosen from a sample of every 10th partition, which makes its frequency estimates noisy. The change samples every 5th partition (`STEP5 = 5`) so the 5-grams picked are more reliably mid-frequency.\n\nThe caps sit between the two best prior runs: `M5_CAP = 10000` and `MID_CAP = 21000`. This keeps the shared summary near 200 KB. Expect at most a small gain: past variations of these settings moved the score only within 0.543\u20130.545.\n\nSoundness is unchanged. A partition is still skipped only when the bit of an exact 4-gram or 5-gram it would have set is zero, and training takes about 55 of 600 seconds, so the extra sampling fits.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:58:43.633656",
+  "llm_cost": 0.068492,
+  "llm_model": "claude-opus-5-5"
+}

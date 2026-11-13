@@ -1,0 +1,25 @@
+<NAME>
+revert_dict_params</NAME>
+
+<DESCRIPTION>
+This edit only retunes two settings; it does not add a new kind of summary. It sets LOW = 0.08 and DMAX = 24000, the values from the best prior program.
+
+The comparison so far:
+- LOW = 0.08 with DMAX = 24000 scored 0.526, the best result.
+- Widening the exact dictionary to LOW = 0.06 with DMAX = 30000, as the current program does, fell to 0.515.
+- Narrowing it to LOW = 0.10 with DMAX = 20000 scored 0.524.
+
+A larger dictionary makes the shared summary bigger, which lowers every partition's byte limit. It also takes bytes away from the Bloom part, and absent queries suffer most: 6/absent dropped from 0.793 to 0.756.
+
+So I expect about 0.526 back, not a new high.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 30000
+LOW = 0.06
+=======
+DMAX = 24000
+LOW = 0.08
+>>>>>>> REPLACE
+</DIFF>

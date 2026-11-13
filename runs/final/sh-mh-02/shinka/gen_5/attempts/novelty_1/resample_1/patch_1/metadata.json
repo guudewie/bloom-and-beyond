@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "mid_frequency_exact_bitmap",
+  "patch_description": "The idea is to give each band of 4-gram frequency its own form of storage.\n\n- **Very frequent grams (in at least 90% of partitions):** these stay on the stop-list and are not recorded.\n- **Mid-frequency grams (in 20-90% of partitions, at most 16,000 of them):** train() lists them in the shared summary. Each partition stores one exact presence bit per listed gram, so these grams never cause false positives.\n- **All remaining grams:** these go into the Bloom filter, which gets the rest of the budget.\n\nRemoving the mid-frequency grams from the Bloom filter lowers its fill rate. That should help most for medium and common queries, which are made of mid-frequency grams. Grams are stored as uint32, which halves the shared size compared with uint64.\n\nSoundness is kept on every path:\n- A gram on the stop-list is skipped, so it never rules a partition out.\n- A mid-frequency gram returns False only when its exact bit is 0, which means the gram is not in the partition.\n- All other grams are checked against the Bloom filter as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:35:51.818561",
+  "llm_cost": 0.098648,
+  "llm_model": "claude-opus-5-5"
+}

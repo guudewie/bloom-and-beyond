@@ -1,0 +1,16 @@
+<NAME>
+larger_dictionary</NAME>
+
+<DESCRIPTION>
+Grow the shared dictionary of mid-frequency 4-grams. Each partition records these grams with an exact bit (DMAX 20000 to 30000, LOW 0.10 to 0.06), so fewer grams go into the overloaded hashed Bloom section. The previous step in this direction (16000/0.15 to 20000/0.10) raised the score from 0.519 to 0.524, so I am extending the trend. The gain is expected to be modest.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 20000
+LOW = 0.10
+=======
+DMAX = 30000
+LOW = 0.06
+>>>>>>> REPLACE
+</DIFF>

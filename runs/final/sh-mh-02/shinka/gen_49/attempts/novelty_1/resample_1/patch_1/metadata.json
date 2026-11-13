@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "five_gram_stop_extension",
+  "patch_description": "This edit ports the best prior program's idea, which scored 0.545, and changes two of its caps.\n\n**The idea.** 4-grams on the stop-list are skipped by queries and so rule nothing out. Training now also learns a dictionary of 5-gram extensions of stop 4-grams: a stop 4-gram plus the byte that follows it, kept when it occurs in between 4% and 90% of the sampled partitions. Each summary gives one exact bit per dictionary entry.\n\nWhen a query hits a stop 4-gram and has a following byte, `may_contain` looks up that 5-gram. If the 5-gram is in the dictionary and its bit is unset, the partition is skipped. The prior run showed this mainly helps common and medium queries.\n\n**Soundness.** Bits are set from the real 5-grams of the text. A query 5-gram that is not in the dictionary is ignored, so no partition containing the query is ever skipped.\n\n**Changes from the prior version.**\n- `M5_CAP` rises from 8,000 to 12,000, so more stop-gram extensions are tracked.\n- `MID_CAP` drops from 22,000 to 20,000, to keep space for the hashed Bloom part.\n\n`MID_LO` (0.04), `STEP5` (10) and the training procedure are the same as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:54:36.442426",
+  "llm_cost": 0.114696,
+  "llm_model": "claude-opus-5-5"
+}

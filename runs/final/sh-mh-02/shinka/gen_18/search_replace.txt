@@ -1,0 +1,22 @@
+<NAME>
+lower_stop_bigger_dict</NAME>
+
+<DESCRIPTION>
+This is a retuning, not a new design. The task statement says retuning will not beat the baseline, so expect at most a small gain from this edit.
+
+The idea is to reduce how full the hashed Bloom section is:
+- **Lower the stop-list threshold from 0.9 to 0.7.** 4-grams found in at least 70% of partitions are dropped. Each of them rules out few partitions, but each takes space in every summary.
+- **Grow the exact dictionary from 16,000 to 24,000 entries.** The mid-frequency grams moved there get one collision-free bit each, so they stop adding fill to the hashed section.
+
+The shared summary grows by about 32 KB, roughly 5 bytes more per partition. The changes keep the program sound: only grams listed in the shared stop-list are skipped at query time, and every other gram is checked against its exact bit or its Bloom bit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+DICT = 16000
+=======
+THRESHOLD = 0.7
+DICT = 24000
+>>>>>>> REPLACE
+</DIFF>

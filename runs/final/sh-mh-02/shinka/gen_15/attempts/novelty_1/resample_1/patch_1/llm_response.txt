@@ -1,0 +1,108 @@
+<NAME>
+winnowed_bloom</NAME>
+
+<DESCRIPTION>
+Winnowing (minimizer selection) cuts how many 4-grams go into the Bloom filter. This lowers its fill and so its false-positive rate.
+
+**Build.** For every window of 3 consecutive 4-grams in the text, compute a hash for each gram. The hash multiplies the 4-byte code by an odd 64-bit constant mod 2^64. That multiplication is a bijection, so two different grams never tie. Stop-list grams get the maximum hash value. In each window, only the gram with the minimum hash is selected. Only selected grams that are not stop-listed and not in the exact dictionary are inserted into the Bloom filter. This is roughly half of the grams, so the filter is much less saturated. The exact dictionary bits are kept for every gram.
+
+**Query.** Every gram is still checked against the exact dictionary. In addition, every 3-gram window of the query computes its minimizer the same way. If that minimizer is not stop-listed and not in the dictionary, its Bloom bit is checked.
+
+**Why this is sound.** If the query occurs in the partition, each of its windows appears identically in the text, so the text selected the same gram and inserted it. Queries shorter than 6 bytes get only dictionary checks, which is still sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    exact = np.zeros(DICT, dtype=bool)
+    if len(codes):
+        at = np.minimum(np.searchsorted(dic, codes), len(dic) - 1)
+        hit = dic[at] == codes
+        exact[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    exact = np.zeros(DICT, dtype=bool)
+    if len(codes):
+        at = np.minimum(np.searchsorted(dic, codes), len(dic) - 1)
+        hit = dic[at] == codes
+        exact[at[hit]] = True
+    # winnowing selection
+    sel = np.zeros(0, dtype=np.uint64)
+    if len(allc) >= W:
+        k = allc * np.uint64(C2)
+        if len(stop):
+            at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+            k[stop[at] == allc] = np.uint64(0xFFFFFFFFFFFFFFFF)
+        n = len(allc) - W + 1
+        st = np.stack([k[j:j + n] for j in range(W)])
+        am = np.argmin(st, axis=0)
+        sel = np.unique(allc[np.arange(n) + am])
+        if len(stop) and len(sel):
+            at = np.minimum(np.searchsorted(stop, sel), len(stop) - 1)
+            sel = sel[stop[at] != sel]
+        if len(sel):
+            at = np.minimum(np.searchsorted(dic, sel), len(dic) - 1)
+            sel = sel[dic[at] != sel]
+    codes = sel
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dic, size = c
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        p = (((code * C1) % (1 << 64)) >> 32) % size
+        if not (summary[EXACT_BYTES + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+=======
+    stop, dic, size = c
+    codes = [int.from_bytes(query[i:i + N], "little") for i in range(len(query) - N + 1)]
+    keys = []
+    for code in codes:
+        if code in stop:
+            keys.append(0xFFFFFFFFFFFFFFFF)
+            continue
+        keys.append((code * C2) & 0xFFFFFFFFFFFFFFFF)
+        idx = dic.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+    done = set()
+    for s in range(len(codes) - W + 1):
+        best = s
+        for j in range(s + 1, s + W):
+            if keys[j] < keys[best]:
+                best = j
+        code = codes[best]
+        if code in done or code in stop or code in dic:
+            continue
+        done.add(code)
+        p = (((code * C1) % (1 << 64)) >> 32) % size
+        if not (summary[EXACT_BYTES + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+C1 = 0x9E3779B97F4A7C15
+=======
+C1 = 0x9E3779B97F4A7C15
+C2 = 0xC2B2AE3D27D4EB4F
+W = 3
+>>>>>>> REPLACE
+</DIFF>

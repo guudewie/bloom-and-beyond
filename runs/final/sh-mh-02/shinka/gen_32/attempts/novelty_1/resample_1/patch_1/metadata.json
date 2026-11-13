@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "compressed_mid_bitmap",
+  "patch_description": "**Idea.** Spend the bits of the exact bitmap more efficiently by compressing it, and widen it to cover many more 4-grams.\n\n**Why it should help.** Today each mid-frequency 4-gram costs one raw bit in every summary. Most of those bits are 0: the 4-grams occur in only 4-20% of partitions. A sparse bitmap like that compresses well with zlib.\n\n**What changes.**\n- **Wider bitmap.** `MID_LO` drops to 1% and the cap rises to 90k. Many more 4-grams then get an exact, collision-free bit instead of crowding the 1-hash Bloom tail. This raises the shared summary to about 360 KB, which is charged at roughly 52 bytes per partition.\n- **Summary layout.** `[flag][2-byte len][zlib bitmap][bloom]`. The tail Bloom filter takes whatever bytes remain, so its size varies per partition and is derived from the summary length.\n- **Fallback.** If the compressed bitmap is too large, flag 0 puts every 4-gram into a Bloom filter over the whole budget.\n\n**Soundness.** Every 4-gram of the text is either set exactly in the bitmap or inserted into the Bloom filter.\n\n**Answering cost.** Decompressing in `may_contain` runs about 10 \u00b5s. The last decompressed summary is cached, which should keep answering within the 150 core-second limit.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:44:38.414542",
+  "llm_cost": 0.114256,
+  "llm_model": "claude-opus-5-5"
+}

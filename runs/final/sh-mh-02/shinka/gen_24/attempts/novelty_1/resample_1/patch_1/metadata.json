@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wider_exact_mid_bitmap",
+  "patch_description": "Same stop-list plus exact mid-frequency bitmap plus Bloom design, with a wider exact band. More of the moderately frequent 4-grams get exact, collision-free bits, and fewer 4-grams remain in the hashed region, which lowers its fill rate.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:41:37.980952",
+  "llm_cost": 0.075268,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tri_dictionary_bloom",
+  "patch_description": "This builds on the best prior program, which used exact bits for a learned dictionary of mid-frequency 4-grams, hashed 6-grams, and a Bloom filter for rare 4-grams. I add a third learned dictionary of hashed 8-grams, so each partition summary now has three exact-bit sections plus the Bloom filter. The scores have not been measured.\n\nWhy 8-grams should help:\n- The feedback shows that medium and common queries are pruned poorly.\n- Those queries are made of frequent short grams that rule nothing out.\n- Longer grams keep some of the order inside the query. That lets a partition be skipped when the query's short grams all appear in it, but at unrelated places.\n- Each 8-gram is a moderately common phrase, and one bit per partition records whether it is present.\n\nHow the budget is shared:\n- The training step picks the most frequent mid-frequency 6-gram and 8-gram hashes, those found in at most 80% of the sampled partitions.\n- Counting uses periodic merges and drops singleton grams, so memory stays bounded.\n- The 4-gram and 6-gram dictionaries are trimmed slightly so the Bloom filter for the rest of the 4-grams keeps enough bits.\n\nWhy it is sound:\n- A dictionary bit is set whenever any gram in the partition has that hash.\n- A query gram whose hash has a cleared bit therefore cannot occur in the partition.\n- Grams not in any dictionary fall back to the Bloom filter, and stop-list grams are skipped.\n- Queries shorter than a gram length simply skip that check.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:47:38.376320",
+  "llm_cost": 0.1227,
+  "llm_model": "claude-opus-5-5"
+}

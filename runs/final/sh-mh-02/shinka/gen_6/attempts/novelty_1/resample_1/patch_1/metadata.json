@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_midfreq_grams",
+  "patch_description": "The per-partition Bloom filter is overloaded, and much of that load comes from 4-grams that occur in many partitions but stay below the stop-list threshold. This edit gives those grams an exact representation instead.\n\n**What train() learns.** It builds a shared dictionary of up to 16,000 mid-frequency 4-grams, those found in 15% to 90% of the sampled partitions. When more qualify, it keeps the most frequent ones.\n\n**What build() stores.** Each partition stores one bit per dictionary gram, with no false positives. That costs 2,000 bytes per partition. The shared dictionary adds about 19 bytes of charge per partition. Only the remaining rarer grams go into the smaller Bloom filter, whose load drops sharply, so its false-positive rate should fall.\n\n**What may_contain() checks.** For each 4-gram of the query:\n- a stop-list gram is skipped;\n- a dictionary gram is checked against its exact bit;\n- any other gram is checked in the Bloom filter.\n\n**Soundness.** It is preserved. Every gram of the partition is either a stop gram (never used to skip), a dictionary gram (bit set) or a Bloom gram (its bits set). So a query that occurs in the partition always passes.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:27.895318",
+  "llm_cost": 0.085636,
+  "llm_model": "claude-opus-5-5"
+}

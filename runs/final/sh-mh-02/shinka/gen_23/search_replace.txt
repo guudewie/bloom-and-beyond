@@ -1,0 +1,39 @@
+<NAME>
+u32_shared_bigger_dict</NAME>
+
+<DESCRIPTION>
+Store the stop-list and the dictionary as 32-bit integers instead of 64-bit, since a 4-gram fits in 32 bits. This halves the shared summary and its per-partition charge. The saved space goes to a larger exact-bit dictionary: up to 30,000 mid-frequency 4-grams, down to 6% document frequency. The previous program found that a larger dictionary helps: 24,000 grams at 8% scored 0.526, against 0.524 for 20,000 at 10%. Each dictionary gram gets an exact bit, so it no longer adds collisions to the saturated Bloom part. Soundness is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 20000
+LOW = 0.10
+=======
+DMAX = 30000
+LOW = 0.06
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop)], dtype="<u8")
+    return np.concatenate([head, stop.astype("<u8"), mg.astype("<u8")]).astype("<u8").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+    if len(arr) == 0:
+        return arr, arr
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+=======
+    head = np.array([len(stop)], dtype="<u4")
+    return np.concatenate([head, stop.astype("<u4"), mg.astype("<u4")]).astype("<u4").tobytes()
+
+
+def _parse(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    if len(arr) == 0:
+        return arr, arr
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+>>>>>>> REPLACE
+</DIFF>

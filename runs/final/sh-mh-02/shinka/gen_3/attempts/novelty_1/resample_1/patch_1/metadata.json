@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "The starting program puts the frequent 4-grams on a stop-list and never checks them, so a common query made of everyday 4-grams has little left to test. This edit records those frequent 4-grams exactly instead of dropping them.\n\n- **train()**: keeps the 6,000 4-grams with the highest document frequency in the sampled partitions, sorted, as the shared dictionary. That is 48 KB shared, a charge of 7 bytes per partition.\n- **build()**: writes a 750-byte exact presence bitmap over the dictionary grams, with no false positives. All other 4-grams go into a one-hash Bloom filter, which gets the rest of the budget.\n- **may_contain()**:\n  - A query 4-gram that is in the dictionary is checked exactly against the bitmap.\n  - Any other 4-gram is checked against the Bloom filter.\n  - Queries shorter than 4 bytes always return True.\n\nWhy it should help:\n- The frequent grams leave the Bloom filter, so it holds fewer items and has fewer false positives.\n- A gram that occurs in 50-90% of partitions can still rule out the remaining 10-50%. This targets the medium and common cells, where the baseline is weakest.\n\nSoundness: every 4-gram of the text is recorded either exactly in the bitmap or in the Bloom filter. A query is rejected only when one of its 4-grams is provably absent from the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:35:03.762339",
+  "llm_cost": 0.093764,
+  "llm_model": "claude-opus-5-5"
+}

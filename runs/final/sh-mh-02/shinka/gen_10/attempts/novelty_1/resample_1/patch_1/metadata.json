@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_exact_bits_wider",
+  "patch_description": "Crossover keeping the inspiration's exact presence bits for mid-frequency 4-grams. The mid band is widened to 10-90% of partitions and the cap raised to 22,000, so more medium-frequency grams get exact (false-positive-free) bits. The Bloom filter covers the rest, and the stop-list skips the near-universal grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:37:26.005375",
+  "llm_cost": 0.082848,
+  "llm_model": "claude-opus-5-5"
+}

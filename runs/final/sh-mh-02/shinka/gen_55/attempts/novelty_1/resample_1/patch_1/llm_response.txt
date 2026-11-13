@@ -1,0 +1,28 @@
+<NAME>
+add_8gram_dictionary</NAME>
+
+<DESCRIPTION>
+Turn on the 8-gram dictionary alongside the 6-gram one: D8 = 6000 and D6 lowered to 8000.
+
+The two earlier programs suggest the two dictionaries help different queries:
+- **6-gram dictionary only** (the current program): 6-byte common queries score 0.290.
+- **8-gram dictionary only** (the second prior program): 16-byte common queries score 0.486, against 0.367 here, and 10-byte common 0.410 against 0.301.
+
+A mid-frequency 8-gram dictionary records order information that 4-gram and 6-gram membership cannot. Both dictionaries together should keep the 6-byte gains and add the 10- and 16-byte gains.
+
+Cost:
+- **Per summary:** about 375 extra bytes of dictionary bits (+750 for the 8-gram bits, −375 for the smaller 6-gram dictionary). This comes out of the 4-gram Bloom filter, so absent and rare queries may lose a little pruning.
+- **Shared summary:** about 8 KB larger (+24 KB of 8-grams, −12 KB of 6-grams, at 4 bytes each). That raises the per-partition charge by 1–2 bytes.
+
+Soundness is unchanged: a query is rejected only when one of its dictionary n-grams is provably missing from the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+D6 = 11000
+D8 = 0
+=======
+D6 = 8000
+D8 = 6000
+>>>>>>> REPLACE
+</DIFF>

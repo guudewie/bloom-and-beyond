@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "casefold_grams",
+  "patch_description": "The filter is overfull: a partition has far more distinct 4-grams than the summary has bits, so most bits are set and most lookups pass. This edit folds ASCII uppercase letters to lowercase before forming 4-grams, in the text and in the query alike.\n\n- **Expected gain:** many 4-grams differ only in case (capitalised words, acronyms), so folding should cut the number of distinct grams per partition. That lowers the bit fill and the false-positive rate of every remaining lookup.\n- **Expected cost:** grams that differed only in case can no longer tell partitions apart, which loses a little discrimination.\n- **Soundness:** if the query occurs in the text, its folded form occurs in the folded text. Every folded 4-gram of the query is then present in the folded partition, so no partition containing the query is skipped.\n- **Stop-list:** `train()` learns it from folded grams too, so its entries match the codes that `build()` and `may_contain` look up.\n\nI have not measured either effect, so the net change in score is untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:42.602097",
+  "llm_cost": 0.047764,
+  "llm_model": "claude-opus-5-5"
+}

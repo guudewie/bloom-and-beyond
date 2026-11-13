@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_exact_rebalanced",
+  "patch_description": "This is a parameter retune of the existing design, not a new algorithm. It keeps the three-tier structure:\n- **Stop-list:** 4-grams found in at least 90% of partitions are skipped. They rule nothing out and only fill the filter.\n- **Exact bitmap:** shared mid-frequency 4-grams get one bit each, with no false positives.\n- **Bloom filter:** a one-hash Bloom filter holds the remaining rare 4-grams.\n\n**What changes and why.** The current program has the stop-list effectively off (threshold 1.01), so I restore it at 0.9. The best prior variant used a 0.9 stop-list with mid-frequency grams from 4% upward and scored 0.523. That beat the 10% floor (0.519), which suggests more exact-coded grams help.\n\n**New settings.**\n- The mid floor goes to 0.06 and the cap rises to 30,000 grams, about 3.75 KB per summary.\n- Sampling is every 5th partition, for more accurate frequencies.\n\n**How the budget shifts.** Grams with mid-to-high frequency cost about one bit of filter fill in most partitions anyway, so coding them exactly costs little extra. Their false positives disappear, and the Bloom filter is left with fewer, rarer grams.\n\n**Expected effect.**\n- Medium and common queries should gain most, since they are built from such grams.\n- Absent and rare queries should stay near the best prior result thanks to the stop-list.\n\n**Soundness.** Every 4-gram is either stopped (no check), exact-coded, or inserted into the Bloom filter. Queries shorter than 4 bytes always return True.\n\n**Risk.** The larger cap shrinks the Bloom area, so absent queries could lose some pruning.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:47:24.576665",
+  "llm_cost": 0.103456,
+  "llm_model": "claude-opus-5-5"
+}

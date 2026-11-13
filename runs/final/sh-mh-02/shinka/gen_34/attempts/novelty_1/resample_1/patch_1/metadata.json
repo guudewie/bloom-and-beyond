@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "hashed_6gram_dictionary",
+  "patch_description": "Adds a second exact-bit dictionary of frequent 6-grams to the current 4-gram scheme. The best prior program did this and gained most on common and medium queries, where 4-grams carry no order information.\n\nEach 6-gram is stored as a 32-bit hash instead of 8 bytes, which roughly halves the shared-summary cost of the dictionary. The dictionary bit means \"the partition contains some 6-gram with this hash\", so a hash collision can only make the filter keep a partition, never skip one wrongly. Soundness therefore holds.\n\nTraining counts the hashes on a 1-in-20 sample of partitions. It periodically merges the per-partition counts and prunes singletons to keep memory bounded. It keeps the 11,000 most frequent hashes that occur in at most 80% of sampled partitions. The 4-gram dictionary is resized to 13,000 entries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:45:26.412458",
+  "llm_cost": 0.100024,
+  "llm_model": "claude-opus-5-5"
+}

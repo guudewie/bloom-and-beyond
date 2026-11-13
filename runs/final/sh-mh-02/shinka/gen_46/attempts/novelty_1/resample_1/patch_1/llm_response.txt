@@ -1,0 +1,30 @@
+<NAME>
+rebalance_dict_sizes</NAME>
+
+<DESCRIPTION>
+This is a guessed retuning of how the summary bytes are split, not a structural change.
+
+**Why:** The current program scores below both of its single-dictionary predecessors.
+- It spends about 2,000 bytes on the 6-gram and 8-gram exact dictionaries (8,000 grams each, one bit per gram).
+- That leaves less room for the hashed Bloom filter that holds the rare, highly selective 4-grams.
+- Absent and rare queries depend on that filter, and their scores dropped compared with the predecessors.
+
+**Change:**
+- Cut the 6-gram and 8-gram dictionaries to 5,000 grams each.
+- Cut the 4-gram dictionary to 10,000 grams.
+- This should keep most of the benefit for common queries (the most frequent mid-band grams are kept first) while giving roughly 800 more bytes to the Bloom filter, which lowers its false-positive rate.
+
+Soundness is unchanged, because the dictionaries only ever drop grams; they never add a check.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+D4 = 12000
+D6 = 8000
+D8 = 8000
+=======
+D4 = 10000
+D6 = 5000
+D8 = 5000
+>>>>>>> REPLACE
+</DIFF>

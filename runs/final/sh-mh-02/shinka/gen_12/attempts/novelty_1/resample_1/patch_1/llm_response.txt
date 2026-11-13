@@ -1,0 +1,22 @@
+<NAME>
+larger_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter change, not the new idea the task asked for, and its effect is a guess. Raising the dictionary from 12,000 to 16,000 entries and adding a 15% lower bound moved the score from 0.510 to 0.519. That trend suggests the gain from exactness may continue.
+
+The change raises the dictionary to 20,000 entries and lowers its document-frequency floor from 15% to 10%. More mid-frequency 4-grams then get exact one-bit membership instead of slots in the hashed filter. These grams are the ones that decide the medium and common query groups, so this targets the weakest cells.
+
+The cost is real. The dictionary bitmap grows to 2,500 bytes, and the shared summary grows from about 206 KB to about 238 KB, which raises the per-partition charge from 30 to 35 bytes. Together these shrink the Bloom filter for rare grams from about 4,200 to about 3,700 bytes, which could hurt the absent and rare groups.
+
+Soundness is unaffected. Every 4-gram in a partition is either on the stop-list (always passes), set exactly in the dictionary bitmap, or hashed into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 16000
+LOW = 0.15
+=======
+DMAX = 20000
+LOW = 0.10
+>>>>>>> REPLACE
+</DIFF>

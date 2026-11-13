@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dictionary",
+  "patch_description": "Grow the shared dictionary of mid-frequency 4-grams. Each partition records these grams with an exact bit (DMAX 20000 to 30000, LOW 0.10 to 0.06), so fewer grams go into the overloaded hashed Bloom section. The previous step in this direction (16000/0.15 to 20000/0.10) raised the score from 0.519 to 0.524, so I am extending the trend. The gain is expected to be modest.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:40:53.258342",
+  "llm_cost": 0.049876,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "multi_length_dictionaries",
+  "patch_description": "Two earlier programs each beat this one, and they did it in different ways. The 6-gram dictionary helped short common queries. The 8-gram dictionary helped long common queries. This edit combines both in one program, which has not been tried.\n\n**Summary layout.**\n- **4-gram dictionary:** one bit per entry for the 10,000 most frequent mid-frequency 4-grams.\n- **6-gram dictionary:** one bit per entry for 7,000 mid-frequency hashed 6-grams.\n- **8-gram dictionary:** one bit per entry for 7,000 mid-frequency raw 8-grams.\n- **Bloom filter:** the remaining bytes, over the 4-grams that are neither stop-listed nor in the 4-gram dictionary.\n\n**Why this should help.** The long-gram bits capture order information, which 4-grams cannot. That should improve the medium and common groups, which currently score lowest.\n\n**Soundness.**\n- A 4-gram or 8-gram dictionary bit is set exactly when the partition contains that gram.\n- A 6-gram bit is set when the partition contains any 6-gram with that hash. If a query's 6-gram hashes to an entry whose bit is clear, the partition contains no 6-gram with that hash, so it cannot contain the query.\n- Grams that are not in a dictionary fall back to the stop-list, the Bloom filter, or no check, so they can only answer \"may contain\".",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:48:00.209012",
+  "llm_cost": 0.12076,
+  "llm_model": "claude-opus-5-5"
+}

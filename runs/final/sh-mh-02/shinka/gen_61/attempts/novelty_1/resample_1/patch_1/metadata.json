@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "revert_m5_cap",
+  "patch_description": "Set M5_CAP back from 12000 to 10000, the value in the prior program that scored 0.5497 against 0.5440 for the current one.\n\nRaising the cap did two harmful things:\n- It made the shared summary larger (215,004 bytes against 199,004), so the per-partition budget fell from 6,221 to 6,218 bytes.\n- Every one of the extra explicit 5-gram bits sits in each partition's header, so it is taken out of the 1-hash Bloom filter's bit array.\n\nThe Bloom filter carries the rare 4-grams. The extra 5-grams it gave up space for were the least frequent ones kept, so they rule out few partitions. Losing Bloom bits hurt the absent and rare 6-byte queries most: 6/absent fell from 0.706 to 0.643, and 6/rare from 0.656 to 0.613.\n\nThis is a parameter rollback, not a new idea, and I expect it to recover only that 0.006 gap. It does not address the deeper limits the task describes:\n- Order: 4-gram summaries record which grams occur, not where or in what order.\n- Saturation: the Bloom filter is heavily saturated by the many distinct rare 4-grams in each partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:01:34.101563",
+  "llm_cost": 0.067412,
+  "llm_model": "claude-opus-5-5"
+}

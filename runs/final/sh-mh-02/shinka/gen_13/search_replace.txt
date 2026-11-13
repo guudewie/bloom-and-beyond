@@ -1,0 +1,42 @@
+<NAME>
+u4_shared_bigger_dict</NAME>
+
+<DESCRIPTION>
+This edit makes two changes, both aimed at fitting more exact information into the same budget.
+
+1. **Store the shared summary as 32-bit values.** Every 4-gram fits in 32 bits, so the stop-list and dictionary can be stored as `<u4` instead of `<u8`. That halves the shared summary and lowers the bytes charged to every partition.
+2. **Raise DICT from 12,000 to 16,000.** Each dictionary gram gets an exact, collision-free bit in every summary. A 16,000-entry dictionary previously gave the best result, scoring 0.519, and halving the shared summary leaves extra budget on top of that.
+
+Padding uses 0xFFFFFFFF. That 4-gram is not valid UTF-8, so it can never occur in real text.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 12000
+=======
+DICT = 16000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        dic = np.concatenate([dic, np.full(DICT - len(dic), np.uint64(0xFFFFFFFFFFFF), dtype=np.uint64)])
+        dic = np.sort(dic)
+    head = np.array([len(stop)], dtype="<u8")
+    return (head.tobytes() + stop.astype("<u8").tobytes() + dic.astype("<u8").tobytes())
+
+
+def _split(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+=======
+        dic = np.concatenate([dic, np.full(DICT - len(dic), np.uint64(0xFFFFFFFF), dtype=np.uint64)])
+        dic = np.sort(dic)
+    head = np.array([len(stop)], dtype="<u4")
+    return (head.tobytes() + stop.astype("<u4").tobytes() + dic.astype("<u4").tobytes())
+
+
+def _split(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+>>>>>>> REPLACE
+</DIFF>

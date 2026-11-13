@@ -1,0 +1,95 @@
+<NAME>
+exact_bitmap_for_frequent_grams</NAME>
+
+<DESCRIPTION>
+The starting program puts the frequent 4-grams on a stop-list and never checks them, so a common query made of everyday 4-grams has little left to test. This edit records those frequent 4-grams exactly instead of dropping them.
+
+- **train()**: keeps the 6,000 4-grams with the highest document frequency in the sampled partitions, sorted, as the shared dictionary. That is 48 KB shared, a charge of 7 bytes per partition.
+- **build()**: writes a 750-byte exact presence bitmap over the dictionary grams, with no false positives. All other 4-grams go into a one-hash Bloom filter, which gets the rest of the budget.
+- **may_contain()**:
+  - A query 4-gram that is in the dictionary is checked exactly against the bitmap.
+  - Any other 4-gram is checked against the Bloom filter.
+  - Queries shorter than 4 bytes always return True.
+
+Why it should help:
+- The frequent grams leave the Bloom filter, so it holds fewer items and has fewer false positives.
+- A gram that occurs in 50-90% of partitions can still rule out the remaining 10-50%. This targets the medium and common cells, where the baseline is weakest.
+
+Soundness: every 4-gram of the text is recorded either exactly in the bitmap or in the Bloom filter. A query is rejected only when one of its 4-grams is provably absent from the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+DICT = 6000
+EXACT_BYTES = DICT // 8
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")[:DICT]
+    return np.sort(grams[order]).astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - EXACT_BYTES) * 8
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u8")
+    exact = np.zeros(DICT, dtype=bool)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        hit = stop[at] == codes
+        exact[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    return (np.packbits(exact, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+=======
+        _STOP_SETS[shared] = {g: i for i, g in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - EXACT_BYTES) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[EXACT_BYTES + (position >> 3)] >> (position & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>
