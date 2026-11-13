@@ -19,8 +19,8 @@ generations: 500
 
 models:
   # No caching, as in Shinka's own Anthropic provider: every input token is uncached.
-  # Through the CLI until the API key is back; then route: api with max_tokens: 64000.
-  claude-opus-5-5: {route: cli, effort: low, timeout: 900, cache: none}
+  # Opus through the API from the final runs on; the smoke runs sh-mh-03 to 05 went through the CLI.
+  claude-opus-5-5: {route: api, effort: low, max_tokens: 64000, timeout: 600, cache: none}
   claude-sonnet-5-5: {route: api, effort: medium, max_tokens: 64000, timeout: 600, cache: none}
   claude-haiku-5-5: {route: cli, effort: low, timeout: 300, cache: none}   # the novelty judge until sh-mh-03
 
