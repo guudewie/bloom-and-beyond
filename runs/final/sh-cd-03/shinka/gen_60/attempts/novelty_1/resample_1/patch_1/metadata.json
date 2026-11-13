@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_dict_3g4g_bloom",
+  "patch_description": "This keeps the 4-gram stop-list, the 4-gram dictionary bitmap and the Bloom filter, and adds a learned 3-gram dictionary bitmap. Its 6,000 entries are the 3-grams whose share of partitions is closest to 50%. Each such bit is maximally informative, giving extra independent checks especially for short (6-byte) queries. The check is sound because a bit is set exactly when the 3-gram occurs in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:43:40.693589",
+  "llm_cost": 0.100936,
+  "llm_model": "claude-opus-5-5"
+}

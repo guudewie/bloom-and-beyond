@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "The Bloom part is heavily saturated: a partition has tens of thousands of distinct 4-grams in about 34k bits. That pushes the false-positive rate per lookup high. Moving more mid-frequency 4-grams into the exact dictionary bitmap has two effects:\n\n- Those grams get exact answers, with no false positives.\n- They leave the Bloom filter, which lowers its fill even though the filter shrinks a little.\n\nThe change lowers DICT_LOW from 0.30 to 0.15 and raises DICT_MAX from 16,000 to 30,000. It also cleans up the dead code in train(). I have not measured the trade-off. The previous program (DICT_LOW 0.25, DICT_MAX 20,000) scored slightly higher than the current one, which points in this direction but does not prove that a larger step helps.\n\nSoundness is unchanged. Every 4-gram is still stop-listed, set in the exact dictionary bitmap, or inserted into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:30:37.413553",
+  "llm_cost": 0.068388,
+  "llm_model": "claude-opus-5-5"
+}

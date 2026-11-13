@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict45_adaptive_k",
+  "patch_description": "Combines the 4-gram and 5-gram dictionary bitmaps from the inspiration program with the per-partition adaptive number of Bloom hash functions (k, stored in a one-byte header) from the current program. Rare 4-grams go into the Bloom filter, and k is chosen per partition from its fill. Every query is still checked only against what build recorded, so answers stay sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:30:23.608406",
+  "llm_cost": 0.120316,
+  "llm_model": "claude-opus-5-5"
+}

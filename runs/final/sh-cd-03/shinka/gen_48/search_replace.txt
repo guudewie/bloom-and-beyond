@@ -1,0 +1,77 @@
+<NAME>
+add_6gram_dictionary_bits</NAME>
+
+<DESCRIPTION>
+Add a second exact-bit dictionary over 6-grams. In training, count 6-grams on the same sampled partitions as the 5-grams. Keep the 2,500 6-grams whose partition frequency is closest to 50%, since those split the partitions best. They go into the same exact-bit section as the 5-grams: 3,500 5-grams plus 2,500 6-grams.
+
+An earlier version with these 6-grams scored 0.885, and answering time now has plenty of room for the extra lookups.
+
+Soundness holds even if a 5-gram code equals a 6-gram code. The bit is set if either form occurs in the partition, so a cleared bit still proves the query's n-gram absent.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+D5 = 4000
+=======
+D5 = 3500
+D6 = 2500
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    buf5 = []
+    ns = 0
+=======
+    buf5 = []
+    g6 = np.zeros(0, np.uint64); c6 = np.zeros(0, np.int64)
+    buf6 = []
+    ns = 0
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        buf5.append(np.unique(codes_n(text, 5)))
+=======
+        buf5.append(np.unique(codes_n(text, 5)))
+        buf6.append(np.unique(codes_n(text, 6)))
+        if len(buf6) >= 50:
+            u, cc = np.unique(np.concatenate(buf6), return_counts=True)
+            keep = cc >= 3
+            g6, c6 = _merge(g6, c6, u[keep], cc[keep].astype(np.int64))
+            buf6 = []
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if ns == 0:
+        return b""
+=======
+    if buf6:
+        u, cc = np.unique(np.concatenate(buf6), return_counts=True)
+        keep = cc >= 2
+        g6, c6 = _merge(g6, c6, u[keep], cc[keep].astype(np.int64))
+    if ns == 0:
+        return b""
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    d5 = np.sort(fg[order])
+=======
+    m6 = (c6 < hi) & (c6 >= math.ceil(LOW5 * ns))
+    hg, hc = g6[m6], c6[m6]
+    o6 = np.argsort(np.abs(hc - 0.5 * ns), kind="stable")[:D6]
+    d5 = np.unique(np.concatenate([fg[order], hg[o6]]))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    m5, at5 = _member(L.d5, np.unique(codes_n(text, 5)))
+=======
+    m5, at5 = _member(L.d5, np.unique(np.concatenate([codes_n(text, 5), codes_n(text, 6)])))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - 4):
+        j = d5.get(int.from_bytes(query[i:i + 5], "little"))
+        if j is not None:
+            j += L.dbytes * 8
+            fixed.append((1 + (j >> 3), 1 << (j & 7)))
+=======
+    for n in (5, 6):
+        for i in range(len(query) - n + 1):
+            j = d5.get(int.from_bytes(query[i:i + n], "little"))
+            if j is not None:
+                j += L.dbytes * 8
+                fixed.append((1 + (j >> 3), 1 << (j & 7)))
+>>>>>>> REPLACE
+</DIFF>

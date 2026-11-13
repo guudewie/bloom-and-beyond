@@ -1,0 +1,14 @@
+{
+  "generation": 25,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rebalance_dict_sizes",
+  "patch_description": "Shrink the 5-gram dictionary from 8,000 to 5,000 entries and the 4-gram dictionary from 24,000 to 22,000. This hands about 600 bytes per partition back to the Bloom filter.\n\nThe reason is the regression on short queries. When the 5-gram dictionary was added, the 6-byte absent and rare cells fell from 0.89 to 0.82, while the common-query cells gained. The extra space for the Bloom filter should win back part of that short-query loss while keeping most of the common-query gain.\n\nThe change is untested and the sizes are a guess at the balance point. It does not touch soundness: build and may_contain read the same dictionary sizes from the shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:26:30.635723",
+  "llm_cost": 0.056132,
+  "llm_model": "claude-opus-5-5"
+}

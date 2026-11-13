@@ -1,0 +1,32 @@
+Building on the best prior program (LOW 0.25 with DMAX 30000 scored 0.876), the change below goes further on the same idea: store common 4-grams exactly as dictionary bits, and widen the dictionary range.
+
+**Change.** Lower LOW to 0.15 and raise DMAX to 40000.
+
+**Cost.**
+- Shared summary: about 40000 × 4 = 160 KB, which charges about 17 bytes per partition.
+- Dictionary bits: 5000 bytes per summary.
+
+**Concern.** That leaves only about 1230 bytes for the Bloom filter. The rarer 4-grams are many and they matter most, so the Bloom part would become very full. The trade-off is unclear, so the edit aims for a moderate setting, between the earlier 30000 and the 40000 above.
+
+**Expected effect of the dictionary bits.** A dictionary 4-gram present in fraction p of partitions gives an exact answer. Each gram moved into the dictionary also takes load off the Bloom filter. The earlier results show:
+- 30000 grams at LOW 0.25 scored better than 24000 grams at LOW 0.35.
+- Medium and common queries gained the most.
+
+So more dictionary entries look promising, and the edit tries LOW 0.15 with DMAX 34000.
+
+**Second change: k=2 hash functions in the Bloom part.** This is not applied in the edit, to keep it simple.
+
+<NAME>
+bigger_dictionary</NAME>
+
+<DESCRIPTION>Expand the exact-bit dictionary of frequent 4-grams (LOW 0.15, DMAX 34000), extending the trend that more dictionary entries improved the score from 0.870 to 0.876.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.35
+DMAX = 24000
+=======
+LOW = 0.15
+DMAX = 34000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "adaptive_hash_count",
+  "patch_description": "Partitions differ a lot in how many distinct 4-grams they hold, yet the starting program uses one hash function for all of them. This change picks the number of hash functions per partition and stores it in a 1-byte header of the summary.\n\n- **Choice of k:** k = round((m/n)\u00b7ln2), clamped to 1..8, where n is the partition's distinct non-stop 4-grams and m is the filter's bit count. This is the false-positive-optimal count for that partition's fill.\n- **Effect:** small or repetitive partitions get several hashes and far fewer false positives. Large partitions keep k=1, as now.\n- **Hashes:** each hash uses its own odd multiplier and takes the high 32 bits of the product.\n- **Soundness:** may_contain reads k from the header and checks exactly the positions build set.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:37.640874",
+  "llm_cost": 0.055056,
+  "llm_model": "claude-opus-5-5"
+}

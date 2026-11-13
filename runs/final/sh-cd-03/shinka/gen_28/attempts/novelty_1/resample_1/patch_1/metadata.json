@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict45_adaptive_k",
+  "patch_description": "The best prior design (4-gram dictionary bitmap, 5-gram mid-frequency dictionary bitmap, Bloom filter for the remaining 4-grams), with the number of Bloom hash functions chosen per partition. k = round(0.693\u00b7m/n), clamped to 1\u20134, is stored in a header byte, which lowers false positives in sparse partitions.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:28:32.711078",
+  "llm_cost": 0.10696,
+  "llm_model": "claude-opus-5-5"
+}

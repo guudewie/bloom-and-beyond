@@ -1,0 +1,14 @@
+{
+  "generation": 59,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "raise_low_threshold",
+  "patch_description": "A dictionary bit costs 1 bit per partition. In the Bloom filter, a gram found in a fraction p of partitions costs about p times 2 bits per partition. Grams with p below about 0.5 are therefore cheaper in the Bloom filter. Raising LOW from 0.25 to 0.4 frees summary space for the Bloom filter. This should lower its false-positive rate for rare grams, which matter most for absent and rare queries. This is reasoned from the cost estimate and has not been measured.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:42:02.522468",
+  "llm_cost": 0.068228,
+  "llm_model": "claude-opus-5-5"
+}

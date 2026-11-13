@@ -1,0 +1,14 @@
+{
+  "generation": 26,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "small_5gram_dictionary",
+  "patch_description": "This adds a small exact-bit dictionary of mid-frequency 5-grams, sized at 4,000 entries. The 5-grams are learned in train() with streaming, chunked counting.\n\n- **What it helps:** these bits record some order between neighbouring characters, which plain 4-grams cannot. An earlier 8,000-entry version raised the scores of common and medium queries.\n- **What that version cost:** it took bits from the Bloom filter, which lowered the absent-query scores.\n- **What changes here:** the dictionary is halved to 4,000 entries, and the 4-gram dictionary is trimmed to 27,000 entries. This should keep most of the gain for common and medium queries while costing the absent queries less.\n- **Soundness:** every check stays sound. A bit is cleared only when the exact n-gram is missing from the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:27:08.639528",
+  "llm_cost": 0.129972,
+  "llm_model": "claude-opus-5-5"
+}

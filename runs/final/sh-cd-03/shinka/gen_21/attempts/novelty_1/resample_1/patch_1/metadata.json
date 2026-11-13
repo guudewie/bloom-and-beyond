@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_dict_threshold",
+  "patch_description": "Grow the exact bitmap to cover more 4-grams: lower DICT_LOW from 0.25 to 0.15 and raise DICT_MAX from 20,000 to 35,000. The bitmap stores one exact bit per listed 4-gram in every partition. Each 4-gram moved out of the Bloom part costs 1 bit everywhere, but it no longer sets a Bloom bit in the partitions that contain it.\n\nThe Bloom part is heavily filled, so taking out 4-grams that occur in 15-25% of partitions should lower its false-positive rate. This is an expectation, not a measurement. The shared summary grows by about 60 KB, which costs roughly 7 more bytes per partition.\n\nThe change is sound: it moves no logic, only the boundary between the two parts.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:25:27.399355",
+  "llm_cost": 0.049588,
+  "llm_model": "claude-opus-5-5"
+}

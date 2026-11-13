@@ -1,0 +1,14 @@
+{
+  "generation": 54,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "adaptive_hash_count",
+  "patch_description": "Each partition chooses its own number of hash functions, from 1 to 4. Partitions differ a lot in how many distinct 4-grams are left after the stop-list and the dictionary bits, yet every one uses one hash. A partition with few distinct grams leaves most Bloom bits unset, so it should use the optimal k = ln2\u00b7m/n.\n\nThe chosen k goes in a 1-byte header at the start of the summary. may_contain reads it there, so the shared summary and its format are unchanged.\n\nSoundness holds because build sets, for every gram, the same k bits that may_contain checks.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:40:06.314395",
+  "llm_cost": 0.062916,
+  "llm_model": "claude-opus-5-5"
+}

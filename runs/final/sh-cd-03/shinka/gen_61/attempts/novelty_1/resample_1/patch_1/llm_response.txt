@@ -1,0 +1,22 @@
+<NAME>
+more_56gram_dict_bits</NAME>
+
+<DESCRIPTION>
+Add more mid-frequency 5-grams and 6-grams to the shared dictionary, each recorded as one exact bit per partition. The weakest cells are the short and medium-selectivity queries. For them, exact 5- and 6-grams of mid frequency carry order information that 4-grams lack, so each added bit should rule out partitions the 4-gram filters cannot.
+
+This is a parameter change only: D5 goes from 3500 to 5000 and D6 from 2500 to 4000. It is untested, and these values were not part of the starting grid search. The cost has two parts:
+- The shared summary grows by about 24 KB. That charges about 3 more bytes per partition.
+- The extra 375 bytes of dictionary bits come out of each partition's Bloom filter.
+
+Soundness is unchanged. A query 5- or 6-gram is checked only against a dictionary bit that build() set from the partition's own text, so a partition is skipped only when that n-gram is truly missing from it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+D5 = 3500
+D6 = 2500
+=======
+D5 = 5000
+D6 = 4000
+>>>>>>> REPLACE
+</DIFF>

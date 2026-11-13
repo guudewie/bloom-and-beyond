@@ -1,0 +1,65 @@
+Revert to LOW=0.25 and DMAX=30000, the settings that scored 0.876. The current LOW=0.15 / DMAX=34000 dictionary costs more bits than it saves, which hurts the absent and rare queries.
+
+I also add a second improvement. A Bloom filter over 5-grams would cost a lot of space, so instead I keep the 4-gram filter and change how the filter bits are laid out.
+
+The idea is a blocked "pair" filter: each Bloom bit records a 4-gram together with the byte that follows it. That would make the filter strictly more selective, but the number of distinct 5-grams is much higher, so fill would rise. That makes it too risky to apply blindly.
+
+So I settle on the safer tweak: use 2 hash functions for the residual filter only when it is sparse enough. The residual set after removing the stop-list and the dictionary is smaller, and with about 38 kbit, K=2 may help. It cannot be applied conditionally per partition without storing a flag. To store it, I would use the first byte of the summary as K, chosen as the optimum from the fill:
+- K = round(ln2 · m / n), clamped to the range 1 to 3.
+
+That is a sound change.
+
+<NAME>
+adaptive_k_dict</NAME>
+<DESCRIPTION>
+Restore LOW=0.25 and DMAX=30000. Store a per-partition hash count K (chosen optimally from the residual n-gram count) in the first summary byte, so sparse partitions use more hash functions and get a lower false-positive rate.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.15
+DMAX = 34000
+=======
+LOW = 0.25
+DMAX = 30000
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0xD6E8FEB86659FD93)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - dbytes) * 8
+    codes = np.unique(codes_of(text))
+=======
+    size = (total - dbytes - 1) * 8
+    codes = np.unique(codes_of(text))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+=======
+    bits = np.zeros(size, dtype=bool)
+    n = max(len(codes), 1)
+    k = int(max(1, min(4, round(0.693 * size / n))))
+    for constant in ALLC[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(dbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+                              dbytes, (total - dbytes) * 8)
+    stop, dic, dbytes, size = _STOP_SETS[shared]
+=======
+                              dbytes, (total - dbytes - 1) * 8)
+    stop, dic, dbytes, size = _STOP_SETS[shared]
+    k = summary[0]
+    summary = memoryview(summary)[1:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+=======
+        for constant in ALLC[:k]:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+>>>>>>> REPLACE
+</DIFF>

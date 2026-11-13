@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_tuned_bloom",
+  "patch_description": "Same stop-list + exact dictionary bitmap + 1-hash Bloom design; enlarge the exact-bit dictionary (DICT_LOW 0.20, DICT_MAX 26000) so more mid-frequency grams get collision-free bits, and use a sharper stop threshold and denser sampling.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:42:10.941245",
+  "llm_cost": 0.08412,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_dictionary",
+  "patch_description": "Expand the exact-bit dictionary of frequent 4-grams (LOW 0.15, DMAX 34000), extending the trend that more dictionary entries improved the score from 0.870 to 0.876.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:02.807293",
+  "llm_cost": 0.047456,
+  "llm_model": "claude-opus-5-5"
+}

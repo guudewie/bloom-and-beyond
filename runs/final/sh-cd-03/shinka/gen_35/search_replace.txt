@@ -1,0 +1,82 @@
+<NAME>
+add_6gram_dictionary</NAME>
+
+<DESCRIPTION>
+Add a dictionary of 6-grams of mid frequency (25–99% of partitions), chosen closest to 50% frequency. Each one gets an exact bit in every summary, like the existing 5-gram dictionary. A 6-gram records the order of six consecutive bytes, so it can rule out partitions where every 4-gram and 5-gram of the query occurs at unrelated places. This mainly targets the common and medium groups, which are the weakest cells.
+
+The 6-grams share the same sorted array and lookup dict as the 5-grams. The two kinds of code cannot collide, because text has no NUL byte: a 5-gram code is below 2^40 and a 6-gram code is at least 2^40.
+
+The budget is split as D5=3500 and D6=2500. Soundness is unchanged, since a dictionary bit is set for every dictionary gram present in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+D5 = 5000
+LOW5 = 0.25
+=======
+D5 = 3500
+D6 = 2500
+LOW5 = 0.25
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    buf5 = []
+    ns = 0
+=======
+    buf5 = []
+    g6 = np.zeros(0, np.uint64); c6 = np.zeros(0, np.int64)
+    buf6 = []
+    ns = 0
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        buf5.append(np.unique(codes_n(text, 5)))
+        if len(buf5) >= 50:
+=======
+        buf5.append(np.unique(codes_n(text, 5)))
+        buf6.append(np.unique(codes_n(text, 6)))
+        if len(buf6) >= 50:
+            u, cc = np.unique(np.concatenate(buf6), return_counts=True)
+            keep = cc >= 3
+            g6, c6 = _merge(g6, c6, u[keep], cc[keep].astype(np.int64))
+            buf6 = []
+        if len(buf5) >= 50:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        g5, c5 = _merge(g5, c5, u[keep], cc[keep].astype(np.int64))
+    grams, counts =
+=======
+        g5, c5 = _merge(g5, c5, u[keep], cc[keep].astype(np.int64))
+    if buf6:
+        u, cc = np.unique(np.concatenate(buf6), return_counts=True)
+        keep = cc >= 2
+        g6, c6 = _merge(g6, c6, u[keep], cc[keep].astype(np.int64))
+    grams, counts =
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    d5 = np.sort(fg[order])
+=======
+    m6 = (c6 < hi) & (c6 >= math.ceil(LOW5 * ns))
+    hg, hc = g6[m6], c6[m6]
+    o6 = np.argsort(np.abs(hc - 0.5 * ns), kind="stable")[:D6]
+    d5 = np.sort(np.concatenate([fg[order], hg[o6]]))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    c5 = np.unique(codes_n(text, 5))
+=======
+    c5 = np.unique(np.concatenate([codes_n(text, 5), codes_n(text, 6)]))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+                if not (summary[j >> 3] >> (j & 7)) & 1:
+                    return False
+    off = dbytes + fbytes
+=======
+                if not (summary[j >> 3] >> (j & 7)) & 1:
+                    return False
+        for i in range(len(query) - 5):
+            j = d5.get(int.from_bytes(query[i:i + 6], "little"))
+            if j is not None:
+                j += dbytes * 8
+                if not (summary[j >> 3] >> (j & 7)) & 1:
+                    return False
+    off = dbytes + fbytes
+>>>>>>> REPLACE
+</DIFF>

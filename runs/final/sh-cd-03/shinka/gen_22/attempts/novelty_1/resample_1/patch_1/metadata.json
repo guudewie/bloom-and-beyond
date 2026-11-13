@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_frequency_dictionary",
+  "patch_description": "This lowers the frequency cut-off for the shared dictionary of common 4-grams, a parameter change rather than a new design. It is an untested guess. Moving the 25% threshold to 15% might also help, hurt or do nothing.\n\n**Mechanism.** A dictionary gram costs exactly 1 bit in every summary and is tested without false positives. A gram left in the Bloom filter takes a bit only in the partitions that contain it, but it adds to the filter's fill. That fill causes false positives for every rare gram.\n\n**Why it might help.** If the dictionary pays off for a gram once the share of partitions containing it is above roughly the filter's fill rate, then 25% leaves gains unused. The rule follows from the cost argument above and is not measured. The changes are:\n- `DICT_LOW` goes from 0.25 to 0.15, so 4-grams in 15\u201399% of the training sample become dictionary grams.\n- `DICT_MAX` goes from 20,000 to 26,000. The cap may bind at either setting, since I don't know how many grams lie above 15%.\n\n**Cost to the Bloom filter.** At the cap, the dictionary takes 26,000 / 8 = 3,250 bytes of each summary. The shared summary grows by about 24 KB, which costs about 3 more bytes per summary. That leaves roughly 2,980 bytes (about 23,800 bits) for the Bloom filter. Today it has about 3,740 bytes (about 29,900 bits). If the grams moved into the dictionary are not frequent enough, the smaller filter will raise false positives for rare grams and the score will fall.\n\n**Soundness is unaffected.** Every gram is still recorded either as a dictionary bit or in the Bloom filter, and stop-list grams are still skipped only because they are near-universal.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:25:43.260815",
+  "llm_cost": 0.060748,
+  "llm_model": "claude-opus-5-5"
+}

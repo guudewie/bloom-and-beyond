@@ -1,0 +1,67 @@
+<NAME>
+stop_pair_5grams</NAME>
+
+<DESCRIPTION>
+The stop-listed 4-grams currently give no information at all. Where two consecutive 4-grams of the text are both on the stop-list, the build now also records the 5-gram they form, hashed with a second constant into the same Bloom filter. These 5-grams carry order information about the most common text, which the earlier filter could not use.
+
+An earlier variant added such 5-grams for every pair of frequent grams, stop-list and dictionary alike. That raised the score for common queries but filled the Bloom filter and hurt absent queries. Limiting it to stop-list pairs keeps the number of added entries small.
+
+may_contain checks the 5-gram for every adjacent pair of stop-list grams in the query. This is sound because build records every such 5-gram in the text.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text).astype(np.uint32))
+    if len(stop):
+=======
+    allc = codes_of(text).astype(np.uint32)
+    codes = np.unique(allc)
+    c5 = np.zeros(0, dtype=np.uint64)
+    if len(stop) and len(allc) >= 2:
+        a2 = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+        sm = stop[a2] == allc
+        sel = sm[:-1] & sm[1:]
+        buf = np.frombuffer(text, dtype=np.uint8)
+        idx = np.nonzero(sel)[0]
+        c5 = allc[idx].astype(np.uint64) | (buf[idx + 4].astype(np.uint64) << np.uint64(32))
+        c5 = np.unique(c5)
+    if len(stop):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits[positions.astype(np.int64)] = True
+    return (
+=======
+    bits[positions.astype(np.int64)] = True
+    if len(c5):
+        p5 = ((c5 * np.uint64(CONST5)) >> np.uint64(32)) % np.uint64(size)
+        bits[p5.astype(np.int64)] = True
+    return (
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DICT_MAX = 20000
+=======
+DICT_MAX = 20000
+CONST5 = 0xC2B2AE3D27D4EB4F
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dic, mb, size = c
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+=======
+    stop, dic, mb, size = c
+    prev = False
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            if prev:
+                c5 = int.from_bytes(query[i - 1:i + N], "little")
+                p = (((c5 * CONST5) % (1 << 64)) >> 32) % size
+                if not (summary[mb + (p >> 3)] >> (p & 7)) & 1:
+                    return False
+            prev = True
+            continue
+        prev = False
+>>>>>>> REPLACE
+</DIFF>

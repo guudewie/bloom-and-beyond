@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Replace the stop-list with a learned dictionary of the most frequent 4-grams, those found in at least 60% of the sampled partitions, capped at 16,000 grams. Each partition stores one exact bit per dictionary gram, saying whether it has that gram. The remaining, rarer grams go into the Bloom filter, which uses the rest of the budget.\n\nWhat this should change:\n- **Frequent grams become exact.** A gram that is absent from the partition now rules it out with no false positive. This targets the weak medium and common groups.\n- **Very common grams are no longer discarded.** Grams in 99% or more of partitions were simply dropped before. They can now still rule out the 1% of partitions that lack them.\n- **The Bloom filter gets lighter.** The frequent grams leave it, which lowers its fill and its false-positive rate for the rare grams.\n\nThe bitmap costs 1 bit per dictionary gram in every partition, against about 1.25 Bloom bits per gram for only the share of partitions that hold it. The 60% threshold sits slightly below that break-even point, on the bet that exact answers are worth the extra space. The shared summary is at most 128 KB, which costs about 14 bytes per partition.\n\nSoundness: a gram absent from the partition can only clear its exact bit or be missed by the Bloom filter, never set a false zero. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:46.688480",
+  "llm_cost": 0.076356,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "two_probe_bloom",
+  "patch_description": "Use two probes, taken from the high and low 32-bit halves of one 64-bit hash, for the hashed residual Bloom filter. The dictionary and stop-list remove many 4-grams from that filter, so it should be less loaded and may benefit from k=2. This is unverified: the starting program's grid search preferred K=1.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:57.934986",
+  "llm_cost": 0.052248,
+  "llm_model": "claude-opus-5-5"
+}

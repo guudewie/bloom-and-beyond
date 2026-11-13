@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "frequent_gram_exact_bitmap",
+  "patch_description": "**Idea.** Split 4-grams into three classes by how many partitions contain them, using one shared summary learned in `train()`:\n\n1. **Stop grams (in at least 99% of partitions).** Ignored, as in the starting program.\n2. **Frequent grams (in 35% to 99% of partitions, at most 24,000 of them).** They go into a shared, ordered dictionary. Each partition stores one exact presence bit per dictionary entry.\n3. **All remaining grams.** They go into the Bloom filter, which uses the rest of the budget.\n\n**Why it should help.**\n- Frequent grams are the ones that fill the Bloom filter in most partitions. Moving them out lowers its load, so the rarer, more discriminative grams get fewer false positives.\n- A frequent gram costs one bit either way, so the exchange is roughly neutral in space.\n- The bitmap has no false positives, so a partition that lacks a frequent gram is ruled out for sure. This should help the common and medium groups, where the gaps are largest.\n\n**Size of the shared summary.** Grams are stored as uint32, so up to about 100 KB, which costs about 11 bytes per partition.\n\n**Soundness.**\n- A query gram is never skipped unless it is in the stop list.\n- A dictionary gram is answered by its exact bit.\n- Every other gram falls back to the Bloom filter.\n- Queries shorter than 4 bytes have no grams, so the answer is True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:46.513928",
+  "llm_cost": 0.080256,
+  "llm_model": "claude-opus-5-5"
+}

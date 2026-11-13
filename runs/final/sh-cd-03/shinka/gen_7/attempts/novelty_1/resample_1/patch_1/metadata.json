@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dictionary",
+  "patch_description": "Enlarge the exact per-partition bitmap of frequent 4-grams. The candidates are 4-grams found in at least 20% of sampled partitions instead of 30%, and the cap rises from 16,000 to 24,000 entries.\n\n- **Gain:** these 4-grams are answered without false positives. Taking them out of the Bloom filter also lowers its saturation, which mainly helps the medium and common query groups.\n- **Cost:** the per-partition bitmap grows from 2,000 to 3,000 bytes, so the Bloom filter shrinks by about 1,000 bytes. The larger shared summary raises the per-partition charge only slightly, from about 7 to about 11 bytes.\n- **Uncertainty:** this is a guess, not a measured improvement. It assumes the exact answers on frequent 4-grams outweigh the extra false positives from the smaller Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:20:56.581849",
+  "llm_cost": 0.042984,
+  "llm_model": "claude-opus-5-5"
+}

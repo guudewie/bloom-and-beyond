@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_dict",
+  "patch_description": "Expand the exact-bit dictionary of mid-frequency 4-grams (LOW 0.25, DMAX 30000).",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:20:57.188920",
+  "llm_cost": 0.045324,
+  "llm_model": "claude-opus-5-5"
+}

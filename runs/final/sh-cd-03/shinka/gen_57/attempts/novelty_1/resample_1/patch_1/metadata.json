@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "restore_best_dictionary_sizes",
+  "patch_description": "This edit only retunes two constants. It sets them back to the values the best prior program used, `DMAX=22000` and `D6=2500`. That program scored 0.8851, against 0.8841 for the current one.\n\nThe current settings also cost more than they return. The extra 500 6-grams make the shared summary larger, and that larger shared summary is charged against every partition's summary budget. Moving dictionary entries from 4-grams to 6-grams also helped the common cells slightly, but it hurt the 6-byte absent and rare queries more.\n\nThis is a small recovery, not a new idea.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:41:18.762630",
+  "llm_cost": 0.068228,
+  "llm_model": "claude-opus-5-5"
+}

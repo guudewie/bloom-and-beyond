@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_tiered_tuned",
+  "patch_description": "This keeps the current design and changes only its settings. A shared stop-list drops the 4-grams found in at least 99% of partitions. An exact bitmap covers a learned dictionary of frequent 4-grams. A Bloom filter holds the remaining 4-grams.\n\nThe dictionary is now an intermediate size (20,000 entries, DICT_LOW 0.25). The previous two programs show the trade-off:\n- A larger dictionary helped medium and common queries.\n- A larger dictionary also shrank the Bloom filter, which hurt 6-byte absent queries.\n\nThe intermediate size aims to balance the two. Soundness is unchanged: every 4-gram is either in the stop-list (skipped), in the exact dictionary bitmap, or hashed into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:20.968847",
+  "llm_cost": 0.080184,
+  "llm_model": "claude-opus-5-5"
+}

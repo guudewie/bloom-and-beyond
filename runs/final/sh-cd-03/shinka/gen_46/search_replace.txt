@@ -1,0 +1,55 @@
+Not enough budget to explore deeply; propose a modest tweak: the Bloom section's hash with K=1 — replace with adaptive k like the prior best program? That scored 0.8839 vs 0.8833, marginal. Better idea: hash rare 4-grams into the bloom along with *positional parity*? Too risky.
+
+Simple improvement: for the Bloom part, instead of storing all leftover 4-grams, the dominant false-positive source is load. Adaptive k (1-4) helped slightly. I'll add adaptive k, storing k in first byte.
+
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>Choose number of hash functions per partition based on load (k stored in a header byte), letting sparse partitions get lower false-positive rates.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    size = (total - dbytes - fbytes) * 8
+    codes = np.unique(codes_of(text))
+=======
+    size = (total - 1 - dbytes - fbytes) * 8
+    codes = np.unique(codes_of(text))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+=======
+    bits = np.zeros(size, dtype=bool)
+    n = max(len(codes), 1)
+    k = int(max(1, min(4, round(0.693 * size / n))))
+    for constant in ALLC[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(dbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+                          dbytes, fbytes, (total - dbytes - fbytes) * 8)
+    stop, dic, d5, dbytes, fbytes, size = _CACHE[shared]
+=======
+                          dbytes, fbytes, (total - 1 - dbytes - fbytes) * 8)
+    stop, dic, d5, dbytes, fbytes, size = _CACHE[shared]
+    k = summary[0]
+    summary = memoryview(summary)[1:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+=======
+        for constant in ALLC[:k]:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15,)
+=======
+CONSTANTS = (0x9E3779B97F4A7C15,)
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0xD6E8FEB86659FD93)
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,29 @@
+Increase the dictionary size so more mid-frequency 4-grams get an exact bit, and lower the frequency cutoff so those grams qualify. Each dictionary entry costs 4 bytes of shared summary, spread over 9,423 partitions, plus 1 bit in every summary.
+
+**Trade-off.** Dictionary bits are exact, and they remove grams from the Bloom part.
+- A gram with frequency f costs 1 bit in the dictionary.
+- In the Bloom filter it costs about 1/ln2 bits times the probability of being present.
+- So the dictionary wins when f is above about 0.7, which suggests a higher LOW.
+- But the Bloom filter with K=1 is not at optimal density. The dictionary also stores the gram's identity, so there are no false positives.
+- The current setting (LOW 0.35) helped, and the gain is precision rather than space.
+
+**Proposed setting.** I'll try LOW=0.2 with DMAX=60000. The cost is 60000 bits ≈ 7.5 KB of dictionary per summary, which exceeds the 6.2 KB budget, so that won't fit. The dictionary is capped at roughly 30000 bits (3.75 KB), leaving 2.5 KB for the Bloom part. Every grown dictionary therefore shrinks the Bloom filter.
+
+**Safer alternative.** Moderately raise DMAX to 30000 and lower LOW to 0.25. The shared summary becomes 120 KB, which charges 13 bytes per partition and is fine.
+
+This is uncertain; it is the change I'm making.
+
+<NAME>
+bigger_dict</NAME>
+
+<DESCRIPTION>Expand the exact-bit dictionary of mid-frequency 4-grams (LOW 0.25, DMAX 30000).</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.35
+DMAX = 24000
+=======
+LOW = 0.25
+DMAX = 30000
+>>>>>>> REPLACE
+</DIFF>

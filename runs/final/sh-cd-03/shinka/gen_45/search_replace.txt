@@ -1,0 +1,23 @@
+<NAME>
+dict_tune_mid</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structure: it sets the dictionary bounds between the two earlier runs, which traded absent-query pruning against medium/common pruning.
+
+- **Run with lower bound 0.25, at most 20,000 grams:** better on absent and rare queries (6/absent 0.890).
+- **Run with lower bound 0.15, at most 26,000–30,000 grams:** better on medium queries.
+
+This edit sets the lower bound to 0.2 and the cap to 23,000. The goal is to keep most of the absent-query gain without losing the medium-query gain.
+
+I expect a small gain at best; the scores show only that each endpoint wins different cells, not that the middle beats both.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_LOW = 0.15
+DICT_MAX = 26000
+=======
+DICT_LOW = 0.2
+DICT_MAX = 23000
+>>>>>>> REPLACE
+</DIFF>

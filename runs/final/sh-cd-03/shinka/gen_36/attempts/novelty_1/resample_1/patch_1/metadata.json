@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_tune_022",
+  "patch_description": "This is a small parameter change, not the new idea the task asked for. The expected effect is at most a few thousandths of the score.\n\nWhat changes: the minimum frequency for the exact-bit dictionary moves to 0.22 and its size limit to 22000 grams. A 4-gram enters the dictionary if it occurs in at least 22% of sampled partitions; each such gram gets its own exact bit in every summary.\n\nWhy this setting: it sits between two points the earlier runs already measured.\n- DICT_LOW 0.20 with DICT_MAX 24000 (the current program) scored 0.8760.\n- DICT_LOW 0.25 with DICT_MAX 20000 scored 0.8764, mainly better on 6-byte absent queries, though 10-byte medium dropped.\n\nMoving between the two might pick up a little of both. That gain is not measured. 0.22/22000 may land below both earlier runs.\n\nSoundness is unchanged. Every 4-gram of the partition that is not on the stop-list is still recorded in either the dictionary bits or the Bloom filter. The query checks the same structures.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:31:41.891591",
+  "llm_cost": 0.058332,
+  "llm_model": "claude-opus-5-5"
+}

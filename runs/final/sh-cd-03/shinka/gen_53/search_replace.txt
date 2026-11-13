@@ -1,0 +1,24 @@
+<NAME>
+retune_dictionary_low</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structural idea. It returns to the best-scoring settings so far (DMAX=22000, D6=2500), which scored 0.8851 against 0.8841 now. It also raises LOW from 0.25 to 0.3.
+
+Why raise LOW: a 4-gram in the exact dictionary costs one bit in every partition's summary. In the Bloom filter it costs about 1.44 bits, but only in the partitions that contain it. So the dictionary pays off only for 4-grams present in a large share of partitions. Dropping the least frequent dictionary 4-grams (those in 25-30% of partitions) moves them to the Bloom filter and frees dictionary bits for Bloom capacity.
+
+Uncertainty: this is a guess from that cost argument, not something I measured. The change is small and may not beat 0.8851.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+DMAX = 20000
+D5 = 3500
+D6 = 3000
+=======
+LOW = 0.3
+DMAX = 22000
+D5 = 3500
+D6 = 2500
+>>>>>>> REPLACE
+</DIFF>

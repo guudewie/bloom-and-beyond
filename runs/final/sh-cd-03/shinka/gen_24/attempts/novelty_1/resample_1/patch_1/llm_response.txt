@@ -1,0 +1,23 @@
+<NAME>
+wider_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This lets the exact per-partition bit dictionary cover more frequent 4-grams. `DICT_LOW` drops to 0.15 and `DICT_MAX` rises to 28,000, so grams present in 15–99% of partitions get an exact presence bit instead of a slot in the Bloom filter.
+
+Why it should help:
+- **Fewer collisions:** these frequent grams take Bloom bits in most summaries and raise false positives. Moving them out lowers the Bloom fill, so the rarer, more selective grams that rule partitions out collide less.
+- **Better proofs of absence:** the frequent grams themselves become exact. Their absence can then prove a partition skippable, which matters most for medium and common queries.
+- **Cheap in shared bytes:** the extra dictionary costs about 4 bytes per gram in the shared summary, only a few bytes per partition.
+
+Expected gain is small and unconfirmed: the last similar change (0.30/16,000 to 0.25/20,000) raised the score only from 0.8753 to 0.8764. The dictionary bits per summary rise from about 2,500 to 3,500 bytes, which leaves less room for the Bloom filter, so this could also lose.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_LOW = 0.25
+DICT_MAX = 20000
+=======
+DICT_LOW = 0.15
+DICT_MAX = 28000
+>>>>>>> REPLACE
+</DIFF>

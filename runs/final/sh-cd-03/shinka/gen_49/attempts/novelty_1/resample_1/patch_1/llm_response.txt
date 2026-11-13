@@ -1,0 +1,80 @@
+<NAME>
+add_6gram_dictionary</NAME>
+
+<DESCRIPTION>
+Adds a learned dictionary of 6-grams next to the existing 4-gram and 5-gram dictionaries. This follows the best prior program (0.8851), with one change: the 4-gram dictionary is a little larger (24,000 instead of 22,000). The extra space for it comes from the 2,500 6-grams the 4-gram-only version did not have.
+
+Each dictionary gets one fixed bit per partition. The 5-gram and 6-gram entries are chosen to occur in close to half the training partitions, because those give the most information per bit. Longer grams capture some order information that 4-grams miss, which helps medium and common queries.
+
+The change stays sound for every query length. Every bit is set from the partition's own n-grams. A query shorter than an n-gram length simply has no window of that length and checks nothing.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 27000
+D5 = 4000
+=======
+DMAX = 24000
+D5 = 3500
+D6 = 2500
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    buf5 = []
+    ns = 0
+=======
+    buf5 = []
+    g6 = np.zeros(0, np.uint64); c6 = np.zeros(0, np.int64)
+    buf6 = []
+    ns = 0
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        buf5.append(np.unique(codes_n(text, 5)))
+=======
+        buf5.append(np.unique(codes_n(text, 5)))
+        buf6.append(np.unique(codes_n(text, 6)))
+        if len(buf6) >= 50:
+            u, cc = np.unique(np.concatenate(buf6), return_counts=True)
+            keep = cc >= 3
+            g6, c6 = _merge(g6, c6, u[keep], cc[keep].astype(np.int64))
+            buf6 = []
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+=======
+    if buf6:
+        u, cc = np.unique(np.concatenate(buf6), return_counts=True)
+        keep = cc >= 2
+        g6, c6 = _merge(g6, c6, u[keep], cc[keep].astype(np.int64))
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    d5 = np.sort(fg[order])
+=======
+    m6 = (c6 < hi) & (c6 >= math.ceil(LOW5 * ns))
+    hg, hc = g6[m6], c6[m6]
+    o6 = np.argsort(np.abs(hc - 0.5 * ns), kind="stable")[:D6]
+    d5 = np.unique(np.concatenate([fg[order], hg[o6]]))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    c5 = np.unique(codes_n(text, 5))
+=======
+    c5 = np.unique(np.concatenate([codes_n(text, 5), codes_n(text, 6)]))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for i in range(len(query) - 4):
+            j = d5.get(int.from_bytes(query[i:i + 5], "little"))
+            if j is not None:
+                j += dbytes * 8
+                if not (summary[j >> 3] >> (j & 7)) & 1:
+                    return False
+=======
+        base = dbytes * 8
+        for n in (5, 6):
+            for i in range(len(query) - n + 1):
+                j = d5.get(int.from_bytes(query[i:i + n], "little"))
+                if j is not None:
+                    j += base
+                    if not (summary[j >> 3] >> (j & 7)) & 1:
+                        return False
+>>>>>>> REPLACE
+</DIFF>

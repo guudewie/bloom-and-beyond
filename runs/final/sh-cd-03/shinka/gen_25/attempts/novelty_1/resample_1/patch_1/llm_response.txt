@@ -1,0 +1,20 @@
+<NAME>
+rebalance_dict_sizes</NAME>
+
+<DESCRIPTION>
+Shrink the 5-gram dictionary from 8,000 to 5,000 entries and the 4-gram dictionary from 24,000 to 22,000. This hands about 600 bytes per partition back to the Bloom filter.
+
+The reason is the regression on short queries. When the 5-gram dictionary was added, the 6-byte absent and rare cells fell from 0.89 to 0.82, while the common-query cells gained. The extra space for the Bloom filter should win back part of that short-query loss while keeping most of the common-query gain.
+
+The change is untested and the sizes are a guess at the balance point. It does not touch soundness: build and may_contain read the same dictionary sizes from the shared summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 24000
+D5 = 8000
+=======
+DMAX = 22000
+D5 = 5000
+>>>>>>> REPLACE
+</DIFF>

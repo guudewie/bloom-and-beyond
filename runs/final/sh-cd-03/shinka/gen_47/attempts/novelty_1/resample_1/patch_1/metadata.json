@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict456_planned",
+  "patch_description": "Keeps the fast precomputed query plans from the current program. The exact-bit dictionary for frequent n-grams now holds 5-grams (D5=3500) and 6-grams (D6=2500), selected by closeness to 50% document frequency. Each dictionary bit has no false positives and splits the partitions near evenly, which helps the medium and common query groups. Answering stays cheap because each query's checks are planned once and cached.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:36:41.060151",
+  "llm_cost": 0.119936,
+  "llm_model": "claude-opus-5-5"
+}

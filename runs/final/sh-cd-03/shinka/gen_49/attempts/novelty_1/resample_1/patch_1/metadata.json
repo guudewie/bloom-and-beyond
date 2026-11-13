@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "add_6gram_dictionary",
+  "patch_description": "Adds a learned dictionary of 6-grams next to the existing 4-gram and 5-gram dictionaries. This follows the best prior program (0.8851), with one change: the 4-gram dictionary is a little larger (24,000 instead of 22,000). The extra space for it comes from the 2,500 6-grams the 4-gram-only version did not have.\n\nEach dictionary gets one fixed bit per partition. The 5-gram and 6-gram entries are chosen to occur in close to half the training partitions, because those give the most information per bit. Longer grams capture some order information that 4-grams miss, which helps medium and common queries.\n\nThe change stays sound for every query length. Every bit is set from the partition's own n-grams. A query shorter than an n-gram length simply has no window of that length and checks nothing.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:37:19.479108",
+  "llm_cost": 0.088224,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_exact_bitmap_wider",
+  "patch_description": "This keeps the current design and only retunes it. Each summary has two parts:\n- an exact bitmap over a shared dictionary of frequent 4-grams, those found in 20\u201399% of the sampled training partitions;\n- a one-hash Bloom filter over the remaining 4-grams that are not on the stop-list.\n\nThe change widens the dictionary: the lower frequency bound drops from 0.25 to 0.20 and the maximum size rises from 20,000 to 24,000 grams. Moving more of the frequent grams into exact bits should lower the Bloom filter's false positives. The previous step in this direction (16,000 to 20,000 grams) helped only marginally (0.8753 to 0.8764).\n\nSoundness is unchanged:\n- A stop-listed 4-gram is skipped and never rules a partition out.\n- A dictionary 4-gram rules a partition out only when its exact bit is clear.\n- Every other 4-gram goes through the Bloom filter, which has no false negatives.\n- A query shorter than 4 bytes has no 4-grams, so it is always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:29:14.637163",
+  "llm_cost": 0.08888,
+  "llm_model": "claude-opus-5-5"
+}

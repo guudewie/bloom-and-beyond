@@ -1,0 +1,50 @@
+<NAME>
+adaptive_hash_count</NAME>
+
+<DESCRIPTION>
+Each partition chooses its own number of hash functions, from 1 to 4. Partitions differ a lot in how many distinct 4-grams are left after the stop-list and the dictionary bits, yet every one uses one hash. A partition with few distinct grams leaves most Bloom bits unset, so it should use the optimal k = ln2·m/n.
+
+The chosen k goes in a 1-byte header at the start of the summary. may_contain reads it there, so the shared summary and its format are unchanged.
+
+Soundness holds because build sets, for every gram, the same k bits that may_contain checks.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return mb, (total - mb) * 8
+=======
+    return mb, (total - mb - 1) * 8
+
+
+CONSTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0xD6E8FEB86659FD93)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    positions = ((codes * np.uint64(CONST)) >> np.uint64(32)) % np.uint64(size)
+    bits[positions.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+=======
+    n = max(len(codes), 1)
+    k = int(max(1, min(4, round(0.693 * size / n))))
+    for c in CONSTS[:k]:
+        positions = ((codes * np.uint64(c)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(dbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dic, mb, size = c
+=======
+    stop, dic, mb, size = c
+    k = summary[0]
+    summary = memoryview(summary)[1:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        position = (((code * CONST) % (1 << 64)) >> 32) % size
+        if not (summary[mb + (position >> 3)] >> (position & 7)) & 1:
+            return False
+=======
+        for cst in CONSTS[:k]:
+            position = (((code * cst) % (1 << 64)) >> 32) % size
+            if not (summary[mb + (position >> 3)] >> (position & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

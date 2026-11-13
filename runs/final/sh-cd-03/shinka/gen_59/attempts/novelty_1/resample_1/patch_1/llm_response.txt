@@ -1,0 +1,23 @@
+Small tweak: the Bloom portion holds the rare 4-grams (count < 25% of partitions). Tuning won't beat it a lot, but one idea: the 6/absent score (0.858) is weakest. I'll leave the structure as it is and change one thing.
+
+For each partition, a 4-gram that is not in the stop list or the dictionary goes into the Bloom filter. In a 250 KB code partition that is probably 20-40k grams in about 40k bits, so k=1 and a high fill rate. Rare grams (in under 2.5% of partitions) are the useful ones for absent and rare queries.
+
+I can't measure any of this, so this is a modest, low-risk change. The dictionary bits for grams found in 25-99% of partitions earn their space, so I will try lowering LOW to 0.15 and raising DMAX to 30000. This moves more mid-frequency grams into exact bits, which costs 1 bit per partition per gram. A gram found in 15-25% of partitions would otherwise sit in the Bloom filter for those partitions only. For a gram present in a fraction p of partitions, the Bloom cost per partition is p times about 1.44·log2(1/fpr) bits, roughly p·2 bits at our fill rate. With p = 0.2 that is 0.4 bits against 1 bit in the dictionary, so lowering LOW is a net loss. The arithmetic points the other way: raise LOW to 0.4.
+
+<NAME>
+raise_low_threshold
+</NAME>
+
+<DESCRIPTION>
+A dictionary bit costs 1 bit per partition. In the Bloom filter, a gram found in a fraction p of partitions costs about p times 2 bits per partition. Grams with p below about 0.5 are therefore cheaper in the Bloom filter. Raising LOW from 0.25 to 0.4 frees summary space for the Bloom filter. This should lower its false-positive rate for rare grams, which matter most for absent and rare queries. This is reasoned from the cost estimate and has not been measured.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+DMAX = 24000
+=======
+LOW = 0.4
+DMAX = 24000
+>>>>>>> REPLACE
+</DIFF>

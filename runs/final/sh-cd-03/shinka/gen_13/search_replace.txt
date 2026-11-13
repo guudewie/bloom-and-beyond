@@ -1,0 +1,43 @@
+Here is one targeted change: give the hashed Bloom part two probes from a single hash value instead of one probe.
+
+**Why it might help.** The Bloom part now holds only the rarer 4-grams, since the common ones go to the stop-list or the dictionary. That makes it less full than in the starting program, and with fewer items per bit an extra probe can lower the false-positive rate.
+
+**Risk.** In the starting program, the grid search found K=1 was best. So this change could also hurt.
+
+**How it works.**
+- `build` sets one bit per 4-gram in each half of the 64-bit hash: the high 32 bits mod size and the low 32 bits mod size. Both bits are set for every 4-gram, so the filter stays sound.
+- `may_contain` tests the same two positions for each query 4-gram.
+- The extra cost is small: it reuses one multiplication.
+
+<NAME>
+two_probe_bloom</NAME>
+
+<DESCRIPTION>
+Use two probes, taken from the high and low 32-bit halves of one 64-bit hash, for the hashed residual Bloom filter. The dictionary and stop-list remove many 4-grams from that filter, so it should be less loaded and may benefit from k=2. This is unverified: the starting program's grid search preferred K=1.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+=======
+    h = codes * np.uint64(CONSTANTS[0])
+    bits[((h >> np.uint64(32)) % np.uint64(size)).astype(np.int64)] = True
+    bits[((h & np.uint64(0xFFFFFFFF)) % np.uint64(size)).astype(np.int64)] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[dbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+=======
+        h = (code * CONSTANTS[0]) % (1 << 64)
+        position = (h >> 32) % size
+        if not (summary[dbytes + (position >> 3)] >> (position & 7)) & 1:
+            return False
+        position = (h & 0xFFFFFFFF) % size
+        if not (summary[dbytes + (position >> 3)] >> (position & 7)) & 1:
+            return False
+>>>>>>> REPLACE
+</DIFF>

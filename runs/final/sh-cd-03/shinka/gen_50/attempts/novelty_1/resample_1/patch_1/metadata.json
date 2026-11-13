@@ -1,0 +1,14 @@
+{
+  "generation": 50,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "stop_pair_5grams",
+  "patch_description": "The stop-listed 4-grams currently give no information at all. Where two consecutive 4-grams of the text are both on the stop-list, the build now also records the 5-gram they form, hashed with a second constant into the same Bloom filter. These 5-grams carry order information about the most common text, which the earlier filter could not use.\n\nAn earlier variant added such 5-grams for every pair of frequent grams, stop-list and dictionary alike. That raised the score for common queries but filled the Bloom filter and hurt absent queries. Limiting it to stop-list pairs keeps the number of added entries small.\n\nmay_contain checks the 5-gram for every adjacent pair of stop-list grams in the query. This is sound because build records every such 5-gram in the text.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:38:04.953144",
+  "llm_cost": 0.07786,
+  "llm_model": "claude-opus-5-5"
+}

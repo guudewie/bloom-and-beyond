@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "This targets the frequency limit. 4-grams found in 60\u201399% of partitions are recorded exactly instead of going through the Bloom filter.\n\n- **Shared summary:** train() lists these frequent grams, most frequent first, capped at 16,000 entries. The list goes into the shared summary after the existing \u226599% stop-list.\n- **Per-partition summary:** each summary stores one presence bit per listed gram. That is exact and costs 1 bit per gram, about 2 KB.\n- **Why it can pay:** in a Bloom filter at reasonable load, each present gram costs roughly 1.44 bits or more. For grams that are present most of the time, the fixed 1-bit cost of the bitmap is cheaper. Moving these grams out of the filter should also lower the filter's load, and so its false positives for the selective grams.\n- **Bloom filter:** it uses the remaining bytes. The number of hash functions k is still picked per partition and stored in the summary's first byte.\n- **Cost of the shared summary:** about 128 KB in total, which charges 14 bytes per partition.\n\nSoundness is preserved:\n- A gram on the list is answered from its exact bit, which is set whenever the gram occurs in the partition.\n- Any other gram is checked in the Bloom filter, which contains every non-stop gram of the partition.\n- Queries shorter than 4 bytes have no grams to check, so they always return True.\n\nThe threshold and the 16,000 cap are untested choices.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:21:05.555009",
+  "llm_cost": 0.087484,
+  "llm_model": "claude-opus-5-5"
+}

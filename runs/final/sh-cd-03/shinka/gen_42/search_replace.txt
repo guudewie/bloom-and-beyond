@@ -1,0 +1,26 @@
+<NAME>
+widen_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This lowers the frequency floor for 4-grams that get an exact, collision-free bit in the per-partition dictionary, from 25% of partitions to 20%. It also raises the dictionary size cap from 27,000 to 30,000 4-grams.
+
+More mid-frequency 4-grams then get exact bits instead of going into the hashed Bloom filter. That should lower the Bloom filter's fill, and so its false positives, for the rarer 4-grams that remain in it. Those 4-grams are what lets short (6-byte) queries rule partitions out, and 6-byte queries are the weakest cells now.
+
+The change is a guess I have not tested. The trade-off:
+- **Cost:** each added dictionary 4-gram takes one bit in every partition's summary, so the bits left for the Bloom filter shrink by about 375 bytes.
+- **Benefit:** fewer 4-grams compete for the Bloom filter's bits.
+
+The shared summary grows by about 12 KB, which costs about 1 extra byte per partition.
+
+Soundness is unchanged: a dictionary 4-gram that occurs in the partition always has its bit set, so no partition containing the query can be skipped.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.25
+DMAX = 27000
+=======
+LOW = 0.20
+DMAX = 30000
+>>>>>>> REPLACE
+</DIFF>

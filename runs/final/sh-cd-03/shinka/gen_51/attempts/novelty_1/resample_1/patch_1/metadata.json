@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_dict_bloom",
+  "patch_description": "This keeps the learned stop-list (4-grams in at least 99% of partitions) and the exact-bit dictionary for 4-grams found in 15% or more of partitions. The change is in the hashed Bloom part, which until now always used one hash function (K=1). The grid search tuned K once for all partitions, but partitions differ in how many distinct rare 4-grams they contain. Each partition now picks its own number of hashes, k = round(ln2 \u00b7 bits / count), clamped to 1..4, which minimises that partition's false-positive rate. It stores k in a one-byte header.\n\nPartitions with few rare 4-grams (small or repetitive files) get 2-4 hashes and far fewer false positives. Dense partitions keep k=1. Soundness is unchanged: every 4-gram of the partition that is not on the stop-list sets all k of its bits. Queries shorter than 4 bytes still return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:39:19.321353",
+  "llm_cost": 0.08796,
+  "llm_model": "claude-opus-5-5"
+}

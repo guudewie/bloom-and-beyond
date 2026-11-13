@@ -1,0 +1,22 @@
+<NAME>
+restore_best_dictionary_sizes</NAME>
+
+<DESCRIPTION>
+This edit only retunes two constants. It sets them back to the values the best prior program used, `DMAX=22000` and `D6=2500`. That program scored 0.8851, against 0.8841 for the current one.
+
+The current settings also cost more than they return. The extra 500 6-grams make the shared summary larger, and that larger shared summary is charged against every partition's summary budget. Moving dictionary entries from 4-grams to 6-grams also helped the common cells slightly, but it hurt the 6-byte absent and rare queries more.
+
+This is a small recovery, not a new idea.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DMAX = 20000
+D5 = 3500
+D6 = 3000
+=======
+DMAX = 22000
+D5 = 3500
+D6 = 2500
+>>>>>>> REPLACE
+</DIFF>

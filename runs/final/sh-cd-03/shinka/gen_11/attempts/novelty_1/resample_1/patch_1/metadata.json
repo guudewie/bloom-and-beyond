@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_plus_dict5",
+  "patch_description": "Adds an exact dictionary of frequent 5-grams (one bit each per partition) alongside the 4-gram stop-list, the 4-gram dictionary and the Bloom filter for rare 4-grams. The 5-grams record some order information, aimed at common queries. The 4-gram dictionary is reduced to 24,000 entries to make room. 5-gram counting during training merges counts in chunks to bound memory.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:27.369587",
+  "llm_cost": 0.103528,
+  "llm_model": "claude-opus-5-5"
+}

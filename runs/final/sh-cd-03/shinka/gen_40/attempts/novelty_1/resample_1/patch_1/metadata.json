@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "modular_layered_summary",
+  "patch_description": "Restructured into a Layout object (shared parsing and offsets cached once), a vectorised build, and query planning: may_contain precomputes, per query, the list of (byte, mask) probes for the dictionary sections plus the hashed 4-gram codes. Each partition check then only evaluates those probes. The Bloom filter's number of hashes adapts to how many residual 4-grams the partition has (stored in a header byte).",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:33:25.483222",
+  "llm_cost": 0.118876,
+  "llm_model": "claude-opus-5-5"
+}

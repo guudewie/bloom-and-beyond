@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "add_5gram_dict_adaptive_k",
+  "patch_description": "Add a 5-gram dictionary (4000 grams near 50% frequency) on top of the current adaptive-k program, and reduce the 4-gram dictionary to 32000 to keep room for the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:26:29.319066",
+  "llm_cost": 0.0979,
+  "llm_model": "claude-opus-5-5"
+}

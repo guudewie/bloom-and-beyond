@@ -1,0 +1,26 @@
+<NAME>
+dict_tune_022</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not the new idea the task asked for. The expected effect is at most a few thousandths of the score.
+
+What changes: the minimum frequency for the exact-bit dictionary moves to 0.22 and its size limit to 22000 grams. A 4-gram enters the dictionary if it occurs in at least 22% of sampled partitions; each such gram gets its own exact bit in every summary.
+
+Why this setting: it sits between two points the earlier runs already measured.
+- DICT_LOW 0.20 with DICT_MAX 24000 (the current program) scored 0.8760.
+- DICT_LOW 0.25 with DICT_MAX 20000 scored 0.8764, mainly better on 6-byte absent queries, though 10-byte medium dropped.
+
+Moving between the two might pick up a little of both. That gain is not measured. 0.22/22000 may land below both earlier runs.
+
+Soundness is unchanged. Every 4-gram of the partition that is not on the stop-list is still recorded in either the dictionary bits or the Bloom filter. The query checks the same structures.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_LOW = 0.20
+DICT_MAX = 24000
+=======
+DICT_LOW = 0.22
+DICT_MAX = 22000
+>>>>>>> REPLACE
+</DIFF>

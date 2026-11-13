@@ -1,0 +1,2 @@
+INVALID, scores 0: SyntaxError: invalid syntax (program.py, line 76)
+budget: not reached (the program failed before its summaries were built)

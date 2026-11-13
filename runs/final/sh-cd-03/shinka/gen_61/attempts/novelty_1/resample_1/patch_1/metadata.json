@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "more_56gram_dict_bits",
+  "patch_description": "Add more mid-frequency 5-grams and 6-grams to the shared dictionary, each recorded as one exact bit per partition. The weakest cells are the short and medium-selectivity queries. For them, exact 5- and 6-grams of mid frequency carry order information that 4-grams lack, so each added bit should rule out partitions the 4-gram filters cannot.\n\nThis is a parameter change only: D5 goes from 3500 to 5000 and D6 from 2500 to 4000. It is untested, and these values were not part of the starting grid search. The cost has two parts:\n- The shared summary grows by about 24 KB. That charges about 3 more bytes per partition.\n- The extra 375 bytes of dictionary bits come out of each partition's Bloom filter.\n\nSoundness is unchanged. A query 5- or 6-gram is checked only against a dictionary bit that build() set from the partition's own text, so a partition is skipped only when that n-gram is truly missing from it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:43:56.418660",
+  "llm_cost": 0.074256,
+  "llm_model": "claude-opus-5-5"
+}

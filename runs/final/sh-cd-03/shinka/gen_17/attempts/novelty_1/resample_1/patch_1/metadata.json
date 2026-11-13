@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "adaptive_k_dict",
+  "patch_description": "Restore LOW=0.25 and DMAX=30000. Store a per-partition hash count K (chosen optimally from the residual n-gram count) in the first summary byte, so sparse partitions use more hash functions and get a lower false-positive rate.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:24:16.381158",
+  "llm_cost": 0.060256,
+  "llm_model": "claude-opus-5-5"
+}

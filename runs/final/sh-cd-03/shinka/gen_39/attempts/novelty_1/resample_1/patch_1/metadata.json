@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_bloom_truecount",
+  "patch_description": "Changes from the current program:\n- **Sample count:** the stop-list and dictionary thresholds now use the true number of sampled partitions, instead of an estimate.\n- **Dictionary settings:** DICT_LOW is 0.25 and DICT_MAX is 20000. This is the best-scoring prior configuration.\n- **Robustness:** `train` streams the partitions without collecting them all, and handles an empty shared summary safely.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:32:47.598681",
+  "llm_cost": 0.076672,
+  "llm_model": "claude-opus-5-5"
+}

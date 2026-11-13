@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dic_mid_frequency_select",
+  "patch_description": "The exact-bit dictionary of 4-grams takes about half of each summary (24,000 bits). Today it is filled with the most frequent mid-band grams, many of which occur in 90-99% of partitions. A bit for such a gram is almost always set, so it rarely lets a partition be skipped.\n\nThis edit changes how the dictionary is chosen:\n- **Band:** it takes 4-grams from the 10%-90% frequency band instead of starting at 25%.\n- **Ranking:** it ranks them by closeness to 50% frequency, the frequency at which one bit tells the most, the same rule already used for the 5-gram dictionary.\n- **Grams at or above 90%:** they are no longer recorded in any part of the summary. This is sound because may_contain skips any gram it does not find in the stop-list or a dictionary.\n- **Grams at 99% or above:** they stay in the stop-list as before.\n\nThis should cut wasted dictionary bits and make each one more useful.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:24:43.171781",
+  "llm_cost": 0.066232,
+  "llm_model": "claude-opus-5-5"
+}

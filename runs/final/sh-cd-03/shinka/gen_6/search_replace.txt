@@ -1,0 +1,22 @@
+<NAME>
+lower_stoplist_threshold_adaptive_k</NAME>
+
+<DESCRIPTION>
+This is a small, speculative retune, not a new design. The task says retuning the grid settings alone does not beat the baseline. The bet here is that the per-partition adaptive number of hash functions changes the trade-off enough that a lower threshold now pays off.
+
+The change lowers the stop-list threshold from 99% to 90%. More near-ubiquitous 4-grams then leave every summary. That should lower the filter's fill and its false-positive rate for the 4-grams that can actually rule a partition out.
+
+The cost is that queries made only of stop-listed 4-grams can no longer be pruned. That is a risk for the common and medium groups.
+
+The change stays sound. Stop-listed grams are simply skipped at query time, so a partition is never wrongly skipped.
+
+The stop-list grows from 128 bytes to perhaps a few KB. Shared over 9,423 partitions, that costs only about 1 byte per summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.99
+=======
+THRESHOLD = 0.90
+>>>>>>> REPLACE
+</DIFF>

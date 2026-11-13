@@ -1,0 +1,33 @@
+<NAME>
+dic_mid_frequency_select</NAME>
+
+<DESCRIPTION>
+The exact-bit dictionary of 4-grams takes about half of each summary (24,000 bits). Today it is filled with the most frequent mid-band grams, many of which occur in 90-99% of partitions. A bit for such a gram is almost always set, so it rarely lets a partition be skipped.
+
+This edit changes how the dictionary is chosen:
+- **Band:** it takes 4-grams from the 10%-90% frequency band instead of starting at 25%.
+- **Ranking:** it ranks them by closeness to 50% frequency, the frequency at which one bit tells the most, the same rule already used for the 5-gram dictionary.
+- **Grams at or above 90%:** they are no longer recorded in any part of the summary. This is sound because may_contain skips any gram it does not find in the stop-list or a dictionary.
+- **Grams at 99% or above:** they stay in the stop-list as before.
+
+This should cut wasted dictionary bits and make each one more useful.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    mid = (counts < hi) & (counts >= math.ceil(LOW * ns))
+    mg, mc = grams[mid], counts[mid]
+    if len(mg) > DMAX:
+        mg = mg[np.argsort(-mc, kind="stable")[:DMAX]]
+    dic = np.sort(mg)
+=======
+    mid = (counts < hi) & (counts >= math.ceil(0.10 * ns))
+    mg, mc = grams[mid], counts[mid]
+    sky = mc >= math.ceil(0.90 * ns)
+    stop = np.sort(np.concatenate([stop, mg[sky]]))
+    mg, mc = mg[~sky], mc[~sky]
+    if len(mg) > DMAX:
+        mg = mg[np.argsort(np.abs(mc - 0.5 * ns), kind="stable")[:DMAX]]
+    dic = np.sort(mg)
+>>>>>>> REPLACE
+</DIFF>

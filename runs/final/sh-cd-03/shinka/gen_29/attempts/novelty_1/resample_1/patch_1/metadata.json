@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_bloom_with_trigram_dict",
+  "patch_description": "**Partition summary layout**\n- A header byte stores k.\n- An exact bitmap over a learned dictionary of mid-frequency 3-grams (3,000 entries).\n- An exact bitmap over mid-frequency 4-grams (24,000 entries).\n- A Bloom filter over the remaining non-stop 4-grams.\n\n**Choice of k.** Each partition picks its own number of hash functions to minimise false positives, given its count of distinct rare grams.\n\n**Soundness.** Queries shorter than 3 bytes return True. Every check in may_contain is against a gram that exists in the query, so a partition containing the query always has the corresponding bits set and is never skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:28:31.785340",
+  "llm_cost": 0.098156,
+  "llm_model": "claude-opus-5-5"
+}

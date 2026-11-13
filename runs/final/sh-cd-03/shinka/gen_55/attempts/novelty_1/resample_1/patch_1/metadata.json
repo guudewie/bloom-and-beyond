@@ -1,0 +1,14 @@
+{
+  "generation": 55,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_no_stoplist_denser_sample",
+  "patch_description": "This is a small parameter change, not a new algorithm. The design stays the same: a shared dictionary of frequent 4-grams kept as an exact per-partition bitmap, plus a 1-hash Bloom filter for the remaining rare 4-grams.\n\nChanges:\n1. **Stop threshold raised from 0.99 to 0.9995.** A 4-gram in the dictionary costs exactly one bit per partition and never collides with other grams. So the 4-grams found in 99\u201399.9% of partitions, which were simply ignored, now go into the bitmap. That should let a few more partitions be skipped at almost no cost.\n2. **Training sample doubled (every 5th partition instead of every 10th).** This should give more accurate frequency estimates, so the dictionary should be chosen better.\n3. **Dictionary floor set to 0.22 and capped at 24,000 grams.** This sits between the settings already tried, to balance the bitmap's size against the bits left for the Bloom filter.\n\nSoundness is unchanged:\n- Stop-listed grams are always skipped during checking.\n- A dictionary gram returns False only if its exact bit is clear.\n- A Bloom-filter gram returns False only if its bit is clear.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:40:46.829331",
+  "llm_cost": 0.10584,
+  "llm_model": "claude-opus-5-5"
+}

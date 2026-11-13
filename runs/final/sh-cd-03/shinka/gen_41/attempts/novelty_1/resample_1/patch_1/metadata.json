@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict56_tweak",
+  "patch_description": "Same design as the best prior program (stop-list, 4-gram dictionary bits, 5/6-gram dictionary bits, Bloom filter for the remaining 4-grams), with the dictionary sizes rebalanced: DMAX 22000 to 20000 and D6 2500 to 3000. Soundness is unaffected because the code paths are unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:33:35.985141",
+  "llm_cost": 0.125192,
+  "llm_model": "claude-opus-5-5"
+}

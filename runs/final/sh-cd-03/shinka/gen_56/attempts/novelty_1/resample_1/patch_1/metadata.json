@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "more_mid_5_6_grams",
+  "patch_description": "This keeps the best design so far and only reallocates its bits; the new split is an untested guess, not a measured improvement.\n\n**What stays the same**\n- The structure is the faster planned-query version, which answered in 16 core-seconds. It holds:\n  - a stop-list of near-universal 4-grams;\n  - a fixed-position bitmap for mid-frequency 4-grams;\n  - a fixed-position bitmap for mid-frequency 5-grams and 6-grams;\n  - a Bloom filter for the remaining rare 4-grams.\n- Soundness is unchanged. Every recorded gram is set exactly when it occurs, and a gram is checked only if it lies wholly inside the query.\n\n**What changes**\n- The 6-byte queries are the weakest cells. A 6-byte query is mostly made of common 4-grams, so it can only be pruned through the 5-gram and 6-gram bitmap.\n- A 5- or 6-gram that appears in about half the partitions rules out about half of them per bit. That is a strong return per bit, and it also captures order information that 4-grams lose.\n- I therefore grow that dictionary: D5 goes from 3,500 to 6,000 and D6 from 2,500 to 6,000. Each added gram costs one bit per partition, plus a negligible share of the shared summary.\n- To pay for this, DMAX (the 4-gram dictionary) drops slightly, from 22,000 to 20,000, so the Bloom filter for rare 4-grams keeps roughly its old size.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:41:38.799673",
+  "llm_cost": 0.137276,
+  "llm_model": "claude-opus-5-5"
+}

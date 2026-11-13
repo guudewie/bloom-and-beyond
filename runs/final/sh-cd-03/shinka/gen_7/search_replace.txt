@@ -1,0 +1,20 @@
+<NAME>
+larger_dictionary</NAME>
+
+<DESCRIPTION>
+Enlarge the exact per-partition bitmap of frequent 4-grams. The candidates are 4-grams found in at least 20% of sampled partitions instead of 30%, and the cap rises from 16,000 to 24,000 entries.
+
+- **Gain:** these 4-grams are answered without false positives. Taking them out of the Bloom filter also lowers its saturation, which mainly helps the medium and common query groups.
+- **Cost:** the per-partition bitmap grows from 2,000 to 3,000 bytes, so the Bloom filter shrinks by about 1,000 bytes. The larger shared summary raises the per-partition charge only slightly, from about 7 to about 11 bytes.
+- **Uncertainty:** this is a guess, not a measured improvement. It assumes the exact answers on frequent 4-grams outweigh the extra false positives from the smaller Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_LOW = 0.30
+DICT_MAX = 16000
+=======
+DICT_LOW = 0.20
+DICT_MAX = 24000
+>>>>>>> REPLACE
+</DIFF>

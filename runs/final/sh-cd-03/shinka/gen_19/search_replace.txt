@@ -1,0 +1,23 @@
+<NAME>
+restore_mid_dictionary_settings</NAME>
+
+<DESCRIPTION>
+This edit reverts two settings of the frequent 4-gram dictionary: `LOW` goes from 0.15 to 0.25 and `DMAX` from 34,000 to 30,000. These are the values of the earlier program that scored 0.876, against 0.861 for the current one.
+
+The dictionary gives exact presence bits to 4-grams found in between 25% and 99% of partitions. Lowering the lower bound to 0.15 made the dictionary larger in two places:
+- **Summaries.** The extra exact bits take space from the Bloom filter that holds the rarer 4-grams. That filter becomes fuller and gives more false positives, which hurts the absent and rare cells most: 6-byte absent fell from 0.890 to 0.783.
+- **Shared summary.** It grew from 73,108 to 132,652 bytes, so each summary's limit fell from 6,242 to 6,235 bytes.
+
+The change is a pure tuning step and makes no new soundness risk: summaries are built and read the same way.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.15
+DMAX = 34000
+=======
+LOW = 0.25
+DMAX = 30000
+>>>>>>> REPLACE
+
+</DIFF>

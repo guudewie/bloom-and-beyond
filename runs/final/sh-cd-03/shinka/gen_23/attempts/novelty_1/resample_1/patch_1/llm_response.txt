@@ -1,0 +1,155 @@
+Combining the ideas: add a 5-gram dictionary section (which helped the common queries) to the current program. That program is currently the best variant, with the adaptive k.
+
+The diff below is a targeted small change: the dictionary 4-gram set gets an extra 5-gram dictionary section, D5 = 6000. Both train passes stream together over the sampled partitions. Each sampled partition keeps its unique 4-gram and 5-gram arrays: about 942 × ~40k × 8 bytes, roughly 300 MB for the 5-grams. That is risky, so I keep the 5-grams with the chunked approach from the prior program.
+
+The prior program's 5-gram dictionary gained on common queries but lost on absent ones, since its 8000 bits shrank the Bloom filter. Using fewer 5-grams (4000) and lowering DMAX to 32000 should balance this.
+
+<NAME>
+add_5gram_dict_adaptive_k</NAME>
+
+<DESCRIPTION>
+Add a 5-gram dictionary (4000 grams near 50% frequency) on top of the current adaptive-k program, and reduce the 4-gram dictionary to 32000 to keep room for the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+=======
+D5 = 4000
+
+
+def _codes5(data):
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 4, 0)
+    c = np.zeros(w, dtype=np.uint64)
+    for j in range(5):
+        c |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return c
+
+
+def _merge(g, c, ng, nc):
+    u, inv = np.unique(np.concatenate([g, ng]), return_inverse=True)
+    s = np.zeros(len(u), dtype=np.int64)
+    np.add.at(s, inv, np.concatenate([c, nc]))
+    return u, s
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    g5 = np.zeros(0, np.uint64); c5 = np.zeros(0, np.int64); buf5 = []
+    for i, text in enumerate(partitions):
+        if i % STEP:
+            continue
+        sampled.append(np.unique(codes_of(text)))
+        buf5.append(np.unique(_codes5(text)))
+        if len(buf5) >= 50:
+            u, cc = np.unique(np.concatenate(buf5), return_counts=True)
+            k = cc >= 3
+            g5, c5 = _merge(g5, c5, u[k], cc[k].astype(np.int64))
+            buf5 = []
+    if buf5:
+        u, cc = np.unique(np.concatenate(buf5), return_counts=True)
+        k = cc >= 2
+        g5, c5 = _merge(g5, c5, u[k], cc[k].astype(np.int64))
+    ns = len(sampled)
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    dic = np.sort(mg)
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + dic.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    if not shared:
+        e = np.zeros(0, dtype=np.uint64)
+        return e, e
+    ns = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    arr = np.frombuffer(shared[4:], dtype="<u4").astype(np.uint64)
+    return arr[:ns], arr[ns:]
+=======
+    dic = np.sort(mg)
+    m5 = (c5 < hi) & (c5 >= math.ceil(0.25 * ns))
+    fg, fc = g5[m5], c5[m5]
+    d5 = np.sort(fg[np.argsort(np.abs(fc - 0.5 * ns), kind="stable")[:D5]])
+    return (np.array([len(stop), len(dic), len(d5)], dtype="<u4").tobytes()
+            + stop.astype("<u4").tobytes() + dic.astype("<u4").tobytes()
+            + d5.astype("<u8").tobytes())
+
+
+def _parse(shared):
+    e = np.zeros(0, dtype=np.uint64)
+    if not shared:
+        return e, e, e
+    a, b, c = np.frombuffer(shared[:12], dtype="<u4").tolist()
+    o = 12
+    s = np.frombuffer(shared[o:o + 4 * a], dtype="<u4").astype(np.uint64); o += 4 * a
+    d = np.frombuffer(shared[o:o + 4 * b], dtype="<u4").astype(np.uint64); o += 4 * b
+    f = np.frombuffer(shared[o:o + 8 * c], dtype="<u8").astype(np.uint64)
+    return s, d, f
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def _sizes(shared, ndic):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    dbytes = (ndic + 7) // 8
+    return dbytes, (total - 1 - dbytes) * 8
+=======
+def _sizes(shared, ndic, nf=0):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    dbytes = (ndic + 7) // 8 + (nf + 7) // 8
+    return dbytes, (total - 1 - dbytes) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dic = _parse(shared)
+    dbytes, size = _sizes(shared, len(dic))
+    codes = np.unique(codes_of(text))
+=======
+    stop, dic, d5 = _parse(shared)
+    dbytes, size = _sizes(shared, len(dic), len(d5))
+    ofs = ((len(dic) + 7) // 8) * 8
+    codes = np.unique(codes_of(text))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        dbits[at[m].astype(np.int64)] = True
+    codes = codes[~m]
+=======
+        dbits[at[m].astype(np.int64)] = True
+    codes = codes[~m]
+    m5, at5 = _member(d5, np.unique(_codes5(text)))
+    if at5 is not None:
+        dbits[ofs + at5[m5].astype(np.int64)] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        s, d = _parse(shared)
+        dbytes, size = _sizes(shared, len(d))
+        _STOP_SETS[shared] = (frozenset(s.tolist()),
+                              {g: i for i, g in enumerate(d.tolist())},
+                              dbytes, size)
+    stop, dic, dbytes, size = _STOP_SETS[shared]
+    k = summary[0]
+    base = 1 + dbytes
+=======
+        s, d, f = _parse(shared)
+        dbytes, size = _sizes(shared, len(d), len(f))
+        ofs = ((len(d) + 7) // 8) * 8
+        _STOP_SETS[shared] = (frozenset(s.tolist()),
+                              {g: i for i, g in enumerate(d.tolist())},
+                              {g: i + ofs for i, g in enumerate(f.tolist())},
+                              dbytes, size)
+    stop, dic, d5, dbytes, size = _STOP_SETS[shared]
+    k = summary[0]
+    base = 1 + dbytes
+    if d5:
+        for i in range(len(query) - 4):
+            j = d5.get(int.from_bytes(query[i:i + 5], "little"))
+            if j is not None and not (summary[1 + (j >> 3)] >> (j & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DMAX = 36000
+=======
+DMAX = 32000
+>>>>>>> REPLACE
+</DIFF>

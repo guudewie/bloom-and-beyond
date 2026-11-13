@@ -50,3 +50,4 @@ One row per run. Each run's manifest.json has the rest.
 | final/sh-py-01 | ShinkaEvolve | python | train | 69 | 0.8324 | 5.24 | 35cb49a | 2026-11-13 |
 | final/sh-cd-02 | ShinkaEvolve | code | train | 69 | 0.8788 | 5.17 | 4872c79 | 2026-11-13 |
 | final/sh-cd-01 | ShinkaEvolve | code | train | 63 | 0.8924 | 5.01 | 4872c79 | 2026-11-13 |
+| final/sh-cd-03 | ShinkaEvolve | code | train | 63 | 0.8851 | 5.17 | 4872c79 | 2026-11-13 |

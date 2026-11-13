@@ -1,0 +1,14 @@
+{
+  "generation": 35,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "add_6gram_dictionary",
+  "patch_description": "Add a dictionary of 6-grams of mid frequency (25\u201399% of partitions), chosen closest to 50% frequency. Each one gets an exact bit in every summary, like the existing 5-gram dictionary. A 6-gram records the order of six consecutive bytes, so it can rule out partitions where every 4-gram and 5-gram of the query occurs at unrelated places. This mainly targets the common and medium groups, which are the weakest cells.\n\nThe 6-grams share the same sorted array and lookup dict as the 5-grams. The two kinds of code cannot collide, because text has no NUL byte: a 5-gram code is below 2^40 and a 6-gram code is at least 2^40.\n\nThe budget is split as D5=3500 and D6=2500. Soundness is unchanged, since a dictionary bit is set for every dictionary gram present in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:30:40.034778",
+  "llm_cost": 0.089408,
+  "llm_model": "claude-opus-5-5"
+}

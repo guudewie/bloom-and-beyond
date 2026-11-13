@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "balanced_dict45",
+  "patch_description": "- **Stop-list:** the 4-grams found in at least 99% of sampled partitions are ignored.\n- **Exact bits for 4-grams:** 12,000 trained mid-frequency 4-grams each get one exact bit, chosen by closeness to 50% partition frequency, since those are the most informative.\n- **Exact bits for 5-grams:** 6,000 mid-frequency 5-grams get exact bits, again ranked by closeness to 50%.\n- **Bloom filter:** the remaining rare 4-grams go into a one-hash Bloom filter, which keeps a larger share of the budget than in the current program.\n- **Soundness:** every check is sound. A query is rejected only if some 4-gram or 5-gram it must contain is proven absent.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:24:28.900283",
+  "llm_cost": 0.101388,
+  "llm_model": "claude-opus-5-5"
+}

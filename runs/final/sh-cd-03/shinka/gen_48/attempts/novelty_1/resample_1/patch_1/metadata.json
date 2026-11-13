@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "add_6gram_dictionary_bits",
+  "patch_description": "Add a second exact-bit dictionary over 6-grams. In training, count 6-grams on the same sampled partitions as the 5-grams. Keep the 2,500 6-grams whose partition frequency is closest to 50%, since those split the partitions best. They go into the same exact-bit section as the 5-grams: 3,500 5-grams plus 2,500 6-grams.\n\nAn earlier version with these 6-grams scored 0.885, and answering time now has plenty of room for the extra lookups.\n\nSoundness holds even if a 5-gram code equals a 6-gram code. The bit is set if either form occurs in the partition, so a cleared bit still proves the query's n-gram absent.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:36:51.312973",
+  "llm_cost": 0.088932,
+  "llm_model": "claude-opus-5-5"
+}
