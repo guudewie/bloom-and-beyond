@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_bitmap",
+  "patch_description": "Give more of each summary to the exact bitmap of frequent 4-grams. Raise M, the number of the most frequent non-stop 4-grams in the shared list, from 20,000 to 28,000. These grams are the ones that crowd the Bloom filter. Each one costs exactly one bit and has no false positives. Moving them out leaves fewer grams in the Bloom filter.\n\nThe Bloom filter also gets 1,000 fewer bytes. Whether the net effect is positive is untested.\n\nSoundness is unchanged. The shared summary grows by 32,000 bytes, so each summary's budget drops by 3 bytes (from 6,241 to 6,238), and build sizes everything from the shared length.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:56:36.109590",
+  "llm_cost": 0.045244,
+  "llm_model": "claude-opus-5-5"
+}

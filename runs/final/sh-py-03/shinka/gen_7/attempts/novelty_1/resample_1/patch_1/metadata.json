@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "merge_stop_into_bitmap",
+  "patch_description": "Put the stop-list grams into the exact presence bitmap instead of ignoring them. The shared summary becomes a single sorted list of the M most frequent 4-grams, and every query gram found in it is checked against the partition's bitmap bit.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:51:19.550986",
+  "llm_cost": 0.0477,
+  "llm_model": "claude-opus-5-5"
+}

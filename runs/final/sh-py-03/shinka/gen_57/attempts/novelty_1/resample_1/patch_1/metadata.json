@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bloom_tuned_m6",
+  "patch_description": "This keeps the best prior structure:\n- a stop-list of 4-grams found in at least 99% of partitions;\n- one explicit bit per mid-frequency 4-gram (20-99% of partitions);\n- one explicit bit per mid-frequency 6-gram;\n- a hashed bitmap for the remaining 4-grams.\n\nParameter changes:\n- **6-gram dictionary (MAXM = 6000, kept at 6000):** the best run used 5000 and the current program 7000. 6000 sits between them, but the 6-gram band also moves, so it is not an exact interpolation.\n- **6-gram band (10-85%, previously 12-90% / 10-90%):** dropping 6-grams found in 85-90% of partitions keeps bits that seldom rule anything out.\n- **4-gram dictionary (MAXDICT = 20000, kept at 20000):** this is the best-performing setting.\n\nThe soundness logic is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:11:12.510842",
+  "llm_cost": 0.09002,
+  "llm_model": "claude-opus-5-5"
+}

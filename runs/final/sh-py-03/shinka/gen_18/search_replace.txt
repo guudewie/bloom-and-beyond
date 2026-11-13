@@ -1,0 +1,74 @@
+<NAME>
+dense4_bloom5</NAME>
+
+<DESCRIPTION>
+The current program uses two tiers: an exact bitmap for frequent 4-grams and a Bloom filter for the rest. This edit keeps the exact bitmap for frequent 4-grams but fills the Bloom tier with 5-grams instead of 4-grams. A 5-gram also records which byte follows a 4-gram, which addresses the "order" weakness.
+
+Which 5-grams are left out depends only on the gram itself, so `may_contain` can apply the same rule:
+- A 5-gram is left out only when both of its 4-grams are on the frequent list. Those 4-grams are already checked exactly through the bitmap.
+- Every other 5-gram of the partition is inserted into the Bloom filter.
+
+At query time:
+- Each 4-gram of the query is checked against the exact bitmap if it is on the frequent list.
+- Each 5-gram of the query is checked against the Bloom filter unless both of its 4-grams are frequent.
+
+Every check corresponds to something that was inserted, so a partition containing the query is never skipped. Queries shorter than 5 bytes only get the bitmap test or return True, which is also sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    d, dbytes, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        hit = stop[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+=======
+    d, dbytes, size = _sizes(shared)
+    buf = np.frombuffer(text, dtype=np.uint8)
+    c4 = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    s = np.zeros(len(c4), dtype=bool)
+    if len(stop) and len(c4):
+        at = np.minimum(np.searchsorted(stop, c4), len(stop) - 1)
+        s = stop[at] == c4
+        dbits[at[s]] = True
+    w5 = max(len(c4) - 1, 0)
+    if w5:
+        c5 = c4[:w5] | (buf[4:4 + w5].astype(np.uint64) << np.uint64(32))
+        keep = ~(s[:w5] & s[1:w5 + 1])
+        codes = np.unique(c5[keep])
+    else:
+        codes = np.zeros(0, dtype=np.uint64)
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+=======
+    flags = []
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        flags.append(idx is not None)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+    for i in range(len(query) - 4):
+        if flags[i] and flags[i + 1]:
+            continue
+        code = int.from_bytes(query[i:i + 5], "little")
+        for constant in CONSTANTS:
+>>>>>>> REPLACE
+</DIFF>

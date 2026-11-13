@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "bigger_dict_lower_thresh",
+  "patch_description": "Lower dictionary frequency threshold to 0.1 and raise MAXDICT to 30000 for more exact bits on mid-frequency 4-grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:00:49.011413",
+  "llm_cost": 0.052292,
+  "llm_model": "claude-opus-5-5"
+}

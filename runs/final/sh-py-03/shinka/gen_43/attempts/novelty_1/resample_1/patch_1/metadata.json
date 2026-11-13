@@ -1,0 +1,14 @@
+{
+  "generation": 43,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_plus_5gram_pairs",
+  "patch_description": "This builds on the best program: a stop-list, an exact bitmap for the frequent 4-grams, and a Bloom filter for the rest. It changes one thing, the n-gram used for adjacent pairs of frequent 4-grams.\n\n**Problem.** Medium and common queries are often made entirely of frequent 4-grams. Each of those 4-grams is present in the partition, so the 4-gram checks pass, but the grams are in the wrong order or at unrelated places, so the partition is not skipped.\n\n**Change: 5-grams for adjacent frequent 4-grams.**\n- Whenever two adjacent 4-grams are both in the stop-list or the frequent list, the partition also inserts the 5-gram that spans them into the Bloom filter.\n- This adds order information exactly where the 4-gram checks are weakest.\n- 5-grams are hashed with different constants than 4-grams.\n- Soundness holds: every 5-gram of the text whose two 4-grams are both frequent or stop-listed is inserted. The query checks such a 5-gram only when both of its 4-grams are in that combined set, and a 4-gram's classification depends only on the shared lists.\n\n**Cost control.**\n- The frequent list is cut to 12,000 entries to free filter bits for the extra keys.\n- The number of hash functions k is still adapted to the key count, as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:04:32.519459",
+  "llm_cost": 0.086292,
+  "llm_model": "claude-opus-5-5"
+}

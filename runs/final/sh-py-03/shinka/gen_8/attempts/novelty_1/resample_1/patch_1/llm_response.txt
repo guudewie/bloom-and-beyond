@@ -1,0 +1,22 @@
+<NAME>
+lower_dict_threshold</NAME>
+
+<DESCRIPTION>
+This is a single-parameter retune: lower the dictionary threshold from 0.5 to 0.3.
+
+Today every 4-gram found in at least half of the sampled partitions gets a dedicated presence bit in each summary. The remaining 4-grams go into the Bloom filter.
+
+At 0.3, more moderately frequent 4-grams get exact bits. That has two effects:
+- Those 4-grams can no longer produce false positives.
+- They come out of the Bloom filter, so its fill drops. That helps the rare 4-grams, which carry most of the pruning power.
+
+The cost is about one bit per partition for each added 4-gram, plus 4 bytes each in the shared summary, which is charged back to every partition. For a 4-gram present in roughly 30% or more of partitions, I expect this trade to pay off, because a Bloom filter with one hash function spends more than one bit per inserted item for a useful false-positive rate. I have not measured how many dictionary entries the lower threshold adds; the evaluation will show whether the trade is net positive.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.5
+=======
+THRESHOLD = 0.3
+>>>>>>> REPLACE
+</DIFF>

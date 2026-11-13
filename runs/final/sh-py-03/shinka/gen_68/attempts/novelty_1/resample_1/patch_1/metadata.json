@@ -1,0 +1,14 @@
+{
+  "generation": 68,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_informative_bloom",
+  "patch_description": "Two learned dictionaries with one direct bit each:\n- 4-grams: the frequent ones, with near-universal 4-grams dropped as stops.\n- 6-gram hashes: chosen by informativeness, meaning a frequency of 5-85% with a preference for those near 40%.\n\nThe rest of the 4-grams go into a Bloom filter with an adaptive number of hash functions. The direct bits capture order information for mid-frequency phrases, which common and medium queries need. The Bloom filter keeps rare 4-grams for absent queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:15:23.124020",
+  "llm_cost": 0.095784,
+  "llm_model": "claude-opus-5-5"
+}

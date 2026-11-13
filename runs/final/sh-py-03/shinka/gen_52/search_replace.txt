@@ -1,0 +1,31 @@
+<NAME>
+larger_direct_bitmap</NAME>
+
+<DESCRIPTION>
+This change raises the number of frequent 4-grams that get their own presence bit from 20,000 to 30,000. It is a parameter guess and has not been tested.
+
+Today each partition summary has three parts:
+- 4-grams found in at least 99% of partitions are left out entirely.
+- The 20,000 next most frequent 4-grams each get one fixed presence bit (the direct bitmap).
+- All other 4-grams go into a Bloom filter.
+
+Why move more 4-grams to direct bits:
+- A direct bit costs 1 bit per gram, whether the gram is present or not.
+- A Bloom entry costs about 1.44·log2(1/fpr) bits, and only when the gram is present. With a false-positive rate of a few percent, that is about 6 bits.
+- So a direct bit is cheaper for any gram present in more than roughly 15–20% of partitions.
+- If the top 20,000 grams all lie above that cutoff, moving the next 10,000 into the bitmap takes them out of the Bloom filter. Fewer keys at a slightly smaller size should lower its false-positive rate.
+
+The cost is about 1,250 bytes of extra bitmap per summary and 40 KB more shared data. That shared data reduces each summary's budget by about 4 more bytes.
+
+Expected effect: better pruning on medium and common queries, whose 4-grams are mostly mid-frequency. If the gram cutoff guess is wrong, the score could drop instead.
+
+Soundness is unchanged: a query is rejected only when one of its 4-grams has a zero bit, and every 4-gram of the partition sets its bit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 20000
+=======
+M = 30000
+>>>>>>> REPLACE
+</DIFF>

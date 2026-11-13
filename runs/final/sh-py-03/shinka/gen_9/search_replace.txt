@@ -1,0 +1,18 @@
+<NAME>
+larger_frequent_bitmap</NAME>
+
+<DESCRIPTION>
+This is a parameter change, not a new design. It raises M, the number of frequent 4-grams that get an exact presence bit outside the hash filter, from 12,000 to 20,000.
+
+The previous program that kept many frequent grams exactly scored better (0.822 with a threshold of 0.35). That program used about 17,000 grams. Moving more mid-frequency grams out of the single-hash filter should make the filter less full and cut its false positives. The exact bitmap costs 1 bit per gram, so this adds about 1 KB per summary, plus about 4 bytes per partition for the larger shared summary.
+
+I have not run it, so the gain is a guess.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 12000
+=======
+M = 20000
+>>>>>>> REPLACE
+</DIFF>

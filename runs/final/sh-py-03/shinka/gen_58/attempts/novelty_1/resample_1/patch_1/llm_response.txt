@@ -1,0 +1,29 @@
+<NAME>
+tune_m_17000</NAME>
+
+<DESCRIPTION>
+This is a small parameter change: lower M, the number of frequent 4-grams stored as an exact bitmap, from 22000 to 17000.
+
+Past results:
+
+| M | Score |
+|---|---|
+| 22000 | 0.8232 |
+| 20000 | 0.8242 |
+
+Going from 20000 to 22000 lowered the score slightly. So the best trade-off between the exact bitmap and the leftover Bloom bits may lie below 20000.
+
+The trade-off works like this:
+- **Smaller bitmap, larger Bloom filter.** Each partition carries M/8 bytes of bitmap, so a smaller M leaves more bits for the Bloom filter. The Bloom filter holds the rarer 4-grams, and these do most of the work on absent and rare queries.
+- **Smaller shared summary.** Fewer stored frequent 4-grams mean a smaller shared summary, so each partition is charged slightly less.
+
+Soundness does not change: a partition is skipped only when one of the query's 4-grams is missing from its exact bitmap or its Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 22000
+=======
+M = 17000
+>>>>>>> REPLACE
+</DIFF>

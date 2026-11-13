@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_plus_dict6",
+  "patch_description": "This keeps the 4-gram design, meaning a stop-list, an exact bit per common 4-gram and a Bloom filter for the rest. It adds an exact-bit dictionary of frequent 6-grams, those found in 15-90% of sampled partitions.\n\nThe previous variant used 8-grams for this second dictionary. That cannot help 6-byte queries, and its common 6-byte cell stayed at 0.689. A 6-gram dictionary covers queries of length 6, 10 and 16. Each entry records whether that exact 6-byte sequence occurs, which captures some order that the 4-grams lose. This targets the medium and common cells, where 4-grams that co-occur at unrelated places fool the filter.\n\nThe dictionary is capped at 4,000 entries, against 6,000 in the 8-gram variant, to limit the cost to the Bloom filter. The 8-gram variant's extra bits raised false positives on absent queries.\n\nSoundness is preserved:\n- A query 6-gram that is not in the dictionary is never used to prune.\n- A dictionary bit is cleared only if that exact 6-gram does not occur in the partition.\n- Queries shorter than an n-gram produce no checks, so the answer is \"may contain\".",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:59:24.958453",
+  "llm_cost": 0.097752,
+  "llm_model": "claude-opus-5-5"
+}

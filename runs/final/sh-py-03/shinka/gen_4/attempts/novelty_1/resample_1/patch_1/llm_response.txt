@@ -1,0 +1,56 @@
+<NAME>
+sampled_5grams</NAME>
+
+<DESCRIPTION>
+The 4-gram Bloom filter is saturated: a 250 KB partition has about 60k distinct 4-grams in about 50k bits, so a single probe has a false-positive rate near 0.7.
+
+This edit switches to 5-grams, which carry more order information, and inserts only those whose hash falls in a fixed half of the hash space. A query checks only its 5-grams that fall in that same half.
+
+- **Soundness.** Every checked query gram is a sampled gram, so it was inserted if it occurs in the partition. The stop-list of very common grams works as before. Queries shorter than 5 bytes, or with no sampled gram, return True.
+- **Expected effect.** Halving the inserted set lowers the filter density. Each check rules out more partitions, and the longer grams capture more order, at the cost of fewer checks per query.
+- **Risk.** A 6-byte query has only two 5-grams, so about a quarter of those queries get no check at all and are never pruned. Short queries may lose ground even if long ones gain.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+N = 4
+=======
+N = 5
+SEL = 0x9E3779B97F4A7C15
+=======
+>>>>>>> REPLACE
+
+</DIFF>
+
+Correction — the diff above was malformed; here is the proper one:
+
+<DIFF>
+<<<<<<< SEARCH
+N = 4
+K = 1
+=======
+N = 5
+SEL = 0xD6E8FEB86659FD93
+K = 1
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+        codes = codes[stop[at] != codes]
+    codes = codes[((codes * np.uint64(SEL)) >> np.uint64(63)) == 0]
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+        if code in stop:
+            continue
+=======
+        if code in stop:
+            continue
+        if ((code * SEL) % (1 << 64)) >> 63:
+            continue
+>>>>>>> REPLACE
+
+</DIFF>

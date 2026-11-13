@@ -1,0 +1,20 @@
+<NAME>
+retune_dictionary_split</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. It changes how many 4-grams go into the shared dictionary, where each one gets an exact bit in every summary.
+
+- **Change:** raise the frequency threshold from 0.35 to 0.5 and add more of the next most frequent grams (M from 8000 to 16000).
+- **Why it might help:** frequent but not stop-level grams would stop polluting the Bloom filter, which should lower its false positives. Gaps in the dictionary bits are exact, so a frequent gram missing from a partition still rules it out.
+- **What to expect:** results are uncertain. The earlier run with M=20000 at a 0.99 threshold scored 0.8226 against 0.8198 now, so the gain is likely small.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.35
+M = 8000
+=======
+THRESHOLD = 0.5
+M = 16000
+>>>>>>> REPLACE
+</DIFF>

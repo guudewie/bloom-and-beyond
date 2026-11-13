@@ -1,0 +1,25 @@
+<NAME>
+more_sixgram_dict</NAME>
+
+<DESCRIPTION>
+This is a parameter guess, not a new design. The 6-gram dictionary gives an exact presence bit for 6-grams that occur in a mid range of partitions. It accounts for most of the recent gains on medium and common queries, so I enlarge it: up to 7,000 entries instead of 4,000, and a lower frequency bound of 10% instead of 15%. To learn frequencies for the larger set more reliably, train() samples 6-grams more densely (every 30th partition instead of every 40th).
+
+Trade-off: the extra 3,000 entries take 3,000 bits from the hashed 4-gram region of each summary. Storing them raises the shared summary from about 121 KB to about 145 KB, so each summary loses about 2 more bytes of budget. I have not measured whether the gain on medium and common queries outweighs the loss on absent and rare ones.
+
+Soundness is unchanged, because the summary still records every 6-gram in the dictionary that occurs in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEPM = 40
+MAXM = 4000
+=======
+STEPM = 30
+MAXM = 7000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    keep = (cm >= math.ceil(0.15 * nm)) & (cm <= int(0.9 * nm))
+=======
+    keep = (cm >= math.ceil(0.10 * nm)) & (cm <= int(0.9 * nm))
+>>>>>>> REPLACE
+</DIFF>

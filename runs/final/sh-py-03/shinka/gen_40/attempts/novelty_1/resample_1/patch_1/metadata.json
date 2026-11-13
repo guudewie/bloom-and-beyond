@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_gram_sampled8",
+  "patch_description": "Keeps the stop-list, the exact-bit list for the most frequent 4-grams, and the Bloom filter with per-partition k. It also inserts content-sampled 8-grams (hash mod 32 == 0) into the same Bloom filter. Sampling depends only on the window's content, so it stays sound, and it adds order information for longer queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:03:43.292660",
+  "llm_cost": 0.096764,
+  "llm_model": "claude-opus-5-5"
+}

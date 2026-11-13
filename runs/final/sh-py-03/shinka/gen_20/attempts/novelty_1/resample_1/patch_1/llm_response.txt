@@ -1,0 +1,20 @@
+<NAME>
+wider_dictionary</NAME>
+
+<DESCRIPTION>
+This change widens the exact-bit dictionary of common 4-grams. Grams found in 15% or more of partitions, up to 26,000 of them, now get their own bit instead of a slot in the hashed Bloom filter.
+
+Each gram moved into the dictionary leaves the filter, so the filter holds fewer distinct grams and its false-positive rate drops. That matters because the filter is saturated in large partitions.
+
+This is a parameter retune, not a new design, and the gain is uncertain. Earlier runs suggest that a lower document-frequency cutoff with a larger dictionary helped slightly (0.8234 at 20% versus 0.8188 at 25%).
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MAX = 24000
+DICT_MIN_DF = 0.25
+=======
+DICT_MAX = 26000
+DICT_MIN_DF = 0.15
+>>>>>>> REPLACE
+</DIFF>

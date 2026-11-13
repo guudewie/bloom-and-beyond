@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_dict_tuned",
+  "patch_description": "A Bloom filter over 4-grams with a stop-list, plus exact bit slots for mid-frequency 4-grams. It adds a 6-gram dictionary with a wider frequency band (5\u201395%) and more training samples, aimed at ordered pieces of common and medium queries. Every check is sound: only n-grams recorded by `build` can rule a partition out.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:07:38.336738",
+  "llm_cost": 0.094312,
+  "llm_model": "claude-opus-5-5"
+}

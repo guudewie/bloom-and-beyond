@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_tuned",
+  "patch_description": "This builds on the best prior design. The summary has three parts:\n- a stop-list of near-universal 4-grams, which are never stored or checked;\n- a dictionary of 4-grams with medium-to-high document frequency, each given an exact bit, so they cause no false positives;\n- an exact-bit dictionary of frequent 6-grams, which captures some order information that 4-grams lose.\n\nEverything else goes into a one-hash Bloom filter.\n\nParameter changes from the best prior program:\n- The 6-gram dictionary grows from 4,000 to 6,000 entries and is sampled more densely (STEPM 40 \u2192 25).\n- The document-frequency floor for the 6-gram dictionary is lowered from 0.15 to 0.10, so more mid-frequency 6-grams that help common and medium queries get exact bits.\n- The 4-gram dictionary threshold stays at 0.2.\n\nThe cost is extra shared bytes. 16,000 more bytes of 6-grams adds about 2 bytes of charge per partition and slightly increases Bloom load. In exchange, the medium and common cells, where the score loses most, should gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:02:19.532489",
+  "llm_cost": 0.089852,
+  "llm_model": "claude-opus-5-5"
+}

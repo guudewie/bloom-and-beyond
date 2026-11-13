@@ -1,0 +1,14 @@
+{
+  "generation": 65,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "multi_length_gram_dictionary",
+  "patch_description": "The filter keeps per-partition presence bits for a learned dictionary of frequent n-grams of three lengths, and a Bloom filter covers everything else.\n\n- **4-grams:** the 20,000 most common 4-grams get one exact bit each.\n- **6-grams and 8-grams:** the most common hashed 6-grams (7,000) and 8-grams (4,000) also get one bit each. Only grams present in at most 90% of sampled partitions are kept for these lengths.\n- **Bloom tail:** the remaining 4-grams go into a Bloom filter.\n\nThe longer grams record order that 4-grams cannot. A partition can contain every 4-gram of a common query in unrelated places; a 6- or 8-gram bit can still show the query is absent. This targets the weak medium and common cells. The earlier 6-gram-only variant scored 0.836; this extends it with 8-grams.\n\nThe design stays sound for two reasons:\n- A dictionary bit is set whenever any gram in the partition has that hash. If a query gram's hash bit is unset, the partition contains no gram with that hash, so the query cannot occur.\n- Queries shorter than a gram length simply skip that check.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:14:57.631194",
+  "llm_cost": 0.097912,
+  "llm_model": "claude-opus-5-5"
+}

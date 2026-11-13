@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "rare_prefix_5grams",
+  "patch_description": "The second Bloom filter currently stores each 4-gram that is not on the frequent-gram list. This edit stores 5-grams there instead, for every 5-gram whose first 4-gram is not on that list.\n\n**Why this should prune more.**\n- A 5-gram constrains the order of the bytes more than a 4-gram does.\n- A 4-gram that is not on the frequent list has few distinct one-byte extensions, so the number of filter entries should grow only modestly.\n- Each check is therefore more selective at a similar fill rate.\n\n**Why it stays sound.**\n- Whether a 5-gram is inserted depends only on its own bytes (its first 4-gram is off the list).\n- The query applies the same test to each of its 5-grams, so any 5-gram the text contains is always found in the filter.\n- Queries shorter than 5 bytes only use the frequent-gram bitmap and otherwise return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:56:13.363315",
+  "llm_cost": 0.068232,
+  "llm_model": "claude-opus-5-5"
+}

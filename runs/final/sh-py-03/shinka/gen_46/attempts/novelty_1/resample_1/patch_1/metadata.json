@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom4_freqtier_m16k_k4",
+  "patch_description": "This is a small retune of the current design, not a new algorithm. The design is a 4-gram Bloom filter with three parts:\n- a stop-list of 4-grams found in at least 99% of partitions, which are left out;\n- an exact bitmap for the M most frequent remaining 4-grams;\n- a Bloom filter for the other 4-grams, whose number of hash functions k each partition chooses from its own fill.\n\nThe key parameters are M (the size of the exact bitmap), the cap on k, and the stop-list threshold.\n\nThe two settings tried so far point the same way. Going from M=28000 with k=1 to M=20000 with an adaptive k (capped at 4) raised the score slightly, from 0.8208 to 0.8242. The current program differs from that second one only in capping k at 3, and scores the same 0.8242.\n\nSo this version shrinks the frequent tier to M=16000 and allows k up to 4:\n- The frequent tier shrinks by 500 bytes, and the shared summary by 16 KB.\n- Those bytes go to the Bloom filter, so it has a lower load.\n- Partitions with sparse content can use more hash functions, which lowers false positives for rare and absent queries.\n\nSoundness is unchanged:\n- Every 4-gram not on the stop-list is recorded, either exactly in the bitmap or in the Bloom filter.\n- Queries shorter than 4 bytes have no 4-gram to check and always answer True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:06:00.961016",
+  "llm_cost": 0.08606,
+  "llm_model": "claude-opus-5-5"
+}

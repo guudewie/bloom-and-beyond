@@ -1,0 +1,26 @@
+<NAME>
+larger_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter change, not a new design. It enlarges the shared dictionary of frequent 4-grams that get an exact bit each, so fewer 4-grams go into the k=1 Bloom region.
+
+- **Cost of a dictionary entry:** one bit in every summary, with no false positives for that gram.
+- **Cost of a Bloom entry:** a gram present in many partitions sits in the Bloom part of most summaries. There it fills bits and raises false positives for the rare grams.
+
+Moving grams that appear in 20-30% of partitions into the dictionary should lower the Bloom load and improve pruning, mostly for the medium and common groups.
+
+The trade-off is size. 6,000 more entries add about 24 KB to the shared summary, about 3 more bytes charged per partition. I have not measured this; it may help or hurt, and the evaluation will tell.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    mid = (counts < math.ceil(THRESHOLD * len(sampled))) & (counts >= math.ceil(0.3 * len(sampled)))
+=======
+    mid = (counts < math.ceil(THRESHOLD * len(sampled))) & (counts >= math.ceil(0.2 * len(sampled)))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MAXDICT = 16000
+=======
+MAXDICT = 22000
+>>>>>>> REPLACE
+</DIFF>

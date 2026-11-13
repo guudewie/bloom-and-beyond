@@ -1,0 +1,27 @@
+<NAME>
+wider_exact_dict</NAME>
+
+<DESCRIPTION>
+This is a small parameter tweak, not a new design. It widens the exact per-gram dictionary of 4-grams, lowering the minimum document frequency from 20% to 15% and raising the cap from 22,000 to 26,000.
+
+How the dictionary works: each frequent 4-gram gets its own bit in every summary, so checking it never gives a hash false positive.
+
+Expected effect, not measured: moving more of these frequent 4-grams out of the shared hashed Bloom region should lower its fill. That would cut false positives for the rare 4-grams that remain there. It should also make the checks on mid-frequency grams sharper, which matters most for medium and common queries.
+
+Costs: the shared summary grows by about 16 KB, which takes roughly 2 bytes from each partition's budget. If the cap of 26,000 is reached, the dictionary also takes about 4,000 more bits of the summary for its own exact bits.
+
+Risk: a nearby earlier variant that changed only the 6-gram dictionary size scored about the same (0.831-0.833). This change may also end up roughly neutral.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MAXDICT = 22000
+=======
+MAXDICT = 26000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    mid = (counts < math.ceil(THRESHOLD * n)) & (counts >= math.ceil(0.2 * n))
+=======
+    mid = (counts < math.ceil(THRESHOLD * n)) & (counts >= math.ceil(0.15 * n))
+>>>>>>> REPLACE
+</DIFF>

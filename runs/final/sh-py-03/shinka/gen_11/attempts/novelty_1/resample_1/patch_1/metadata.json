@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bigger",
+  "patch_description": "Grow the exact-bit dictionary of mid-frequency 4-grams to 30,000 entries, now taken from 4-grams in at least 15% of partitions, freeing Bloom space for the rarer grams. The change is sound: build() records every 4-gram the text contains, and may_contain() only returns False for a 4-gram that was not recorded.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:52:35.762529",
+  "llm_cost": 0.078068,
+  "llm_model": "claude-opus-5-5"
+}

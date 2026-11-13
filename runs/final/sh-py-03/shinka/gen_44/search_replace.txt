@@ -1,0 +1,20 @@
+<NAME>
+tune_6gram_dict</NAME>
+
+<DESCRIPTION>
+Switch the shared 6-gram dictionary to the setting of the best prior run: up to 4,000 6-grams instead of 3,000, with the 6-gram document frequencies counted on every 40th training partition instead of every 30th. That prior run scored 0.833, against 0.829 for the current program.
+
+The trade-off is between two uses of the per-partition budget. More exact 6-gram bits help the 6-byte and 10-byte cells. The cost is a smaller hashed 4-gram area and a larger shared summary, which is charged against every partition's budget.
+
+This is only a small tuning step, not a new design. The gain is likely to be modest.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MAX6 = 3000
+STEP6 = 30
+=======
+MAX6 = 4000
+STEP6 = 40
+>>>>>>> REPLACE
+</DIFF>

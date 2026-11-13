@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bitmap_for_common_grams",
+  "patch_description": "Grams that appear in many partitions (30% to 99%) get exact presence bits, indexed by a shared dictionary that train() learns. These grams then no longer fill the Bloom filter, which leaves it emptier and gives fewer false positives for the remaining rare grams. Common and medium queries are made mostly of such grams, and an exact bit can rule a partition out with no false positive. Grams fit in 4 bytes, so the shared summary stores them as u32 to keep it small.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:41.695029",
+  "llm_cost": 0.0774,
+  "llm_model": "claude-opus-5-5"
+}

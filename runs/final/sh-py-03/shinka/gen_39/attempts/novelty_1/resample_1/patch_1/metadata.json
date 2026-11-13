@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_freq_bitmap",
+  "patch_description": "The structure has two tiers:\n- an exact bitmap for the 20,000 most frequent non-stop 4-grams;\n- a Bloom filter for the remaining grams, with its hash count k chosen per partition (up to 4) and stored in a header byte.\n\nParsing and size computation are centralized, and lookups in may_contain are cached per shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:03:11.037241",
+  "llm_cost": 0.076104,
+  "llm_model": "claude-opus-5-5"
+}

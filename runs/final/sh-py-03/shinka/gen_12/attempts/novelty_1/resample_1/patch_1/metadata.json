@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "The number of hash functions is chosen per partition. A Bloom filter has the fewest false positives with k = ln2\u00b7m/n hash functions, where m is its size in bits and n is the number of items inserted. One global k=1 suits the partitions with many distinct rare 4-grams. Partitions with fewer distinct 4-grams would do better with 2 or 3 hashes.\n\nEach summary stores its own k (1\u20133) in one extra byte. build computes k from its own count of rare grams, and may_contain reads it back. Soundness is unchanged, because every query probe uses the same k positions that were set.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:52:54.932087",
+  "llm_cost": 0.074112,
+  "llm_model": "claude-opus-5-5"
+}

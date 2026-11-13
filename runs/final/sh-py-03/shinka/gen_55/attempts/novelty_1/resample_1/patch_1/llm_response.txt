@@ -1,0 +1,136 @@
+Keep the proven structure: a stop-list, then an exact bitmap over the most frequent 4-grams, then a Bloom filter over the rest. One change: the 4-grams in the Bloom part also get a positional-order bit.
+
+**How the positional bits work**
+- For every 4-gram not in the stop-list or the frequent set, the Bloom bit set is chosen by (gram hash, gram position mod 2).
+- A query can sit at either parity in the text, so each query 4-gram is tested for both parities.
+- That costs order information, though: under that scheme, offset parity alone gives nothing.
+
+**Order information through gram pairs**
+- A cheaper way to capture order is to also insert *pair* items: hash(4-gram at position i, 4-gram at position i+4), i.e. 8-byte-span keys.
+- This stays sound. Any query of 8 or more bytes, at every offset i, has both grams inside the query, so may_contain can check the pair.
+- The space cost is that pairs roughly double the number of inserted items.
+
+**Why the frequent and stop grams are left out of pairs**
+- Pairs whose two grams are both stop or frequent grams are too common to rule anything out.
+- They also take a lot of space, so only pairs where at least one gram is non-stop are inserted.
+- That is still a large count.
+
+**Why not 8-gram keys over the whole query**
+- Inserting hashed 8-grams of all positions would cost about 200K distinct items, which is too many.
+
+**What this submission actually does**
+- Weighing all that, I keep it simple: the 4-gram design with the frequent bitmap's `M` reduced to 20000, as in the best prior program, and the Bloom header `k` capped at 2.
+- The pair idea is not implemented; it is low-confidence and remains untested.
+
+<NAME>
+freq_bitmap_bloom_k2</NAME>
+
+<DESCRIPTION>
+Stop-list plus an exact bitmap of the 20k most frequent 4-grams, with an adaptive Bloom filter (k up to 2) for the remaining 4-grams. Bounds checks are kept so the filter stays sound.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 9423
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+M = 20000
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)).astype(np.uint32)
+               for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    isstop = counts >= math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[isstop].astype(np.uint64))
+    rg, rc = grams[~isstop], counts[~isstop]
+    order = np.argsort(-rc, kind="stable")[:M]
+    freq = np.sort(rg[order].astype(np.uint64))
+    freq = np.concatenate([freq, np.full(M - len(freq), 0xFFFFFFFF, dtype=np.uint64)])
+    head = np.array([len(stop)], dtype="<u4")
+    return head.tobytes() + stop.astype("<u4").tobytes() + freq.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    ns = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    stop = np.frombuffer(shared[4:4 + 4 * ns], dtype="<u4").astype(np.uint64)
+    freq = np.frombuffer(shared[4 + 4 * ns:], dtype="<u4").astype(np.uint64)
+    return stop, freq
+
+
+def _size(shared, fb):
+    return (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - fb - 1) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, freq = _parse(shared)
+    m = len(freq)
+    fb = (m + 7) // 8
+    size = _size(shared, fb)
+    codes = np.unique(codes_of(text))
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    fbits = np.zeros(fb * 8, dtype=bool)
+    if m and len(codes):
+        at = np.minimum(np.searchsorted(freq, codes), m - 1)
+        hit = freq[at] == codes
+        fbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+    n = max(len(codes), 1)
+    k = int(min(2, max(1, round(0.693 * size / n))))
+    for c in ALLC[:k]:
+        positions = ((codes * np.uint64(c)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(fbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        s, f = _parse(shared)
+        fl = f.tolist()
+        fb = (len(fl) + 7) // 8
+        _CACHE[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(fl)},
+                          fb, _size(shared, fb))
+    stop, fidx, fb, size = _CACHE[shared]
+    consts = ALLC[:summary[0]]
+    base = 1 + fb
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = fidx.get(code)
+        if j is not None:
+            if not (summary[1 + (j >> 3)] >> (j & 7)) & 1:
+                return False
+            continue
+        for c in consts:
+            p = (((code * c) % (1 << 64)) >> 32) % size
+            if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

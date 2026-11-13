@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "frequent_8gram_exact_bits",
+  "patch_description": "The filter's main weakness is order: medium and common queries are made of frequent 4-grams that occur somewhere in almost every partition. This edit adds a learned dictionary of 6,000 frequent 8-grams (document frequency between 15% and 90%) to the shared summary, and gives each partition one exact bit per dictionary 8-gram.\n\n- **What it adds.** An 8-gram spans two adjacent 4-grams, so it captures order. A query of 8 or more bytes that contains such an 8-gram can be ruled out when its bit is 0.\n- **Soundness.** Every bit is exact. A bit is 0 only if that 8-gram does not occur in the partition, so no partition that contains the query is skipped.\n- **Cost.** About 48 KB more shared summary, which charges roughly 5 bytes more per partition. The 6,000 dictionary bits also come out of the Bloom region, raising its false-positive rate somewhat.\n- **Training.** 8-grams are sampled from every 30th partition, to keep training memory bounded.\n- **Uncertainty.** I have not checked whether the gain on medium and common queries outweighs the smaller Bloom region; the evaluation will show.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:56:17.253379",
+  "llm_cost": 0.100412,
+  "llm_model": "claude-opus-5-5"
+}

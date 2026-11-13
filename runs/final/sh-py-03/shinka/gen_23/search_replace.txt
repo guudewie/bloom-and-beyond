@@ -1,0 +1,24 @@
+<NAME>
+wider_common_dictionary</NAME>
+
+<DESCRIPTION>
+This is only a retuning of the dictionary settings, not a new design. The 4-grams that occur in many partitions get one exact bit each in a shared dictionary instead of a hashed slot. That removes their collisions with the rarer 4-grams, which are the ones that can rule a partition out.
+
+The evidence for the direction is weak. The earlier run with a 0.2 minimum share of partitions and 22,000 entries scored 0.8234, a little above the 0.3/16,000 run (0.8214) and the current 0.25/24,000 run (0.8188). These gaps are small and may be noise.
+
+The change goes further in the same direction: a 0.15 minimum share and up to 30,000 entries.
+
+The main risk is space. Each dictionary entry takes one bit in every summary, whether or not the partition contains it. At 30,000 entries that is about 3,750 of the roughly 6,230 bytes, which leaves a much smaller hashed filter for the rare 4-grams. If the score drops, that trade-off is the likely cause.
+
+The shared summary also grows to about 120 KB, which charges roughly 13 bytes per partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_MAX = 24000
+DICT_MIN_DF = 0.25
+=======
+DICT_MAX = 30000
+DICT_MIN_DF = 0.15
+>>>>>>> REPLACE
+</DIFF>

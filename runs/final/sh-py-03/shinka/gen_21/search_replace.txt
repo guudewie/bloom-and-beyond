@@ -1,0 +1,125 @@
+<NAME>
+frequent_8gram_exact_bits</NAME>
+
+<DESCRIPTION>
+The filter's main weakness is order: medium and common queries are made of frequent 4-grams that occur somewhere in almost every partition. This edit adds a learned dictionary of 6,000 frequent 8-grams (document frequency between 15% and 90%) to the shared summary, and gives each partition one exact bit per dictionary 8-gram.
+
+- **What it adds.** An 8-gram spans two adjacent 4-grams, so it captures order. A query of 8 or more bytes that contains such an 8-gram can be ruled out when its bit is 0.
+- **Soundness.** Every bit is exact. A bit is 0 only if that 8-gram does not occur in the partition, so no partition that contains the query is skipped.
+- **Cost.** About 48 KB more shared summary, which charges roughly 5 bytes more per partition. The 6,000 dictionary bits also come out of the Bloom region, raising its false-positive rate somewhat.
+- **Training.** 8-grams are sampled from every 30th partition, to keep training memory bounded.
+- **Uncertainty.** I have not checked whether the gain on medium and common queries outweighs the smaller Bloom region; the evaluation will show.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+=======
+def codes8_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - 7, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(8):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+STEP8 = 30
+MAX8 = 6000
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    s8 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+        if i % STEP8 == 0:
+            s8.append(np.unique(codes8_of(text)))
+    g8, c8 = np.unique(np.concatenate(s8), return_counts=True)
+    n8 = len(s8)
+    m8 = (c8 >= math.ceil(0.15 * n8)) & (c8 <= int(0.9 * n8))
+    g8, c8 = g8[m8], c8[m8]
+    if len(g8) > MAX8:
+        g8 = g8[np.argsort(-c8, kind="stable")[:MAX8]]
+    g8 = np.sort(g8)
+    del s8
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop)], dtype="<u4").tobytes()
+    return head + stop.astype("<u4").tobytes() + mg.astype("<u4").tobytes()
+=======
+    head = np.array([len(stop), len(mg), len(g8)], dtype="<u4").tobytes()
+    return head + stop.astype("<u4").tobytes() + mg.astype("<u4").tobytes() + g8.astype("<u8").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    ns = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    arr = np.frombuffer(shared[4:], dtype="<u4").astype(np.uint64)
+    return arr[:ns], arr[ns:]
+=======
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    ns, nd, n8 = (int(x) for x in np.frombuffer(shared[:12], dtype="<u4"))
+    arr = np.frombuffer(shared[12:12 + 4 * (ns + nd)], dtype="<u4").astype(np.uint64)
+    a8 = np.frombuffer(shared[12 + 4 * (ns + nd):], dtype="<u8").astype(np.uint64)
+    return arr[:ns], arr[ns:], a8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dic = _parse(shared)
+    if len(stop):
+=======
+    stop, dic, d8 = _parse(shared)
+    n8 = len(d8)
+    bits = np.zeros(size, dtype=bool)
+    if n8:
+        c8 = np.unique(codes8_of(text))
+        at = np.minimum(np.searchsorted(d8, c8), n8 - 1)
+        hit = d8[at] == c8
+        bits[size - n8 + at[hit].astype(np.int64)] = True
+    if len(stop):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    nd = len(dic)
+=======
+        codes = codes[stop[at] != codes]
+    nd = len(dic)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size -= nd
+    for constant in CONSTANTS:
+=======
+    size -= nd + n8
+    for constant in CONSTANTS:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        s, d = _parse(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(d.tolist())})
+    stop, dic = _STOP_SETS[shared]
+    nd = len(dic)
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8 - nd
+=======
+        s, d, e = _parse(shared)
+        _STOP_SETS[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(d.tolist())},
+                              {c: i for i, c in enumerate(e.tolist())})
+    stop, dic, d8 = _STOP_SETS[shared]
+    nd = len(dic)
+    n8 = len(d8)
+    total = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    size = total - nd - n8
+    base8 = total - n8
+    if n8:
+        for i in range(len(query) - 7):
+            j = d8.get(int.from_bytes(query[i:i + 8], "little"))
+            if j is not None:
+                p = base8 + j
+                if not (summary[p >> 3] >> (p & 7)) & 1:
+                    return False
+>>>>>>> REPLACE
+</DIFF>

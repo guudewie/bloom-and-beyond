@@ -1,0 +1,34 @@
+<NAME>
+fewer_6gram_slots</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structural idea. It is a guess within noise of the current score and will probably move it by under 0.01 either way.
+
+The run that scored best so far (0.8330) used fewer 6-gram slots (4,000, kept if in at least 15% of sampled partitions) than the current program (5,500 slots, at least 10%). Fewer 6-gram slots shrink the shared summary and leave more bits for the 4-gram filter.
+
+Evidence from the two prior runs: the one with fewer 6-gram slots did better on absent and rare queries (6-byte absent: 0.802 against 0.773). It did worse on common ones (6-byte common: 0.753 against 0.808).
+
+This edit goes one step further down the same direction:
+- 6-gram dictionary: at most 3,500 slots, kept if found in at least 15% of sampled partitions.
+- 4-gram dictionary: back to the 20% floor.
+
+The intent is to free more bits for the hashed region and lower its fill rate, which is what limits the absent and rare cells.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MAXM = 5500
+=======
+MAXM = 3500
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    keep = (cm >= math.ceil(0.1 * nm)) & (cm <= int(0.9 * nm))
+=======
+    keep = (cm >= math.ceil(0.15 * nm)) & (cm <= int(0.9 * nm))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+math.ceil(0.18 * n))
+=======
+math.ceil(0.2 * n))
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 59,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_tuned",
+  "patch_description": "**Key components of the current program**\n- **Stop-list:** 4-grams found in at least 99% of sampled partitions are left out entirely.\n- **4-gram dictionary:** mid-frequency 4-grams (in at least 18% of partitions) each get one exact bit, so they cause no hash collisions.\n- **6-gram dictionary:** selected 6-grams each get one exact bit. These recover some order information, which mainly helps medium and common queries.\n- **Bloom region:** all other 4-grams are hashed into the remaining bits.\n\n**Changes**\n1. **Lower the 4-gram dictionary threshold from 18% to 15%, with a cap of 24,000 entries.** More of the frequently set bits move out of the hashed region, which lowers the Bloom false-positive rate for rare 4-grams.\n2. **Sample more partitions when choosing 6-grams (STEPM 25 instead of 40).** The 6-gram frequency estimates become more reliable.\n3. **Change the 6-gram selection rule.**\n   - Keep only 6-grams found in 5-60% of partitions.\n   - Rank them by c\u00b7(n\u2212c), which favours those whose presence bit splits the partitions most evenly and so rules out the most.\n   - Raise the cap from 5,500 to 6,000.\n\n**Expected effect and risk**\n- The extra shared bytes cost only about 2-3 bytes per summary.\n- The change is moderate and keeps the program sound: every pruning test is still exact or a Bloom bit lookup.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:11:35.089903",
+  "llm_cost": 0.09398,
+  "llm_model": "claude-opus-5-5"
+}

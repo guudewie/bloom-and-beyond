@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "rare_5gram_bloom",
+  "patch_description": "Keep the exact bitmap for the frequent 4-grams and the stop-list. Replace what the Bloom part stores: instead of each rare 4-gram, it stores the 5-gram that starts with that rare 4-gram. This records some order and context, so a partition that has the query's rare 4-gram followed by a different byte can be skipped.\n\nIt stays sound because a query's 5-gram at position i exists in every partition that contains the query. Only 5-grams lying wholly inside the query are checked. A rare 4-gram at the very end of the query has no 5-gram there and goes unchecked, which is conservative: it only costs pruning, never a wrong skip.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:09:48.184263",
+  "llm_cost": 0.07182,
+  "llm_model": "claude-opus-5-5"
+}

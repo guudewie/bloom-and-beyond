@@ -1,0 +1,14 @@
+{
+  "generation": 55,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_bloom_k2",
+  "patch_description": "Stop-list plus an exact bitmap of the 20k most frequent 4-grams, with an adaptive Bloom filter (k up to 2) for the remaining 4-grams. Bounds checks are kept so the filter stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:09:47.166605",
+  "llm_cost": 0.081588,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,41 @@
+<NAME>
+rare_5gram_bloom</NAME>
+
+<DESCRIPTION>
+Keep the exact bitmap for the frequent 4-grams and the stop-list. Replace what the Bloom part stores: instead of each rare 4-gram, it stores the 5-gram that starts with that rare 4-gram. This records some order and context, so a partition that has the query's rare 4-gram followed by a different byte can be skipped.
+
+It stays sound because a query's 5-gram at position i exists in every partition that contains the query. Only 5-grams lying wholly inside the query are checked. A rare 4-gram at the very end of the query has no 5-gram there and goes unchecked, which is conservative: it only costs pruning, never a wrong skip.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+        fbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+=======
+        fbits[at[hit]] = True
+    buf = np.frombuffer(text, dtype=np.uint8)
+    w = max(len(buf) - N, 0)
+    c4 = codes_of(text)[:w]
+    c5 = c4 | (buf[N:N + w].astype(np.uint64) << np.uint64(32))
+    keep = np.ones(w, dtype=bool)
+    if len(stop) and w:
+        at = np.minimum(np.searchsorted(stop, c4), len(stop) - 1)
+        keep &= stop[at] != c4
+    if m and w:
+        at = np.minimum(np.searchsorted(freq, c4), m - 1)
+        keep &= freq[at] != c4
+    codes = np.unique(c5[keep])
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for c in consts:
+            p = (((code * c) & MASK) >> 32) % size
+=======
+        if i + N >= len(query):
+            continue
+        code5 = code | (query[i + N] << 32)
+        for c in consts:
+            p = (((code5 * c) & MASK) >> 32) % size
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,29 @@
+<NAME>
+retune_threshold_m</NAME>
+
+<DESCRIPTION>
+This is a small parameter retune, not a structural change. The design stays as it is: an exact bitmap for the most frequent 4-grams, plus an adaptive-k Bloom filter for the rest.
+
+- **Stop-list threshold, back to 0.99.** The prior program with 0.99 scored 0.8242. The current 0.95 scored 0.8193 and lost the most on 6/absent.
+- **Frequent-gram bitmap, M = 22000.** This is a guess between the two tried values, 20000 and 24000. Common grams then get exact bits, while the Bloom part keeps enough space.
+- **Up to 4 hash functions, as in the best prior run.** Sparse partitions can use more hashes.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.95
+M = 24000
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)
+=======
+THRESHOLD = 0.99
+M = 22000
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0xD6E8FEB86659FD93)
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    k = int(min(3, max(1, round(0.693 * size / n))))
+=======
+    k = int(min(4, max(1, round(0.693 * size / n))))
+>>>>>>> REPLACE
+</DIFF>

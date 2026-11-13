@@ -1,0 +1,19 @@
+<NAME>
+lower_dict_threshold</NAME>
+
+<DESCRIPTION>
+This is a guessed retune of one setting, not a new design. It lowers the frequency threshold for the exact per-partition dictionary bitmap from 0.5 to 0.35.
+
+- **What changes:** 4-grams found in 35–50% of partitions move out of the overloaded Bloom filter into the bitmap. There they cost exactly 1 bit each and give exact answers. Every remaining Bloom item then sees fewer false positives.
+- **Cost:** the dictionary bitmap grows and the shared summary gets larger, so the Bloom filter loses some of its space.
+- **Why it might pay off:** the Bloom filter is heavily loaded at about 1.5 bits per item. A gram belongs in the bitmap when its partition frequency is above roughly 1 / (Bloom bits per item). That puts the break-even point somewhat below 0.5.
+- **Confidence:** I have not measured where the break-even actually lies on this data. The result could go either way, and only the score will show it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.5
+=======
+THRESHOLD = 0.35
+>>>>>>> REPLACE
+</DIFF>

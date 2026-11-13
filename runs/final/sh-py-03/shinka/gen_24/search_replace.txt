@@ -1,0 +1,18 @@
+<NAME>
+larger_exact_bitmap</NAME>
+
+<DESCRIPTION>
+Give more of each summary to the exact bitmap of frequent 4-grams. Raise M, the number of the most frequent non-stop 4-grams in the shared list, from 20,000 to 28,000. These grams are the ones that crowd the Bloom filter. Each one costs exactly one bit and has no false positives. Moving them out leaves fewer grams in the Bloom filter.
+
+The Bloom filter also gets 1,000 fewer bytes. Whether the net effect is positive is untested.
+
+Soundness is unchanged. The shared summary grows by 32,000 bytes, so each summary's budget drops by 3 bytes (from 6,241 to 6,238), and build sizes everything from the shared length.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 20000
+=======
+M = 28000
+>>>>>>> REPLACE
+</DIFF>

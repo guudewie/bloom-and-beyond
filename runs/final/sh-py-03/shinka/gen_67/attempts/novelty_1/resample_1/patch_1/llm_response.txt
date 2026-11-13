@@ -1,0 +1,44 @@
+Let me suggest one targeted improvement: give the leftover 4-grams two hash functions instead of one. The leftover 4-grams are those that are neither stop-listed nor in the dictionary, and they are hashed into the region.
+
+Why it should help:
+- The region's fill rate is probably around 15-20%.
+- With one hash, an absent 4-gram passes with probability equal to the fill f. With two hashes it passes only if both bits are set.
+- If the fill is low enough, two hashes give a lower false-positive rate per absent 4-gram. With f around 0.17 and k=1, the k=2 fill would be about 1-(0.83)^2 ≈ 0.31, so FP is about 0.096 versus 0.17. That is a win.
+- The 5-gram flag adds the extra 5-gram hashes only if the fill stays under FILL_LIMIT. With k=2 that will rarely pass, so I make it adaptive by raising FILL_LIMIT to 0.4.
+
+Soundness is preserved: build sets both hash positions for every leftover 4-gram, and may_contain checks the same two positions.
+
+<NAME>
+two_hash_4gram</NAME>
+
+<DESCRIPTION>Use two hash functions for leftover 4-grams in the Bloom region, lowering the false-positive rate at the region's current fill; raise the fill limit for the optional 5-gram hashes.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+        region[pos.astype(np.int64)] = True
+    c5 = np.unique(codes_of(text, 5))
+=======
+        region[pos.astype(np.int64)] = True
+        pos2 = ((codes * np.uint64(C2)) >> np.uint64(32)) % np.uint64(size)
+        region[pos2.astype(np.int64)] = True
+    c5 = np.unique(codes_of(text, 5))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+FILL_LIMIT = 0.22
+=======
+FILL_LIMIT = 0.4
+C2 = 0x165667B19E3779F9
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        p = hstart + (((code * CONSTANT) % (1 << 64)) >> 32) % size
+        if not (summary[p >> 3] >> (p & 7)) & 1:
+            return False
+=======
+        p = hstart + (((code * CONSTANT) % (1 << 64)) >> 32) % size
+        if not (summary[p >> 3] >> (p & 7)) & 1:
+            return False
+        p = hstart + (((code * C2) % (1 << 64)) >> 32) % size
+        if not (summary[p >> 3] >> (p & 7)) & 1:
+            return False
+>>>>>>> REPLACE
+</DIFF>

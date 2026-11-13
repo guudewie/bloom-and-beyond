@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": false,
+  "num_applied": 0,
+  "patch_name": "sampled_5grams",
+  "patch_description": "The 4-gram Bloom filter is saturated: a 250 KB partition has about 60k distinct 4-grams in about 50k bits, so a single probe has a false-positive rate near 0.7.\n\nThis edit switches to 5-grams, which carry more order information, and inserts only those whose hash falls in a fixed half of the hash space. A query checks only its 5-grams that fall in that same half.\n\n- **Soundness.** Every checked query gram is a sampled gram, so it was inserted if it occurs in the partition. The stop-list of very common grams works as before. Queries shorter than 5 bytes, or with no sampled gram, return True.\n- **Expected effect.** Halving the inserted set lowers the filter density. Each check rules out more partitions, and the longer grams capture more order, at the cost of fewer checks per query.\n- **Risk.** A 6-byte query has only two 5-grams, so about a quarter of those queries get no check at all and are never pruned. Short queries may lose ground even if long ones gain.",
+  "error_msg": "SEARCH text not found in editable regions\n\nLooking for 2-line block starting with: 'N = 4'\n\nFull search pattern:\n```\nN = 4\nK = 1\n```\n\nFound similar text (but not exact match):\n  Line 10: N = 5 (\u2713 editable)\n\nEditable regions where you can make changes:\n  Region 1 (lines 1-65):\n    import math\n    \n    import numpy as np\n    ... (57 more lines)\n                if not (summary[position >> 3] >> (position & 7)) & 1:\n                    return False\n        return True\n\nQuick fixes:\n\u2022 Check indentation - search text must match exactly including spaces/tabs\n\u2022 Look for typos in the search text\n\u2022 Try searching for just the first line instead of the full block",
+  "timestamp": "2026-11-13T17:49:43.573311",
+  "llm_cost": 0.06924,
+  "llm_model": "claude-opus-5-5"
+}

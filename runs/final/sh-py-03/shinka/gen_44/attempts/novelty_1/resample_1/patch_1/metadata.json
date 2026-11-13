@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tune_6gram_dict",
+  "patch_description": "Switch the shared 6-gram dictionary to the setting of the best prior run: up to 4,000 6-grams instead of 3,000, with the 6-gram document frequencies counted on every 40th training partition instead of every 30th. That prior run scored 0.833, against 0.829 for the current program.\n\nThe trade-off is between two uses of the per-partition budget. More exact 6-gram bits help the 6-byte and 10-byte cells. The cost is a smaller hashed 4-gram area and a larger shared summary, which is charged against every partition's budget.\n\nThis is only a small tuning step, not a new design. The gain is likely to be modest.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:04:44.854823",
+  "llm_cost": 0.055256,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,20 @@
+<NAME>
+larger_exact_frequent_region</NAME>
+
+<DESCRIPTION>
+This change raises M, the number of frequent 4-grams that each summary records exactly, from 20,000 to 28,000. Each of these 4-grams gets one exact presence bit in every partition's summary, at a fixed slot defined by the shared list. Mid-frequency 4-grams then no longer go into the hashed Bloom filter. That filter is heavily filled, so moving them out lowers its fill rate.
+
+The aim is to reduce false positives on the remaining rare 4-grams while the frequent ones are answered without error. The cost is a smaller Bloom filter: the exact region grows by 1,000 bytes, and the larger shared list raises the per-partition charge by about 3 bytes.
+
+This is a guess at a better split of the budget, not a measured one. The current program has not been scored with any other value of M.
+
+The change cannot cause a wrong skip. Every present 4-gram still sets its bit, either its exact bit or its Bloom bit, so a partition that contains the query is never skipped.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 20000
+=======
+M = 28000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,16 @@
+<NAME>
+more_6gram_dictionary</NAME>
+
+<DESCRIPTION>
+Grow the exact 6-gram dictionary from 6,000 to 10,000 entries (M6 = 10000). Each entry costs one bit in every summary plus about 4 bytes of shared space. The extra 6-grams are the next most frequent ones, which are the ones that matter for medium and common queries. Those were the weakest cells and gained the most when the 6-gram dictionary was first added.
+
+This is an untested guess, made without running it. The cost is roughly 500 bytes of Bloom space per partition plus about 2 more bytes of shared charge. That may lower the absent and rare scores, which already fell when the 6-gram dictionary was added.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M6 = 6000
+=======
+M6 = 10000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 25,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "sampled_8grams",
+  "patch_description": "The 4-gram filter records which 4-grams occur but not their order. This edit adds some order information with 8-grams. Only a hash-selected 1/16 of the partition's distinct 8-grams goes into the same hashed bit array; the selection depends only on the 8-gram itself.\n\nThis should help medium and common queries of 10 and 16 bytes, whose 4-grams are mostly frequent and rule little out:\n- A 10-byte query has 3 eight-byte windows, so about 17% of such queries contain at least one sampled 8-gram.\n- A 16-byte query has 9 windows, so about 43% do.\n\nThe check stays sound. The sampling decision is a deterministic function of the 8-gram bytes. If a partition contains the query, it contains every 8-gram of the query, and every sampled one among them was inserted into the filter.\n\nThe cost is roughly 9k extra elements in the hashed array, which raises its false-positive rate somewhat. I expect the gain on long queries to outweigh that, but this is untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:57:50.985526",
+  "llm_cost": 0.078168,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 67,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "two_hash_4gram",
+  "patch_description": "Use two hash functions for leftover 4-grams in the Bloom region, lowering the false-positive rate at the region's current fill; raise the fill limit for the optional 5-gram hashes.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:14:56.498369",
+  "llm_cost": 0.060848,
+  "llm_model": "claude-opus-5-5"
+}

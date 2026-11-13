@@ -1,0 +1,14 @@
+{
+  "generation": 27,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_m26k",
+  "patch_description": "Same scheme as the best program (stop-list, exact bitmap over the most frequent non-stop 4-grams, one-hash Bloom filter for the rest), with the exact frequent-gram bitmap enlarged from 20000 to 26000 entries.\n\n- Prior runs showed the score rising with the bitmap size: 0.815 at 12000 and 0.8226 at 20000.\n- 26000 is an untested extrapolation of that trend; the larger shared summary charges more bytes per partition, and the bigger bitmap leaves less room for the Bloom filter.\n- Soundness is unchanged: every n-gram of the partition is recorded either in the stop-list, the bitmap or the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:57:59.077591",
+  "llm_cost": 0.075132,
+  "llm_model": "claude-opus-5-5"
+}

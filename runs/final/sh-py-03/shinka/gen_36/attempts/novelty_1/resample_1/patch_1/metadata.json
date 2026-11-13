@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_wider",
+  "patch_description": "Combines the stop-list, the exact 4-gram dictionary bits and the exact 6-gram dictionary bits, with the remaining 4-grams going to a Bloom filter. The 6-gram dictionary is widened (MAXM 5500, df range 0.1\u20130.9) to help medium and common queries. It keeps the single packed bit layout of the best program.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:01:43.052182",
+  "llm_cost": 0.102524,
+  "llm_model": "claude-opus-5-5"
+}

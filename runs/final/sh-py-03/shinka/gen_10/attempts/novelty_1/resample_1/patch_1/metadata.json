@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dense_bitmap_tiers",
+  "patch_description": "The stop-list at threshold 0.35 becomes a per-partition bitmap of the frequent 4-grams, as in the best prior program. A second exact bitmap covers the next M most common 4-grams. The remaining 4-grams go into a one-hash Bloom filter, which now holds fewer entries and so gives fewer false positives.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:52:09.580407",
+  "llm_cost": 0.063284,
+  "llm_model": "claude-opus-5-5"
+}

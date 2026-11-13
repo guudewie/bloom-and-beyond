@@ -1,0 +1,168 @@
+Stay with the n-gram filter that already scores 0.82, but add longer grams on top of the 4-grams.
+
+**Idea.** An approach that has worked in similar settings is to index two n-gram lengths, 4 and 8, in one shared bit array.
+- Longer grams capture order: an 8-gram is present only if those 8 bytes are adjacent somewhere in the partition.
+- Without a stop-list for 8-grams, though, a partition has about 250K distinct 8-grams. Each partition has only about 50K bits, so the array would saturate.
+- The fix is to sample the 8-grams: index only those whose hash ≡ 0 mod 8, roughly 30K insertions.
+- At query time, check every 8-byte window of the query whose hash passes that sample test. For a 16-byte query, about one of its 9 windows passes on average.
+- This splits the bit budget between the two gram lengths. I can't test it here, so it is a gamble.
+
+**Simpler alternative.** Keep the current program unchanged except for the hash count, using k chosen adaptively per partition, as the prior program did.
+
+**What I submit.** The second prior program (score 0.824) plus sampled 8-grams with a 1-in-16 sample rate. Both gram lengths share one bit array with a single hash function.
+- The 4-grams that are not in the stop-list or the frequent list number around 15-20K per partition.
+- The sampled 8-grams add about 15K more.
+- So the array of roughly 3,500 bytes (about 28K bits) holds about 35K set bits; its fill rises from about 45% to about 70%. That hurts the 6-byte queries, the length 8-grams cannot help.
+
+**Changing to 1-in-32.** Each sampled 8-gram that a query contains is a single probe, since one hash function is used.
+- At 1-in-32, about 8K 8-grams are inserted and the fill reaches about 52%.
+- A 16-byte query has 9 windows, so it gets about 0.28 extra probes on average. A 10-byte query has 3 windows, so about 0.1.
+- That gain is marginal, and it is offset by the 6-byte queries getting worse.
+
+**Soundness.** The design stays sound because the sampling test depends only on an 8-byte window's content. `build` and `may_contain` compute the same hash, so any sampled 8-gram that occurs in the partition was inserted.
+
+**Final choice.** Rate 1-in-32, plus a multiplier fix in the 8-gram hash code to keep it fast.
+
+<NAME>
+dual_gram_sampled8</NAME>
+
+<DESCRIPTION>
+Keeps the stop-list, the exact-bit list for the most frequent 4-grams, and the Bloom filter with per-partition k. It also inserts content-sampled 8-grams (hash mod 32 == 0) into the same Bloom filter. Sampling depends only on the window's content, so it stays sound, and it adds order information for longer queries.
+</DESCRIPTION>
+
+<CODE>
+```python
+# EVOLVE-BLOCK-START
+import math
+
+import numpy as np
+
+BUDGET_BYTES = 6_250
+PARTITIONS = 9423
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+M = 20000
+SAMP = 32
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)
+H8 = 0xD6E8FEB86659FD93
+SALT = 0xA0761D6478BD642F
+MASK = (1 << 64) - 1
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def codes8_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - 7, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(8):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)).astype(np.uint32)
+               for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    isstop = counts >= math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[isstop].astype(np.uint64))
+    rg, rc = grams[~isstop], counts[~isstop]
+    order = np.argsort(-rc, kind="stable")[:M]
+    freq = np.sort(rg[order].astype(np.uint64))
+    freq = np.concatenate([freq, np.full(M - len(freq), 0xFFFFFFFF, dtype=np.uint64)])
+    head = np.array([len(stop)], dtype="<u4")
+    return head.tobytes() + stop.astype("<u4").tobytes() + freq.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    ns = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    stop = np.frombuffer(shared[4:4 + 4 * ns], dtype="<u4").astype(np.uint64)
+    freq = np.frombuffer(shared[4 + 4 * ns:], dtype="<u4").astype(np.uint64)
+    return stop, freq
+
+
+def _size(shared, fb):
+    return (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - fb - 1) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, freq = _parse(shared)
+    m = len(freq)
+    fb = (m + 7) // 8
+    size = _size(shared, fb)
+    codes = np.unique(codes_of(text))
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    fbits = np.zeros(fb * 8, dtype=bool)
+    if m and len(codes):
+        at = np.minimum(np.searchsorted(freq, codes), m - 1)
+        hit = freq[at] == codes
+        fbits[at[hit]] = True
+        codes = codes[~hit]
+    c8 = np.unique(codes8_of(text))
+    with np.errstate(over="ignore"):
+        h8 = c8 * np.uint64(H8)
+        top = h8 >> np.uint64(40)
+        keep = (top % np.uint64(SAMP)) == 0
+        h8 = h8[keep]
+        mixed = (h8 ^ np.uint64(SALT)) * np.uint64(ALLC[1])
+    p8 = (mixed >> np.uint64(32)) % np.uint64(size)
+    bits = np.zeros(size, dtype=bool)
+    n = max(len(codes) + len(p8), 1)
+    k = int(min(3, max(1, round(0.693 * size / n))))
+    with np.errstate(over="ignore"):
+        for c in ALLC[:k]:
+            positions = ((codes * np.uint64(c)) >> np.uint64(32)) % np.uint64(size)
+            bits[positions.astype(np.int64)] = True
+    bits[p8.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(fbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        s, f = _parse(shared)
+        fl = f.tolist()
+        fb = (len(fl) + 7) // 8
+        _CACHE[shared] = (frozenset(s.tolist()), {c: i for i, c in enumerate(fl)},
+                          fb, _size(shared, fb))
+    stop, fidx, fb, size = _CACHE[shared]
+    consts = ALLC[:summary[0]]
+    base = 1 + fb
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = fidx.get(code)
+        if j is not None:
+            if not (summary[1 + (j >> 3)] >> (j & 7)) & 1:
+                return False
+            continue
+        for c in consts:
+            p = (((code * c) & MASK) >> 32) % size
+            if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    for i in range(len(query) - 7):
+        code = int.from_bytes(query[i:i + 8], "little")
+        h = (code * H8) & MASK
+        if ((h >> 40) % SAMP) != 0:
+            continue
+        p = ((((h ^ SALT) * ALLC[1]) & MASK) >> 32) % size
+        if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+# EVOLVE-BLOCK-END
+```
+</CODE>

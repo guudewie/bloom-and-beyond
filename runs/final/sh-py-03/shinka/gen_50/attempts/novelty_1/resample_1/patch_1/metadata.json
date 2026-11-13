@@ -1,0 +1,14 @@
+{
+  "generation": 50,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_bloom_rebalanced",
+  "patch_description": "This keeps the best design so far and only moves some bits between its three parts. It is a parameter retune, not a new algorithm. Each summary has three parts:\n- an exact bit per frequent 4-gram, chosen from 4-grams found in 20-99% of sampled partitions;\n- an exact bit per mid-frequency 6-gram;\n- a one-hash Bloom filter for all remaining 4-grams.\n\n4-grams found in at least 99% of partitions are still left out entirely (the stop-list).\n\nChanges:\n- **4-gram dictionary:** reduced from 22,000 to 20,000 entries.\n- **6-gram dictionary:** raised from 4,000 to 5,000 entries, with its minimum share of partitions lowered from 15% to 12%.\n- **6-gram sampling:** every 30th partition instead of every 40th, so the 6-gram shares are estimated more reliably.\n\nWhy this might help:\n- The 6-gram bits record order information that 4-grams cannot. They cut false positives for medium and common queries, which are the weakest cells.\n- The freed dictionary bits go back to the Bloom part, which lowers its load.\n\nSoundness is unchanged. Every check is on an n-gram that must occur in the partition if the query does. The stop-list and unknown 6-grams are only ever skipped, never used to rule a partition out.\n\nExpected gain is small and has not been tested.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:07:24.420149",
+  "llm_cost": 0.10318,
+  "llm_model": "claude-opus-5-5"
+}

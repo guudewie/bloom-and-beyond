@@ -1,0 +1,24 @@
+<NAME>
+smaller_freq_table_k3</NAME>
+
+<DESCRIPTION>
+This change makes two parameter adjustments, guided by the scores of the earlier runs.
+
+- **Smaller table of frequent 4-grams.** The earlier run with 20,000 frequent 4-grams scored better (0.8242) than the current 24,000 (0.8221). Continuing that trend, I cut the table to 16,000. This frees more summary bytes for the Bloom filter that holds the remaining 4-grams. It also shrinks the shared summary, which lowers the per-partition budget charge.
+- **At most 3 hash functions.** The best run capped the number of hash functions at 3. A filter as full as this one does not benefit from more hashes.
+
+Both changes keep the program sound: it can still skip a partition only when a 4-gram of the query is provably missing from it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 24000
+=======
+M = 16000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = max(1, min(6, k))
+=======
+    k = max(1, min(3, k))
+>>>>>>> REPLACE
+</DIFF>

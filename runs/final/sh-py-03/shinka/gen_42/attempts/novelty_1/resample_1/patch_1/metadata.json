@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_trim_more_hash",
+  "patch_description": "Shrinks the 4-gram dictionary (min df 0.25, max 18000 entries) and the 6-gram list (MAXM 4500). The freed bits go to the hashed region for rare 4-grams, which lowers its fill. This targets the weaker absent and rare cells while keeping most of the gain on common queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:04:18.001936",
+  "llm_cost": 0.089892,
+  "llm_model": "claude-opus-5-5"
+}

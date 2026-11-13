@@ -1,0 +1,51 @@
+<NAME>
+sampled_8grams
+</NAME>
+
+<DESCRIPTION>
+The 4-gram filter records which 4-grams occur but not their order. This edit adds some order information with 8-grams. Only a hash-selected 1/16 of the partition's distinct 8-grams goes into the same hashed bit array; the selection depends only on the 8-gram itself.
+
+This should help medium and common queries of 10 and 16 bytes, whose 4-grams are mostly frequent and rule little out:
+- A 10-byte query has 3 eight-byte windows, so about 17% of such queries contain at least one sampled 8-gram.
+- A 16-byte query has 9 windows, so about 43% do.
+
+The check stays sound. The sampling decision is a deterministic function of the 8-gram bytes. If a partition contains the query, it contains every 8-gram of the query, and every sampled one among them was inserted into the filter.
+
+The cost is roughly 9k extra elements in the hashed array, which raises its false-positive rate somewhat. I expect the gain on long queries to outweigh that, but this is untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+=======
+    buf = np.frombuffer(text, dtype=np.uint8)
+    w = max(len(buf) - 7, 0)
+    c8 = np.zeros(w, dtype=np.uint64)
+    for j in range(8):
+        c8 |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    c8 = np.unique(c8)
+    h8 = c8 * np.uint64(0xD6E8FEB86659FD93)
+    sel = (h8 >> np.uint64(60)) == np.uint64(0)
+    extra = (h8[sel] >> np.uint64(28)) % np.uint64(size)
+    bits = np.zeros(size, dtype=bool)
+    bits[extra.astype(np.int64)] = True
+    for constant in CONSTANTS:
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+=======
+    M64 = (1 << 64) - 1
+    for i in range(len(query) - 7):
+        h = (int.from_bytes(query[i:i + 8], "little") * 0xD6E8FEB86659FD93) & M64
+        if (h >> 60) == 0:
+            position = (h >> 28) % size
+            if not (summary[dbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+>>>>>>> REPLACE
+</DIFF>

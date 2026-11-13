@@ -1,0 +1,14 @@
+{
+  "generation": 66,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "add_frequent_6gram_hash_bits",
+  "patch_description": "Adds an exact presence bitmap for 5,000 frequent hashed 6-grams, learned in train(), to the current design. Each of these 6-grams gets one exact bit per partition.\n\nMost medium and common queries are made only of 4-grams that are each widespread. A 6-gram bit records more of each query's order than separate 4-gram bits do, so it lets a partition be skipped when the query's frequent 6-gram is absent. The earlier program with this idea gained on the common cells.\n\nBoth stop-list filtering and the frequent-4-gram bitmap are kept, so the absent-query performance should stay close to the current level.\n\nThe check is sound. If a query 6-gram's hash is in the dictionary and its bit is clear, then no 6-gram in the partition has that hash. The query therefore cannot occur in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:15:05.616438",
+  "llm_cost": 0.091764,
+  "llm_model": "claude-opus-5-5"
+}

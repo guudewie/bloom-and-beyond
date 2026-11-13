@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_dict_stop",
+  "patch_description": "This combines the current program with the 4-gram dictionary idea from the 0.8226 program.\n\n**From the current program (adaptive-k Bloom):**\n- The roughly 18K 4-grams found in at least 35% of sampled partitions go into a shared, sorted list.\n- Each summary stores one exact presence bit per listed 4-gram (a direct bitmap).\n- The remaining 4-grams go into a Bloom filter. The number of hash functions k is chosen per partition from its distinct-n-gram count, and k is stored in the summary's first byte.\n\n**Dropped from the inspiration program:** the sampled 8-gram layer. It scored lower (0.81), so I leave it out.\n\n**Soundness:**\n- Every query 4-gram is checked either against the exact bitmap or against the Bloom filter. Neither check can produce a false negative.\n- A query shorter than 4 bytes has no 4-grams, so it always returns True.\n- Building and answering both use the same `_sizes`, so the bit positions agree.\n\n**Tuning change:** the threshold goes from 0.35 to 0.25.\n- More frequent 4-grams then move into the exact bitmap, where each costs one bit and gives no false positives.\n- This also relieves the Bloom filter.\n- The added shared bytes cost only a few bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:59:51.447718",
+  "llm_cost": 0.075644,
+  "llm_model": "claude-opus-5-5"
+}

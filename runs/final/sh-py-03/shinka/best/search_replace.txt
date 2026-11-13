@@ -1,0 +1,112 @@
+<NAME>
+frequent_6gram_bitmap</NAME>
+
+<DESCRIPTION>
+Add order information cheaply: besides the explicit bitmap of the most frequent 4-grams, train selects ~6000 hashed 6-grams that occur in 1–90% of sampled partitions (most frequent first) and each partition stores one presence bit per selected 6-gram hash. A query checks every 6-gram window whose hash is in the dictionary; absence of the bit proves the query absent (sound since the bit is set if any 6-gram with that hash occurs). This targets medium/common queries whose 4-grams all occur but not adjacently. The 4-gram dictionary is reduced to 20000 to keep the Bloom size roughly constant.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)).astype(np.uint32)
+               for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")[:26000]
+    return np.sort(grams[order]).astype("<u4").tobytes()
+
+
+def _sizes(shared):
+    d = len(shared) // 4
+=======
+H6 = 0x9E3779B97F4A7C15
+M4 = 20000
+M6 = 6000
+
+
+def h6_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 5, 0)
+    c = np.zeros(w, dtype=np.uint64)
+    for j in range(6):
+        c |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return ((c * np.uint64(H6)) >> np.uint64(32)).astype(np.uint32)
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    s6 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)).astype(np.uint32))
+        if i % 30 == 0:
+            s6.append(np.unique(h6_of(text)))
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")[:M4]
+    g4 = np.sort(grams[order]).astype("<u4")
+    g, c = np.unique(np.concatenate(s6), return_counts=True)
+    del s6
+    n6 = len(s6) if False else None
+    tot = max(1, (PARTITIONS + 29) // 30)
+    ok = c <= 0.9 * tot
+    g, c = g[ok], c[ok]
+    order = np.argsort(-c, kind="stable")[:M6]
+    g6 = np.sort(g[order]).astype("<u4")
+    head = np.array([len(g4), len(g6)], dtype="<u4")
+    return head.tobytes() + g4.tobytes() + g6.tobytes()
+
+
+def _parse(shared):
+    a, b = np.frombuffer(shared[:8], dtype="<u4").tolist()
+    g4 = np.frombuffer(shared[8:8 + 4 * a], dtype="<u4").astype(np.uint64)
+    g6 = np.frombuffer(shared[8 + 4 * a:8 + 4 * a + 4 * b], dtype="<u4")
+    return g4, g6
+
+
+def _sizes(shared):
+    a, b = np.frombuffer(shared[:8], dtype="<u4").tolist()
+    d = a + b
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    if len(stop):
+=======
+    codes = np.unique(codes_of(text))
+    stop, g6 = _parse(shared)
+    dbits = np.zeros(dbytes * 8, dtype=bool)
+    if len(g6):
+        h = np.unique(h6_of(text))
+        if len(h):
+            at = np.minimum(np.searchsorted(g6, h), len(g6) - 1)
+            hit = g6[at] == h
+            dbits[len(stop) + at[hit]] = True
+    if len(stop) and len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = {c: i for i, c in
+                              enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+    stop = _STOP_SETS[shared]
+    d, dbytes, size = _sizes(shared)
+    consts = ALLC[:summary[0]]
+    summary = summary[1:]
+=======
+    if shared not in _STOP_SETS:
+        g4, g6 = _parse(shared)
+        a = len(g4)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(g4.tolist())},
+                              {c: a + i for i, c in enumerate(g6.tolist())},
+                              _sizes(shared))
+    stop, d6, (d, dbytes, size) = _STOP_SETS[shared]
+    consts = ALLC[:summary[0]]
+    summary = summary[1:]
+    if d6:
+        for i in range(len(query) - 5):
+            c = int.from_bytes(query[i:i + 6], "little")
+            hv = ((c * H6) % (1 << 64)) >> 32
+            idx = d6.get(hv)
+            if idx is not None and not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

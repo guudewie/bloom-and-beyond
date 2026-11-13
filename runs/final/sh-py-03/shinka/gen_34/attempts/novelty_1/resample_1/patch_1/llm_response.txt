@@ -1,0 +1,25 @@
+<NAME>
+retune_stop_and_exact_bitmap</NAME>
+
+<DESCRIPTION>
+This is a retuning gamble on how the summary bytes are split. I have not tested it.
+
+The change has two parts:
+- **Stop-list threshold 0.99 → 0.95.** 4-grams found in at least 95% of partitions are dropped from the summary entirely. A bit for such a gram almost never rules a partition out, so it is wasted space.
+- **Exact bitmap M = 20,000 → 24,000.** The bytes saved go into exact presence bits for more grams of medium frequency. These are the grams that decide medium and common queries.
+
+Expected effect:
+- **Gain:** medium and common queries get exact answers for more of their 4-grams, so fewer partitions slip through on Bloom false positives.
+- **Cost:** the bitmap grows from 2,500 to 3,000 bytes, so the Bloom filter for the rarer grams loses about 500 bytes. That may lower the absent and rare scores slightly.
+- **Soundness:** unchanged. Stop-listed grams are never used to reject a partition. Every other gram is either recorded exactly or inserted into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.99
+M = 20000
+=======
+THRESHOLD = 0.95
+M = 24000
+>>>>>>> REPLACE
+</DIFF>

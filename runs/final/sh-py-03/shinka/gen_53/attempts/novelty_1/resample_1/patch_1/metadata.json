@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "fewer_6gram_slots",
+  "patch_description": "This is a parameter retune, not a new structural idea. It is a guess within noise of the current score and will probably move it by under 0.01 either way.\n\nThe run that scored best so far (0.8330) used fewer 6-gram slots (4,000, kept if in at least 15% of sampled partitions) than the current program (5,500 slots, at least 10%). Fewer 6-gram slots shrink the shared summary and leave more bits for the 4-gram filter.\n\nEvidence from the two prior runs: the one with fewer 6-gram slots did better on absent and rare queries (6-byte absent: 0.802 against 0.773). It did worse on common ones (6-byte common: 0.753 against 0.808).\n\nThis edit goes one step further down the same direction:\n- 6-gram dictionary: at most 3,500 slots, kept if found in at least 15% of sampled partitions.\n- 4-gram dictionary: back to the 20% floor.\n\nThe intent is to free more bits for the hashed region and lower its fill rate, which is what limits the absent and rare cells.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:09:02.995956",
+  "llm_cost": 0.067496,
+  "llm_model": "claude-opus-5-5"
+}

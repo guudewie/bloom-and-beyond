@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "smaller_freq_table_k3",
+  "patch_description": "This change makes two parameter adjustments, guided by the scores of the earlier runs.\n\n- **Smaller table of frequent 4-grams.** The earlier run with 20,000 frequent 4-grams scored better (0.8242) than the current 24,000 (0.8221). Continuing that trend, I cut the table to 16,000. This frees more summary bytes for the Bloom filter that holds the remaining 4-grams. It also shrinks the shared summary, which lowers the per-partition budget charge.\n- **At most 3 hash functions.** The best run capped the number of hash functions at 3. A filter as full as this one does not benefit from more hashes.\n\nBoth changes keep the program sound: it can still skip a partition only when a 4-gram of the query is provably missing from it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:03:35.648311",
+  "llm_cost": 0.051728,
+  "llm_model": "claude-opus-5-5"
+}

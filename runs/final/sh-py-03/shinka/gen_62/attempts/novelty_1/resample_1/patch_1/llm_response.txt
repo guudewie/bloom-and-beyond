@@ -1,0 +1,30 @@
+<NAME>
+retune_dict_sizes</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structural idea. It combines the 6-gram settings from the best prior run (0.8343) with a smaller 4-gram dictionary.
+
+- **6-gram settings taken from the best prior run:** sample every 30th partition (STEPM=30), keep up to 6,000 6-grams (MAXM=6000), and keep those found in 10–85% of the sampled partitions.
+- **Smaller 4-gram dictionary:** cut the dictionary of frequent 4-grams from 22,000 to 16,000 entries. This frees about 6,000 bits for the hashed Bloom section.
+
+Reasoning: the hashed section looks heavily saturated, though I have not measured its fill. A rough estimate is about 30k distinct leftover 4-grams per partition hashed into about 24k bits with one hash function. More bits there should cut false positives on rare 4-grams, which are the ones that let absent and rare queries be skipped.
+
+Cost: the 4-grams dropped from the dictionary move into the hashed section. They are the least frequent of the dictionary entries, so they add some load there and give up their dedicated bits. Whether the trade is net positive is untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEPM = 40
+MAXM = 3500
+MAXDICT = 22000
+=======
+STEPM = 30
+MAXM = 6000
+MAXDICT = 16000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    keep = (cm >= math.ceil(0.15 * nm)) & (cm <= int(0.9 * nm))
+=======
+    keep = (cm >= math.ceil(0.10 * nm)) & (cm <= int(0.85 * nm))
+>>>>>>> REPLACE
+</DIFF>

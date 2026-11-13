@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "modular_adaptive_5gram",
+  "patch_description": "Refactors the filter into separate layers: stop-list, 4-gram dictionary bits, 6-gram dictionary bits, and a hashed region. The hashed region adapts per partition. When the 4-gram fill is low, the partition also inserts all its 5-grams, signalled by a flag bit. This adds order information for small or repetitive partitions, and sparse partitions are where that helps most.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:12:48.340216",
+  "llm_cost": 0.099732,
+  "llm_model": "claude-opus-5-5"
+}

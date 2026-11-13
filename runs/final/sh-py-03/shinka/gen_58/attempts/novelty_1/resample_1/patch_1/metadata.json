@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tune_m_17000",
+  "patch_description": "This is a small parameter change: lower M, the number of frequent 4-grams stored as an exact bitmap, from 22000 to 17000.\n\nPast results:\n\n| M | Score |\n|---|---|\n| 22000 | 0.8232 |\n| 20000 | 0.8242 |\n\nGoing from 20000 to 22000 lowered the score slightly. So the best trade-off between the exact bitmap and the leftover Bloom bits may lie below 20000.\n\nThe trade-off works like this:\n- **Smaller bitmap, larger Bloom filter.** Each partition carries M/8 bytes of bitmap, so a smaller M leaves more bits for the Bloom filter. The Bloom filter holds the rarer 4-grams, and these do most of the work on absent and rare queries.\n- **Smaller shared summary.** Fewer stored frequent 4-grams mean a smaller shared summary, so each partition is charged slightly less.\n\nSoundness does not change: a partition is skipped only when one of the query's 4-grams is missing from its exact bitmap or its Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:11:20.353292",
+  "llm_cost": 0.06374,
+  "llm_model": "claude-opus-5-5"
+}

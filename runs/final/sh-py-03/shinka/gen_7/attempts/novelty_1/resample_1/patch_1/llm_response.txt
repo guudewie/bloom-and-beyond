@@ -1,0 +1,34 @@
+Collapsing the stop-list into the frequent-gram bitmap should raise the score, though I have not measured it.
+
+**Current layout.** Each summary has two parts:
+- an exact bitmap over the 12,000 most frequent non-stop 4-grams, which costs 1,500 bytes;
+- a Bloom filter over the rest, about 4,744 bytes.
+
+**Proposed layout.**
+- **Drop the stop-list as a separate category.** Its grams become the first entries of the exact bitmap. Even a gram present in 99% of partitions can rule out the remaining 1%, and the stop-list is small (about 548 grams), so this costs little.
+- **Keep M = 12,000.** The bitmap then holds the stop-list grams plus roughly 11,450 of the next most frequent grams.
+- **Use the whole shared summary as one sorted list.** That simplifies the code, and the header disappears.
+
+<NAME>
+merge_stop_into_bitmap</NAME>
+
+<DESCRIPTION>Put the stop-list grams into the exact presence bitmap instead of ignoring them. The shared summary becomes a single sorted list of the M most frequent 4-grams, and every query gram found in it is checked against the partition's bitmap bit.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    isstop = counts >= math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[isstop])
+    rg, rc = grams[~isstop], counts[~isstop]
+    order = np.argsort(-rc, kind="stable")[:M]
+    freq = np.sort(rg[order])
+    freq = np.concatenate([freq, np.full(M - len(freq), 0xFFFFFFFF, dtype=np.uint64)])
+    head = np.array([len(stop)], dtype="<u4")
+    return head.tobytes() + stop.astype("<u4").tobytes() + freq.astype("<u4").tobytes()
+=======
+    order = np.argsort(-counts, kind="stable")[:M]
+    freq = np.sort(grams[order])
+    freq = np.concatenate([freq, np.full(M - len(freq), 0xFFFFFFFF, dtype=np.uint64)])
+    head = np.array([0], dtype="<u4")
+    return head.tobytes() + freq.astype("<u4").tobytes()
+>>>>>>> REPLACE
+</DIFF>

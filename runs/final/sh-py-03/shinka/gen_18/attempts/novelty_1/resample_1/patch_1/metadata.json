@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "dense4_bloom5",
+  "patch_description": "The current program uses two tiers: an exact bitmap for frequent 4-grams and a Bloom filter for the rest. This edit keeps the exact bitmap for frequent 4-grams but fills the Bloom tier with 5-grams instead of 4-grams. A 5-gram also records which byte follows a 4-gram, which addresses the \"order\" weakness.\n\nWhich 5-grams are left out depends only on the gram itself, so `may_contain` can apply the same rule:\n- A 5-gram is left out only when both of its 4-grams are on the frequent list. Those 4-grams are already checked exactly through the bitmap.\n- Every other 5-gram of the partition is inserted into the Bloom filter.\n\nAt query time:\n- Each 4-gram of the query is checked against the exact bitmap if it is on the frequent list.\n- Each 5-gram of the query is checked against the Bloom filter unless both of its 4-grams are frequent.\n\nEvery check corresponds to something that was inserted, so a partition containing the query is never skipped. Queries shorter than 5 bytes only get the bitmap test or return True, which is also sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:54:58.627981",
+  "llm_cost": 0.089348,
+  "llm_model": "claude-opus-5-5"
+}

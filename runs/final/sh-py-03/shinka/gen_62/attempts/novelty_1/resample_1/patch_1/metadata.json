@@ -1,0 +1,14 @@
+{
+  "generation": 62,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "retune_dict_sizes",
+  "patch_description": "This is a parameter retune, not a new structural idea. It combines the 6-gram settings from the best prior run (0.8343) with a smaller 4-gram dictionary.\n\n- **6-gram settings taken from the best prior run:** sample every 30th partition (STEPM=30), keep up to 6,000 6-grams (MAXM=6000), and keep those found in 10\u201385% of the sampled partitions.\n- **Smaller 4-gram dictionary:** cut the dictionary of frequent 4-grams from 22,000 to 16,000 entries. This frees about 6,000 bits for the hashed Bloom section.\n\nReasoning: the hashed section looks heavily saturated, though I have not measured its fill. A rough estimate is about 30k distinct leftover 4-grams per partition hashed into about 24k bits with one hash function. More bits there should cut false positives on rare 4-grams, which are the ones that let absent and rare queries be skipped.\n\nCost: the 4-grams dropped from the dictionary move into the hashed section. They are the least frequent of the dictionary entries, so they add some load there and give up their dedicated bits. Whether the trade is net positive is untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:13:02.224292",
+  "llm_cost": 0.063316,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_bloom_freqmap",
+  "patch_description": "This is a variant of the current design, not a fundamentally new algorithm. It keeps the shared stop-list (4-grams in at least 99% of partitions, which are skipped) and the shared exact bitmap for the 24,000 most frequent remaining 4-grams. The remaining rare 4-grams go into a Bloom filter as before.\n\nThe change is that each partition now chooses its own number of hash functions. build counts the distinct rare 4-grams n it must insert and sets k = round(ln2 \u00b7 m / n), clamped to 1..6, where m is the filter size in bits. k is stored in a one-byte header that costs one byte of the filter. Partitions with fewer distinct grams, such as small or repetitive files, then get the near-optimal false-positive rate, while dense partitions keep k = 1.\n\nSoundness is unchanged:\n- build inserts every non-stop 4-gram into either the exact bitmap or the Bloom filter.\n- may_contain answers False only when a bit that must be set is clear.\n- Queries shorter than 4 bytes always get True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:58:36.509497",
+  "llm_cost": 0.090224,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_common_grams",
+  "patch_description": "The Bloom filter wastes space on 4-grams found in about half or more of the partitions. Each such gram sets a bit in most summaries, which raises the false positive rate for the rare grams that actually rule partitions out.\n\nThe change: train() learns a dictionary of every 4-gram present in at least 50% of the sampled partitions. This replaces the old stop-list, whose threshold was 99%. Each partition stores an exact presence bitmap over that dictionary, one bit per dictionary gram. These grams are now looked up exactly, with no false positives, and they are kept out of the Bloom filter. The Bloom filter keeps all remaining space for the rarer grams, so it fills less and gives fewer false positives.\n\nThe scheme stays sound:\n- A dictionary gram is answered from its exact bit.\n- Any other gram is answered from the Bloom filter.\n- Queries shorter than 4 bytes always return True.\n\nIf the dictionary has a few thousand grams, the shared summary is a few tens of KB, which costs only a few bytes of budget per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:35.559999",
+  "llm_cost": 0.0709,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,52 @@
+<NAME>
+rare_prefix_5grams</NAME>
+
+<DESCRIPTION>
+The second Bloom filter currently stores each 4-gram that is not on the frequent-gram list. This edit stores 5-grams there instead, for every 5-gram whose first 4-gram is not on that list.
+
+**Why this should prune more.**
+- A 5-gram constrains the order of the bytes more than a 4-gram does.
+- A 4-gram that is not on the frequent list has few distinct one-byte extensions, so the number of filter entries should grow only modestly.
+- Each check is therefore more selective at a similar fill rate.
+
+**Why it stays sound.**
+- Whether a 5-gram is inserted depends only on its own bytes (its first 4-gram is off the list).
+- The query applies the same test to each of its 5-grams, so any 5-gram the text contains is always found in the filter.
+- Queries shorter than 5 bytes only use the frequent-gram bitmap and otherwise return True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+=======
+    buf = np.frombuffer(text, dtype=np.uint8)
+    w = max(len(buf) - 4, 0)
+    c5 = np.zeros(w, dtype=np.uint64)
+    for j in range(5):
+        c5 |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    c5 = np.unique(c5)
+    if len(stop) and len(c5):
+        pre = c5 & np.uint64(0xFFFFFFFF)
+        at = np.minimum(np.searchsorted(stop, pre), len(stop) - 1)
+        c5 = c5[stop[at] != pre]
+    codes = c5
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(24)) % np.uint64(size)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+=======
+            continue
+        if i + 5 > len(query):
+            continue
+        code = int.from_bytes(query[i:i + 5], "little")
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 24) % size
+>>>>>>> REPLACE
+</DIFF>

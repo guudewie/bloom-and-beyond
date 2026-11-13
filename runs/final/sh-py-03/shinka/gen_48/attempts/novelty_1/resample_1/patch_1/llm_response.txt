@@ -1,0 +1,52 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+Choose the number of hash functions per partition. The Bloom filter for the infrequent 4-grams picks k as round(0.693·size/n), bounded to 1..4, which is the optimum for the number of distinct codes n that reach it. The chosen k is stored in a 1-byte header, so may_contain uses the same k. Small partitions get more hashes and fewer false positives; large ones stay at k=1. This is sound because every inserted code sets all k of its bits. The other program used this with M=20000 and scored 0.824. Here I keep M=28000 for the frequent-gram bitmap.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - (m + 7) // 8) * 8
+    codes = np.unique(codes_of(text))
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - (m + 7) // 8 - 1) * 8
+    codes = np.unique(codes_of(text))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(fbits, bitorder="little").tobytes()
+=======
+    bits = np.zeros(size, dtype=bool)
+    k = int(min(4, max(1, round(0.693 * size / max(len(codes), 1)))))
+    for constant in ALLC[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(fbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    fb = (m + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - fb) * 8
+=======
+    fb = (m + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - fb - 1) * 8
+    consts = ALLC[:summary[0]]
+    summary = summary[1:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+=======
+        for constant in consts:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+=======
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+ALLC = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0xD6E8FEB86659FD93)
+>>>>>>> REPLACE
+</DIFF>

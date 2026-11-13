@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "frequent_6gram_bitmap",
+  "patch_description": "Add order information cheaply: besides the explicit bitmap of the most frequent 4-grams, train selects ~6000 hashed 6-grams that occur in 1\u201390% of sampled partitions (most frequent first) and each partition stores one presence bit per selected 6-gram hash. A query checks every 6-gram window whose hash is in the dictionary; absence of the bit proves the query absent (sound since the bit is set if any 6-gram with that hash occurs). This targets medium/common queries whose 4-grams all occur but not adjacently. The 4-gram dictionary is reduced to 20000 to keep the Bloom size roughly constant.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:11:45.645750",
+  "llm_cost": 0.095888,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,25 @@
+<NAME>
+topm_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This is a small tuning change, not a new design. The previous runs suggest it will move the score only a little.
+
+What changes: train() now ranks all sampled 4-grams by how many partitions contain them and keeps the 26,000 most frequent. Each of these gets its own exact bit in every summary, so it cannot collide with anything. Before, the exact list was set by a 35% frequency threshold. All rarer 4-grams still go into the adaptive-k Bloom filter.
+
+Why it might help: medium-frequency grams are the ones that crowd a saturated Bloom filter. Moving them to exact bits shrinks the set the Bloom filter must hold, which should lower its false positives on rare grams.
+
+Cost: the shared summary grows to about 104 KB, which takes about 11 bytes off each partition's budget.
+
+Soundness: unchanged. Every gram of the partition is recorded, either as an exact bit or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u4").tobytes()
+=======
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")[:26000]
+    return np.sort(grams[order]).astype("<u4").tobytes()
+>>>>>>> REPLACE
+</DIFF>
