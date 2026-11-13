@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "multi_gram_exact_tables",
+  "patch_description": "The summary is now a list of independent \"feature tables\", all driven by one generic pipeline:\n- **Exact presence bitmaps** for 4-grams, 6-grams and 8-grams. train() picks the most frequent n-grams of each length that are not near-universal, and the build step stores one bit per chosen n-gram.\n- **A Bloom filter** for every other 4-gram, after the learned stop-list is removed.\n\nThe new 6-gram table sits between the existing 4-gram and 8-gram tables. It adds some order information for medium and common queries, which plain 4-grams cannot rule out.\n\nStructurally:\n- A single streaming counter handles any n-gram length.\n- The shared summary is a self-describing list of tables.\n- may_contain checks the longest, most selective tables first.\n\nSoundness:\n- Exact tables only answer for n-grams that are listed in them.\n- Stop-listed 4-grams are skipped.\n- Queries shorter than an n-gram length do not use that table.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:46:30.352383",
+  "llm_cost": 0.112872,
+  "llm_model": "claude-opus-5-5"
+}

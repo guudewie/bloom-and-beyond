@@ -1,0 +1,18 @@
+<NAME>
+tune_exact_sizes</NAME>
+
+<DESCRIPTION>
+This edit only changes two constants. It enlarges the exact-bitmap section for frequent 4-grams (M4 22000 to 23000) and for 8-grams (M8 5000 to 6000). The prior program with these values scored 0.5453, against 0.5443 for the current one, so the expected gain is about 0.001.
+
+The idea is to give more of the per-partition budget to grams that are shared but still selective. The 8-grams also record some order between neighbouring 4-grams, which may help the medium and common groups. Soundness is unaffected.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M4 = 22000
+M8 = 5000
+=======
+M4 = 23000
+M8 = 6000
+>>>>>>> REPLACE
+</DIFF>

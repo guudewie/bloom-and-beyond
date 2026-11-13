@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_dict_bitmap_bloom_tuned",
+  "patch_description": "This keeps the current program's three-tier design, which scored 0.518. Its stop-list idea comes from the inspiration program, which scored 0.476.\n\nThe three tiers:\n1. **Stop-list.** 4-grams found in at least 90% of sampled partitions are ignored entirely.\n2. **Dictionary bitmap.** Mid-frequency 4-grams get one exact bit each, in a dictionary shipped in the shared summary. These are the grams that waste the most Bloom space and cause the most collisions.\n3. **Bloom filter.** Only the rare remaining grams go into the Bloom filter, which then has fewer entries and fewer false positives.\n\nThe only change is a guess, not a measured improvement. I lower the dictionary floor from 20% to 12% document frequency and raise its cap from 16,000 to 20,000 grams. The reasoning:\n- **Bitmap side:** each extra dictionary gram costs exactly one bit and is answered without error.\n- **Bloom side:** those same grams leave the filter, which removes many insertions per partition.\n- **Shared cost:** the extra 4 bytes per gram in the shared summary amount to about 1-2 bytes per partition.\n\nSoundness is unchanged. A gram is ruled absent only by an exact dictionary bit or by an unset Bloom bit; stop-listed grams never rule anything out. Queries shorter than 4 bytes have no 4-grams, so they return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:34.152937",
+  "llm_cost": 0.085148,
+  "llm_model": "claude-opus-5-5"
+}

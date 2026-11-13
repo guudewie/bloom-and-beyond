@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_set",
+  "patch_description": "Increase the exact-bitmap set of frequent 4-grams from 20000 to 26000, moving more grams out of the saturated Bloom filter into collision-free exact bits.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:39:34.508582",
+  "llm_cost": 0.041232,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "winnowed_4grams",
+  "patch_description": "The Bloom filter is badly overfilled. Winnowing stores fewer 4-grams and stays sound. Of each 2 adjacent 4-grams, only the one with the smaller hash is stored; on a tie the left one wins. That keeps about 2/3 of the grams, which lowers the filter's fill and its false-positive rate.\n\nIt is sound because any window of 2 adjacent grams lying inside the query occurs identically in the text. The text's winnowing therefore stored that window's minimum, unless it is a stop gram, and the query skips stop grams too. So the query checks exactly those minima.\n\nQueries with fewer than 2 grams (shorter than 5 bytes) return True, which is always sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:34:51.465308",
+  "llm_cost": 0.058304,
+  "llm_model": "claude-opus-5-5"
+}

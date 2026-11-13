@@ -1,0 +1,14 @@
+<NAME>
+lower_stop_frac</NAME>
+
+<DESCRIPTION>
+Lower the stop-list threshold from 0.99 to 0.9. A 4-gram found in 90-99% of partitions can rule out very few partitions, yet it currently takes a bit in the exact bitmap. Moving these 4-grams to the stop-list frees exact-bitmap slots for 4-grams with more middling frequencies, which carry more information per bit. It also shrinks the exact bitmap's share of the summary, leaving more room for the hashed Bloom part. The stop-list costs a little more shared space, but it is still small.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_FRAC = 0.99
+=======
+STOP_FRAC = 0.9
+>>>>>>> REPLACE
+</DIFF>

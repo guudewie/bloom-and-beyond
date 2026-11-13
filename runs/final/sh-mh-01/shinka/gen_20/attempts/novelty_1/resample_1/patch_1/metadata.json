@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "add_exact_6grams",
+  "patch_description": "Add a third exact-bitmap tier for the most frequent 6-grams, those found in fewer than 80% of partitions. One bit per partition records whether that 6-gram occurs. This targets the weakest cells, the 6-byte medium and common queries. Many partitions contain every 4-gram of such a query but not the whole 6-gram, and the 4-gram filter cannot see that.\n\nSpace is taken from the 4-gram and 8-gram exact tiers: M4 goes from 18000 to 14000, M8 from 8000 to 7000, and the new M6 is 7000. The total grows by 2000 bits, about 250 bytes, which comes out of the hashed filter for the remaining 4-grams. On top of that, the extra shared summary bytes reduce the per-partition budget by a few bytes.\n\nThe change is sound because a bit is cleared only when that exact 6-gram is absent from the partition. A query shorter than 6 bytes has no 6-gram to check, so this tier never rejects it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:41:16.200179",
+  "llm_cost": 0.105516,
+  "llm_model": "claude-opus-5-5"
+}

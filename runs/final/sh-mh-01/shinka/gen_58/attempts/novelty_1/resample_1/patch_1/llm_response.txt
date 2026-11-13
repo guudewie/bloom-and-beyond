@@ -1,0 +1,144 @@
+<NAME>
+exact_6gram_bits</NAME>
+
+<DESCRIPTION>
+Adds exact presence bits for the 4,000 most frequent 6-grams, excluding those found in more than 80% of partitions. train() learns this list and stores it in the shared summary. A frequent 6-gram crowds the hashed filter and has no exact bit in the current program. With its own bit it gives an exact answer. This should help 6-byte medium and common queries, and longer queries that contain such 6-grams. M8 drops to 4,000 to pay for the space. The duplicated 8-gram loop in may_contain is removed.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M8 = 5000
+=======
+M8 = 4000
+M6 = 4000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    batch = []
+    n8 = 0
+    for i, t in enumerate(partitions):
+        if i % STEP == 0:
+            s4.append(np.unique(codes_n(t, 4)))
+        if i % STEP8 == 0:
+=======
+    batch = []
+    n8 = 0
+    G6 = np.zeros(0, dtype=np.uint64)
+    C6 = np.zeros(0, dtype=np.int64)
+    b6 = []
+    for i, t in enumerate(partitions):
+        if i % STEP == 0:
+            s4.append(np.unique(codes_n(t, 4)))
+        if i % STEP8 == 0:
+            b6.append(np.unique(codes_n(t, 6)))
+            if len(b6) >= 20:
+                g, c = np.unique(np.concatenate(b6), return_counts=True)
+                G6, C6 = _merge(G6, C6, g, c.astype(np.int64))
+                b6 = []
+                if len(G6) > 15_000_000:
+                    k = C6 >= 2
+                    G6, C6 = G6[k], C6[k]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if batch:
+        g, c = np.unique(np.concatenate(batch), return_counts=True)
+        G8, C8 = _merge(G8, C8, g, c.astype(np.int64))
+=======
+    if batch:
+        g, c = np.unique(np.concatenate(batch), return_counts=True)
+        G8, C8 = _merge(G8, C8, g, c.astype(np.int64))
+    if b6:
+        g, c = np.unique(np.concatenate(b6), return_counts=True)
+        G6, C6 = _merge(G6, C6, g, c.astype(np.int64))
+    k6 = C6 < HI8 * max(n8, 1)
+    G6, C6 = G6[k6], C6[k6]
+    ex6 = np.sort(G6[np.argsort(-C6, kind="stable")[:M6]])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (struct.pack("<III", len(stop), len(exact), len(ex8))
+            + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+            + ex8.astype("<u8").tobytes())
+
+
+def _parse(shared):
+    ns, ne, n8 = struct.unpack_from("<III", shared, 0)
+    off = 12
+=======
+    return (struct.pack("<IIII", len(stop), len(exact), len(ex8), len(ex6))
+            + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+            + ex8.astype("<u8").tobytes() + ex6.astype("<u8").tobytes())
+
+
+def _parse6(shared):
+    ns, ne, n8, n6 = struct.unpack_from("<IIII", shared, 0)
+    off = 16 + 4 * ns + 4 * ne + 8 * n8
+    return np.frombuffer(shared, dtype="<u8", count=n6, offset=off).astype(np.uint64)
+
+
+def _parse(shared):
+    ns, ne, n8 = struct.unpack_from("<III", shared, 0)
+    off = 16
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def _sizes(shared, ne, n8):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    eb = (ne + 7) // 8
+    e8 = (n8 + 7) // 8
+    return eb, e8, (total - eb - e8) * 8
+=======
+def _sizes(shared, ne, n8):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    n6 = struct.unpack_from("<IIII", shared, 0)[3]
+    eb = (ne + 7) // 8
+    e8 = (n8 + 7) // 8 + (n6 + 7) // 8
+    return eb, e8, (total - eb - e8) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits8 = np.zeros(e8 * 8, dtype=bool)
+    bits8[at8[in8]] = True
+=======
+    bits8 = np.zeros(e8 * 8, dtype=bool)
+    bits8[at8[in8]] = True
+    ex6 = _parse6(shared)
+    off6 = ((len(ex8) + 7) // 8) * 8
+    c6 = np.unique(codes_n(text, 6))
+    in6, at6 = _member(ex6, c6)
+    bits8[off6 + at6[in6]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(exact.tolist())},
+             {g: i for i, g in enumerate(ex8.tolist())}, eb, e8, bsize)
+        _CACHE[shared] = c
+    stop, idx, idx8, eb, e8, bsize = c
+    for i in range(len(query) - 7):
+        j = idx8.get(int.from_bytes(query[i:i + 8], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+=======
+        ex6 = _parse6(shared)
+        off6 = ((len(ex8) + 7) // 8) * 8
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(exact.tolist())},
+             {g: i for i, g in enumerate(ex8.tolist())}, eb, e8, bsize,
+             {g: i + off6 for i, g in enumerate(ex6.tolist())})
+        _CACHE[shared] = c
+    stop, idx, idx8, eb, e8, bsize, idx6 = c
+    for i in range(len(query) - 7):
+        j = idx8.get(int.from_bytes(query[i:i + 8], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    for i in range(len(query) - 5):
+        j = idx6.get(int.from_bytes(query[i:i + 6], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+                return False
+    for i in range(len(query) - 7):
+        j = idx8.get(int.from_bytes(query[i:i + 8], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    return True
+=======
+                return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

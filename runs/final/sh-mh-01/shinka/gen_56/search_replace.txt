@@ -1,0 +1,34 @@
+<NAME>
+retune_dict_balance</NAME>
+
+<DESCRIPTION>
+This retunes how the summary budget is split between the exact 4-gram bitmap, the 8-gram bitmap and the Bloom filter.
+
+Comparing the two earlier programs shows a trade-off:
+- **Without the 8-gram bitmap** (4-gram dictionary threshold 0.15): absent and rare queries are pruned better, because the Bloom filter for the remaining 4-grams has more bits.
+- **With the 8-gram bitmap** (cap 8000): common and medium queries are pruned better.
+
+The change aims for a middle point:
+- **4-gram dictionary threshold `DICT_LOW` from 0.20 to 0.15.** More mid-frequency 4-grams get exact, collision-free bits instead of going into the Bloom filter, which lowers its fill.
+- **8-gram cap `D8_CAP` from 8000 to 6000.** This frees about 250 bytes for the Bloom filter.
+- **8-gram lower bound `D8_LOW` from 0.03 to 0.05.** The bitmap then keeps the more frequent 8-grams, the ones that help medium and common queries.
+
+This is a guess from the two earlier runs, not a measured improvement; the effect on the score is uncertain. Soundness is unchanged: every check still tests a bit that `build` sets for any 4-gram or 8-gram present in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_LOW = 0.2
+=======
+DICT_LOW = 0.15
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+D8_LOW = 0.03
+D8_HIGH = 0.90
+D8_CAP = 8000
+=======
+D8_LOW = 0.05
+D8_HIGH = 0.90
+D8_CAP = 6000
+>>>>>>> REPLACE
+</DIFF>

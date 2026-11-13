@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rebalance_dict_caps",
+  "patch_description": "This is a parameter rebalance only; it does not change the design.\n\nThe 6-gram dictionary changed scores in both directions:\n- **Gains:** it helped common and medium queries.\n- **Losses:** it took about 1.1 KB from the Bloom filter. Absent queries fell from about 81% pruned to 68% at 6 bytes, and from 88% to 80% at 10 bytes.\n\nThe proposed rebalance has two parts:\n- **6-gram dictionary:** cut the cap from 9,000 to 5,000 entries. Because the current code keeps the 6-grams nearest 50% frequency, the ones kept are still the most informative.\n- **4-gram dictionary:** cut the cap from 15,000 to 13,000 entries. These dictionary bits mostly cover 4-grams near the 20% frequency floor, which rule out few partitions.\n\nThe freed bytes go back to the Bloom filter, which should recover absent and rare pruning while keeping most of the common-query gain. The shared summary also shrinks, which leaves a few more bytes per partition. I have not run this, so the trade-off between the groups is an expectation, not a measured result.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:40:36.723532",
+  "llm_cost": 0.057368,
+  "llm_model": "claude-opus-5-5"
+}

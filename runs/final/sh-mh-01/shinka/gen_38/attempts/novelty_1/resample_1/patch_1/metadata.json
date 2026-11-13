@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_table_bloom2",
+  "patch_description": "Same design (exact-bit table for frequent 4-grams and 8-grams, Bloom filter for the remaining 4-grams), but the residual Bloom filter uses two hash positions derived from one 64-bit product. This is a small, sound change; expected gain is marginal, since false positives fall only on partitions with lighter load.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:49:29.038048",
+  "llm_cost": 0.107808,
+  "llm_model": "claude-opus-5-5"
+}

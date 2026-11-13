@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stop90_exact22k",
+  "patch_description": "Spend the exact-bitmap bits on more useful 4-grams. Grams found in at least 90% of partitions can almost never rule a partition out, yet each one takes a bit of the exact bitmap. This edit makes two setting changes:\n- **Stop-list threshold, 0.99 \u2192 0.9:** grams in at least 90% of partitions go to the stop-list.\n- **Exact bitmap size, M = 20,000 \u2192 22,000:** the exact bitmap then covers the next most frequent grams, those in roughly the middle frequency band, where one bit carries the most information.\n\nThe bitmap grows by 2,000 bits (250 bytes), leaving that much less space for the Bloom filter. This is a guess, not a measured improvement: it may help medium and common queries, and the smaller Bloom filter may cost a little on rare queries.\n\nSoundness does not change:\n- Stop-listed grams are skipped and never used to rule a partition out.\n- Exact-bitmap grams are set whenever the partition contains them.\n- All other grams go into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:37:25.473455",
+  "llm_cost": 0.053168,
+  "llm_model": "claude-opus-5-5"
+}

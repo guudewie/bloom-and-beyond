@@ -1,0 +1,28 @@
+<NAME>
+casefold_grams</NAME>
+
+<DESCRIPTION>
+Fold ASCII letters to lower case before taking 4-grams, both in train/build and in the query. This stays sound: if the query occurs in the text, its folded form occurs in the folded text. Folding merges case variants of the same 4-gram, which cuts the number of distinct grams per partition. Fewer grams mean a lower fill rate in the saturated bitmap. That should raise the per-gram miss probability more than it costs in lost selectivity, since queries rarely differ from the text only by case.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows
+=======
+    buf = np.frombuffer(data, dtype=np.uint8)
+    up = (buf >= 65) & (buf <= 90)
+    buf = buf + (up.astype(np.uint8) * np.uint8(32))
+    windows
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    query = query.lower()
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

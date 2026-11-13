@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stop095_step8",
+  "patch_description": "This is a parameter retune, not a new design. It keeps the current structure (exact bitmap, 8-gram bitmap and Bloom filter) and changes three settings:\n\n- **Stop-list threshold 0.95.** The 0.9 run scored better on absent, rare and medium queries. The 0.99 run scored better on common queries. 0.95 sits between the two.\n- **Sampling step 8 instead of 10.** More training partitions give better frequency estimates for choosing the stop-list and the exact-bitmap grams.\n- **Exact bitmap of 25,000 grams instead of 23,000.** More of the frequent grams move out of the overloaded Bloom filter. Each costs a fixed 1 bit and gives an exact answer.\n\nMemory risk: with step 8, `train()` keeps about 866 per-partition unique arrays and concatenates them all at once. This is lower than step 6 would need, but I have not measured the peak memory.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:02:33.656278",
+  "llm_cost": 0.071548,
+  "llm_model": "claude-opus-5-5"
+}

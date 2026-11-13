@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "**Idea.** Split the 4-grams by how many partitions contain them, and record each kind in the cheaper form.\n\n- **Mid-frequency 4-grams go in an exact bitmap.** A gram found in about 20\u201390% of partitions gets its own bit, indexed by its position in a dictionary that `train()` learns and stores in the shared summary. That bit costs exactly 1 bit per partition. In the Bloom filter the same gram costs more, adds load, and causes false positives on common and medium queries, which currently prune only 6\u201337%.\n- **Rarer grams stay in a Bloom filter.** It uses the remaining bytes of the summary.\n- **Grams in at least 90% of partitions stay on the stop-list.** They rule nothing out, so they are not recorded.\n\n**Shared summary.** Grams are stored as `uint32`, since a 4-gram fits in 32 bits, which halves its size. The dictionary is capped at 16,000 grams (a 2,000-byte bitmap). If more grams qualify, the most frequent ones are kept.\n\n**Soundness.**\n- Every gram that is not stopped is recorded, either in the bitmap (exactly) or in the Bloom filter, so a gram present in a partition is never reported absent.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:35:00.167590",
+  "llm_cost": 0.091364,
+  "llm_model": "claude-opus-5-5"
+}

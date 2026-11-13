@@ -1,0 +1,32 @@
+<NAME>
+bigger_exact_dict_no6</NAME>
+
+<DESCRIPTION>
+This is an untested gamble on how the summary bytes are split. It drops the 6-gram dictionary and enlarges the exact-bit dictionary of 4-grams: more grams, and down to 10% partition frequency.
+
+The case for it:
+- **Exact bits are cheap.** A dictionary gram costs one bit per partition and never gives a false positive.
+- **The Bloom part is likely crowded.** It holds the remaining rare grams with one hash, and I estimate it is heavily filled. That high fill would explain the weaker absent and rare scores.
+- **The 6-gram dictionary does not pay for itself.** Adding it lowered the absent scores and left the total unchanged.
+
+The cost of moving grams in:
+- **Less room for the Bloom filter.** The dictionary bitmap grows from about 2.3 KB to about 3 KB of each summary, which is a real cost.
+- **Partly offset by fewer entries.** Every gram moved into the dictionary leaves the Bloom filter, so it has fewer entries to hold.
+- **Shared summary stays affordable.** It grows to roughly 100 KB, about 15 bytes per partition.
+
+Whether the trade wins depends on numbers I cannot see, so this edit tests it. Soundness is unchanged: every gram of the partition is still recorded in either the dictionary or the filter, unless it is on the stop-list.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_LOW = 0.2
+CAP4 = 13000
+CAP6 = 5000
+LOW6 = 0.2
+=======
+DICT_LOW = 0.1
+CAP4 = 24000
+CAP6 = 5000
+LOW6 = 2.0
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact4_exact8_bloom_balanced",
+  "patch_description": "The summary keeps three parts:\n- **4-gram stop-list:** 4-grams found in at least 99% of sampled partitions are left out.\n- **Exact 4-gram bitmap:** 22,000 frequent 4-grams, one bit each.\n- **Exact 8-gram bitmap:** the 5,000 most frequent 8-grams found in under 80% of sampled partitions, one bit each.\n\nThe remaining 4-grams go into a Bloom filter with one hash function. This rebalances the space between 8-gram order information and the 4-gram Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:42:43.708042",
+  "llm_cost": 0.103052,
+  "llm_model": "claude-opus-5-5"
+}

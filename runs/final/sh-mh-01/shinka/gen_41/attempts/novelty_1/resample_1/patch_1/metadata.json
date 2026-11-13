@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "multi_gram_hashed_dictionaries",
+  "patch_description": "This program combines the two strongest earlier ideas into one layered summary:\n- A shared dictionary of hashed 6-grams, taken from the first context program, which helped the 6-byte cells.\n- A shared dictionary of hashed 8-grams, taken from the second context program, which helped the 10- and 16-byte cells.\n\n**How the shared summary is built.**\n- `train()` learns a stop-list of 4-grams found in at least 97% of sampled partitions.\n- It also learns a dictionary of mid-frequency 4-grams.\n- For both 6-grams and 8-grams, it learns a dictionary of mid-frequency 32-bit hashes.\n- Each dictionary entry gets one exact bit position in every partition summary.\n\n**Why this addresses the frequency problem.** Mid-frequency grams are the ones that rule partitions out but would crowd a Bloom filter. Each of them gets its own collision-free bit. Only the rare 4-grams go into the hashed Bloom section.\n\n**Why the 6- and 8-gram bits help.** A longer gram partly restores order information, because it records several query bytes in sequence rather than separately. That is what can rule out medium and common queries whose 4-grams all occur at unrelated places in the partition.\n\n**Why it is sound.**\n- `build()` sets the bit for every n-gram of the text whose hash appears in a dictionary. A hash collision only sets extra bits.\n- `may_contain()` returns False only when a gram of the query maps to a dictionary bit or Bloom bit that is clear.\n- Queries shorter than an n-gram simply skip that check.\n\n**Training cost.** The 6-gram and 8-gram dictionaries are learned from every 40th partition, which keeps training memory and time small.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:51:46.716566",
+  "llm_cost": 0.118344,
+  "llm_model": "claude-opus-5-5"
+}

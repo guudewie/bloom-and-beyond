@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact4_exact8_rebalanced",
+  "patch_description": "This keeps the best prior design (score 0.545) and only rebalances its byte budget; it is a parameter guess I have not measured. The design has four parts:\n- **Stop-list:** 4-grams found in at least 99% of sampled partitions are skipped.\n- **Exact 4-gram bits:** the most frequent remaining 4-grams each get a dedicated bit, so they never collide.\n- **Exact 8-gram bits:** these capture order across two adjacent 4-grams.\n- **Bloom filter:** the remaining 4-grams are hashed into it with one hash function.\n\nThe change:\n- **More 8-gram slots:** M8 goes from 6,000 to 10,000, and the cutoff for frequent 8-grams (HI8) goes from 0.8 to 0.85. The 8-gram bits gave the large gains on the 10- and 16-byte common and medium cells.\n- **Fewer 4-gram slots:** M4 goes from 23,000 to 20,000, which keeps the Bloom part at about the same size so absent queries are not hurt much.\n\nSoundness is unchanged. Every bit is set from the partition's real n-grams, and a bit is checked only when the whole n-gram lies inside the query.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:54:24.071404",
+  "llm_cost": 0.098196,
+  "llm_model": "claude-opus-5-5"
+}

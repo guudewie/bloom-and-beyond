@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dict_bitmap",
+  "patch_description": "This keeps the existing design: a stop-list, an exact bitmap over a shared dictionary of mid-frequency 4-grams, and a 1-hash Bloom filter for the rest. Only the dictionary parameters change. DICT_LOW drops from 0.15 to 0.11 and DICT_CAP rises from 20,000 to 28,000.\n\nThe trend in earlier runs supports this. Going from 0.15/20,000 to 0.14/24,000 raised the score from 0.5342 to 0.5356.\n\nWhy a larger dictionary should help:\n- **Exact answers for more grams.** Each dictionary gram costs exactly one bit per partition and has no false positives. That bit is mostly zero for grams with 10-20% document frequency, so it is very informative.\n- **Less Bloom load.** Moving those grams out of the Bloom filter reduces its load and false-positive rate for the remaining rare grams.\n\nThe shared summary grows by about 32 KB, which costs only about 5 extra bytes per partition summary.\n\nSoundness is unchanged: stop-listed grams are never tested, dictionary grams are tested exactly, and every other gram goes through the Bloom filter. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:46:16.375595",
+  "llm_cost": 0.084028,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 25,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "stop097_dict015",
+  "patch_description": "This is a parameter tweak, not a new design. It applies the two best settings seen in earlier runs. The stop-list threshold goes to 0.97, which scored best so far at 0.534. The exact-bitmap dictionary floor goes to 0.15, a value between the two settings tried before. With a lower floor, more medium-frequency 4-grams get exact, collision-free bits instead of competing in the saturated Bloom part.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:44:38.035507",
+  "llm_cost": 0.049712,
+  "llm_model": "claude-opus-5-5"
+}

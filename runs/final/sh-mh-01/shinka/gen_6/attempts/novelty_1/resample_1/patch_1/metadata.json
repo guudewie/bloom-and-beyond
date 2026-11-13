@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_frequent_bitmap_plus_bloom",
+  "patch_description": "The summary now has two parts: an exact bitmap for frequent 4-grams and a Bloom filter for the rest.\n\n1. **Training.** `train()` samples the partitions and ranks 4-grams by how many partitions contain them. It produces two sorted lists:\n   - a stop-list of near-universal grams (in at least 99% of partitions);\n   - a dictionary of the next 20,000 most frequent grams.\n\n2. **Per-partition summary.** Each summary stores:\n   - one exact presence bit for every dictionary gram, with no false positives;\n   - a Bloom filter over the remaining, rarer 4-grams. This filter is much less crowded than before, because the frequent grams no longer occupy it.\n\n3. **Answering a query.** `may_contain` handles each 4-gram of the query in one of three ways:\n   - stop-list grams are skipped;\n   - dictionary grams are tested exactly against their bit;\n   - other grams are tested in the Bloom filter.\n\n   Queries shorter than 4 bytes always return True.\n\nSoundness holds because every gram outside the stop-list is recorded, either exactly or in the Bloom filter. The exact bits should help most on common and medium queries, whose grams are mostly frequent. Fewer items in the Bloom filter means fewer false positives for rare and absent queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:19.428757",
+  "llm_cost": 0.0762,
+  "llm_model": "claude-opus-5-5"
+}

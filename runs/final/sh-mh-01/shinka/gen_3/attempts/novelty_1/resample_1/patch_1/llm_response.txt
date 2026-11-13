@@ -1,0 +1,28 @@
+<NAME>
+lower_stoplist_threshold</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, and I expect little or no gain. The task statement says retuning will not beat the grid-search optimum, so this may score the same or worse. I am making it for lack of a better idea worked out in time.
+
+The change has two parts:
+- **Lower stop-list threshold, 0.9 to 0.6.** Leaving out more frequent 4-grams frees space in each partition's filter. A saturated filter has fewer false positives once the grams that rarely rule a partition out are gone.
+- **Denser training sample, STEP 10 to 5.** Train samples every 5th partition instead of every 10th, so the stop-list estimate is more stable.
+
+Soundness is unaffected. A 4-gram on the stop-list is skipped at query time, so it can never cause a wrong "absent" answer.
+
+The cost is a larger shared summary. That reduces the per-partition budget by roughly the shared size divided by 6,926 bytes; the new size has to be measured.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+K = 1
+THRESHOLD = 0.9
+=======
+STEP = 5
+N = 4
+K = 1
+THRESHOLD = 0.6
+>>>>>>> REPLACE
+</DIFF>

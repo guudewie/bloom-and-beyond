@@ -1,0 +1,14 @@
+<NAME>
+stopfrac_095</NAME>
+
+<DESCRIPTION>
+The two stop-list settings trade off against each other. With STOP_FRAC 0.9, absent and rare queries do better. With 0.99, common queries do better (6/common rises from 0.205 to 0.327). This edit takes the midpoint, 0.95, to try to keep most of both gains.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_FRAC = 0.99
+=======
+STOP_FRAC = 0.95
+>>>>>>> REPLACE
+</DIFF>

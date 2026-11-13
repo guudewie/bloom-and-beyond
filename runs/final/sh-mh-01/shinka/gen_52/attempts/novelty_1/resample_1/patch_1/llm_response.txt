@@ -1,0 +1,37 @@
+Two small changes to the current program:
+
+1. **Raise the stop-list threshold.** Change `STOP_FRAC` from 0.99 back to 0.9 and sample every 6th partition (`STEP = 6`) instead of every 10th, as in the best prior program.
+2. **Check the 8-gram filter first in `may_contain`.** This is ordering only: both checks run on the same summary, so the answer is unchanged. Most queries are rejected by whichever check runs first, so putting the more selective 8-gram check first should cut answering time.
+
+The current program's 6/common cell scored 0.325, versus 0.205 in the prior programs that used 0.9. That cell probably benefits from a smaller stop-list. Keeping 0.99 likely costs the other cells, though, since overall it scores 0.544 against 0.5515.
+
+<NAME>
+stop09_step6
+</NAME>
+
+<DESCRIPTION>
+Return to the better-scoring stop-list threshold (0.9, every 6th partition sampled) and check the 8-gram filter before the 4-gram filter, which should save answering time without changing any answer.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+STEP8 = 20
+STOP_FRAC = 0.99
+=======
+STEP = 6
+STEP8 = 20
+STOP_FRAC = 0.9
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    M64 = (1 << 64) - 1
+    base = eb + e8
+=======
+    for i in range(len(query) - 7):
+        j = idx8.get(int.from_bytes(query[i:i + 8], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+    M64 = (1 << 64) - 1
+    base = eb + e8
+>>>>>>> REPLACE
+</DIFF>

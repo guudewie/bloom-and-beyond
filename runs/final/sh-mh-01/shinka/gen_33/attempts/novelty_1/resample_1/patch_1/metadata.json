@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rebalance_dict_caps",
+  "patch_description": "This is a parameter change, not a new design. The 6-gram dictionary improved the medium and common cells at 10 and 16 bytes, but it cost about 3-4 points on absent and rare queries, because it took bitmap space away from the 4-gram dictionary. This edit halves the 6-gram cap and gives that space to the 4-gram dictionary (CAP4 13000 \u2192 18000, CAP6 5000 \u2192 2500). The aim is to keep most of the order information while recovering most of the absent and rare filtering. The effect is a guess until scored.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:46:55.214678",
+  "llm_cost": 0.054964,
+  "llm_model": "claude-opus-5-5"
+}

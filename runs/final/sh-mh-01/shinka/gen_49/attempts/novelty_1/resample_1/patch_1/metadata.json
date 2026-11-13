@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_4_8_12_grams",
+  "patch_description": "This builds on the best prior program (score 0.55). That program keeps a stop-list of 4-grams, a bitmap for frequent 4-grams, a bitmap for medium-frequency hashed 8-grams, and a Bloom filter for the remaining 4-grams. The change adds one more bitmap, for medium-frequency hashed 12-grams.\n\n**Why.** Long queries in the medium and common groups are the weakest cells (16/medium 0.39, 16/common 0.46). The limit there is order: a partition can contain every 4-gram of a query at unrelated places. A recorded 12-gram captures 12 bytes in their actual order, so it can rule out such a partition.\n\n**What train() selects.**\n- 12-grams are hashed to 32 bits, built from the low 8 bytes and the high 4 bytes.\n- train() keeps the hashes found in 3-90% of a sample of partitions (every 40th), up to 4,000 of them.\n- Each kept hash costs one bit per summary, about 500 bytes in total. That space is taken from the 4-gram Bloom filter.\n\n**Soundness.**\n- A bit is cleared only when no gram with that hash occurs in the partition, so hash collisions can only cause false positives, never wrong skips.\n- build and may_contain compute the hash identically: numpy uint64 arithmetic wraps, and Python masks to 64 bits.\n- Queries shorter than 12 (or 8, or 4) bytes produce no grams of that length, so nothing is checked for that length.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:56:48.773813",
+  "llm_cost": 0.123216,
+  "llm_model": "claude-opus-5-5"
+}

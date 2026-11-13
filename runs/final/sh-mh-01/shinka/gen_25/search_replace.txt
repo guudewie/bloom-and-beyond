@@ -1,0 +1,19 @@
+<NAME>
+stop097_dict015</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new design. It applies the two best settings seen in earlier runs. The stop-list threshold goes to 0.97, which scored best so far at 0.534. The exact-bitmap dictionary floor goes to 0.15, a value between the two settings tried before. With a lower floor, more medium-frequency 4-grams get exact, collision-free bits instead of competing in the saturated Bloom part.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DICT_LOW = 0.12
+=======
+DICT_LOW = 0.15
+>>>>>>> REPLACE
+</DIFF>

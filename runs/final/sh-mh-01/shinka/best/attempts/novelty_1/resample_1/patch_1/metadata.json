@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stopfrac_095",
+  "patch_description": "The two stop-list settings trade off against each other. With STOP_FRAC 0.9, absent and rare queries do better. With 0.99, common queries do better (6/common rises from 0.205 to 0.327). This edit takes the midpoint, 0.95, to try to keep most of both gains.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:01:08.188679",
+  "llm_cost": 0.065096,
+  "llm_model": "claude-opus-5-5"
+}

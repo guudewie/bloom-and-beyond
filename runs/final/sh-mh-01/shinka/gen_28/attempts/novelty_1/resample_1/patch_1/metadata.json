@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_exact_dict_no6",
+  "patch_description": "This is an untested gamble on how the summary bytes are split. It drops the 6-gram dictionary and enlarges the exact-bit dictionary of 4-grams: more grams, and down to 10% partition frequency.\n\nThe case for it:\n- **Exact bits are cheap.** A dictionary gram costs one bit per partition and never gives a false positive.\n- **The Bloom part is likely crowded.** It holds the remaining rare grams with one hash, and I estimate it is heavily filled. That high fill would explain the weaker absent and rare scores.\n- **The 6-gram dictionary does not pay for itself.** Adding it lowered the absent scores and left the total unchanged.\n\nThe cost of moving grams in:\n- **Less room for the Bloom filter.** The dictionary bitmap grows from about 2.3 KB to about 3 KB of each summary, which is a real cost.\n- **Partly offset by fewer entries.** Every gram moved into the dictionary leaves the Bloom filter, so it has fewer entries to hold.\n- **Shared summary stays affordable.** It grows to roughly 100 KB, about 15 bytes per partition.\n\nWhether the trade wins depends on numbers I cannot see, so this edit tests it. Soundness is unchanged: every gram of the partition is still recorded in either the dictionary or the filter, unless it is on the stop-list.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:45:44.163493",
+  "llm_cost": 0.065248,
+  "llm_model": "claude-opus-5-5"
+}

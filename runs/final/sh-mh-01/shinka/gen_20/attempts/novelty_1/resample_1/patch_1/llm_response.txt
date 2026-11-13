@@ -1,0 +1,146 @@
+<NAME>
+add_exact_6grams</NAME>
+
+<DESCRIPTION>
+Add a third exact-bitmap tier for the most frequent 6-grams, those found in fewer than 80% of partitions. One bit per partition records whether that 6-gram occurs. This targets the weakest cells, the 6-byte medium and common queries. Many partitions contain every 4-gram of such a query but not the whole 6-gram, and the 4-gram filter cannot see that.
+
+Space is taken from the 4-gram and 8-gram exact tiers: M4 goes from 18000 to 14000, M8 from 8000 to 7000, and the new M6 is 7000. The total grows by 2000 bits, about 250 bytes, which comes out of the hashed filter for the remaining 4-grams. On top of that, the extra shared summary bytes reduce the per-partition budget by a few bytes.
+
+The change is sound because a bit is cleared only when that exact 6-gram is absent from the partition. A query shorter than 6 bytes has no 6-gram to check, so this tier never rejects it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M4 = 18000
+M8 = 8000
+=======
+M4 = 14000
+M8 = 7000
+M6 = 7000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    batch = []
+    n8 = 0
+    for i, t in enumerate(partitions):
+        if i % STEP == 0:
+            s4.append(np.unique(codes_n(t, 4)))
+        if i % STEP8 == 0:
+            batch.append(np.unique(codes_n(t, 8)))
+            n8 += 1
+            if len(batch) >= 20:
+                g, c = np.unique(np.concatenate(batch), return_counts=True)
+                G8, C8 = _merge(G8, C8, g, c.astype(np.int64))
+                batch = []
+                if len(G8) > 15_000_000:
+                    k = C8 >= 2
+                    G8, C8 = G8[k], C8[k]
+    if batch:
+        g, c = np.unique(np.concatenate(batch), return_counts=True)
+        G8, C8 = _merge(G8, C8, g, c.astype(np.int64))
+=======
+    G6 = np.zeros(0, dtype=np.uint64)
+    C6 = np.zeros(0, dtype=np.int64)
+    batch = []
+    batch6 = []
+    n8 = 0
+    for i, t in enumerate(partitions):
+        if i % STEP == 0:
+            s4.append(np.unique(codes_n(t, 4)))
+        if i % STEP8 == 0:
+            batch.append(np.unique(codes_n(t, 8)))
+            batch6.append(np.unique(codes_n(t, 6)))
+            n8 += 1
+            if len(batch) >= 20:
+                g, c = np.unique(np.concatenate(batch), return_counts=True)
+                G8, C8 = _merge(G8, C8, g, c.astype(np.int64))
+                g, c = np.unique(np.concatenate(batch6), return_counts=True)
+                G6, C6 = _merge(G6, C6, g, c.astype(np.int64))
+                batch = []
+                batch6 = []
+                if len(G8) > 15_000_000:
+                    k = C8 >= 2
+                    G8, C8 = G8[k], C8[k]
+                if len(G6) > 15_000_000:
+                    k = C6 >= 2
+                    G6, C6 = G6[k], C6[k]
+    if batch:
+        g, c = np.unique(np.concatenate(batch), return_counts=True)
+        G8, C8 = _merge(G8, C8, g, c.astype(np.int64))
+        g, c = np.unique(np.concatenate(batch6), return_counts=True)
+        G6, C6 = _merge(G6, C6, g, c.astype(np.int64))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    ex8 = np.sort(G8[np.argsort(-C8, kind="stable")[:M8]])
+    return (struct.pack("<III", len(stop), len(exact), len(ex8))
+            + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+            + ex8.astype("<u8").tobytes())
+
+
+def _parse(shared):
+    ns, ne, n8 = struct.unpack_from("<III", shared, 0)
+    off = 12
+=======
+    ex8 = np.sort(G8[np.argsort(-C8, kind="stable")[:M8]])
+    k = C6 < HI8 * max(n8, 1)
+    G6, C6 = G6[k], C6[k]
+    ex6 = np.sort(G6[np.argsort(-C6, kind="stable")[:M6]])
+    return (struct.pack("<IIII", len(stop), len(exact), len(ex8), len(ex6))
+            + stop.astype("<u4").tobytes() + exact.astype("<u4").tobytes()
+            + ex8.astype("<u8").tobytes() + ex6.astype("<u8").tobytes())
+
+
+def _parse6(shared):
+    ns, ne, n8, n6 = struct.unpack_from("<IIII", shared, 0)
+    off = 16 + 4 * ns + 4 * ne + 8 * n8
+    return np.frombuffer(shared, dtype="<u8", count=n6, offset=off).astype(np.uint64)
+
+
+def _parse(shared):
+    ns, ne, n8, _ = struct.unpack_from("<IIII", shared, 0)
+    off = 16
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def _sizes(shared, ne, n8):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    eb = (ne + 7) // 8
+    e8 = (n8 + 7) // 8
+    return eb, e8, (total - eb - e8) * 8
+=======
+def _sizes(shared, ne, n8):
+    n6 = struct.unpack_from("<IIII", shared, 0)[3]
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    eb = (ne + 7) // 8
+    e8 = (n8 + 7) // 8 + (n6 + 7) // 8
+    return eb, e8, (total - eb - e8) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits8 = np.zeros(e8 * 8, dtype=bool)
+    bits8[at8[in8]] = True
+=======
+    ex6 = _parse6(shared)
+    o6 = ((len(ex8) + 7) // 8) * 8
+    bits8 = np.zeros(e8 * 8, dtype=bool)
+    bits8[at8[in8]] = True
+    c6 = np.unique(codes_n(text, 6))
+    in6, at6 = _member(ex6, c6)
+    bits8[o6 + at6[in6]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(exact.tolist())},
+             {g: i for i, g in enumerate(ex8.tolist())}, eb, e8, bsize)
+        _CACHE[shared] = c
+    stop, idx, idx8, eb, e8, bsize = c
+=======
+        o6 = ((len(ex8) + 7) // 8) * 8
+        d8 = {g: i for i, g in enumerate(ex8.tolist())}
+        d6 = {g: i + o6 for i, g in enumerate(_parse6(shared).tolist())}
+        c = (frozenset(stop.tolist()), {g: i for i, g in enumerate(exact.tolist())},
+             d8, eb, e8, bsize, d6)
+        _CACHE[shared] = c
+    stop, idx, idx8, eb, e8, bsize, idx6 = c
+    for i in range(len(query) - 5):
+        j = idx6.get(int.from_bytes(query[i:i + 6], "little"))
+        if j is not None and not (summary[eb + (j >> 3)] >> (j & 7)) & 1:
+            return False
+>>>>>>> REPLACE
+</DIFF>

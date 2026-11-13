@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "retune_dict_balance",
+  "patch_description": "This retunes how the summary budget is split between the exact 4-gram bitmap, the 8-gram bitmap and the Bloom filter.\n\nComparing the two earlier programs shows a trade-off:\n- **Without the 8-gram bitmap** (4-gram dictionary threshold 0.15): absent and rare queries are pruned better, because the Bloom filter for the remaining 4-grams has more bits.\n- **With the 8-gram bitmap** (cap 8000): common and medium queries are pruned better.\n\nThe change aims for a middle point:\n- **4-gram dictionary threshold `DICT_LOW` from 0.20 to 0.15.** More mid-frequency 4-grams get exact, collision-free bits instead of going into the Bloom filter, which lowers its fill.\n- **8-gram cap `D8_CAP` from 8000 to 6000.** This frees about 250 bytes for the Bloom filter.\n- **8-gram lower bound `D8_LOW` from 0.03 to 0.05.** The bitmap then keeps the more frequent 8-grams, the ones that help medium and common queries.\n\nThis is a guess from the two earlier runs, not a measured improvement; the effect on the score is uncertain. Soundness is unchanged: every check still tests a bit that `build` sets for any 4-gram or 8-gram present in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:00:55.450976",
+  "llm_cost": 0.064152,
+  "llm_model": "claude-opus-5-5"
+}

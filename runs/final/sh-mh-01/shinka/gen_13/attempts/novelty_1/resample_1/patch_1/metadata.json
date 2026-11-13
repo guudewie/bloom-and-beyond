@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact4_exact8_bloom_hybrid",
+  "patch_description": "Each partition summary now has three parts. Two of them are exact bitmaps, indexed through dictionaries that train() learns and stores in the shared summary:\n- One bitmap covers the 16,000 most frequent non-stop 4-grams.\n- A new bitmap covers the 8,000 most frequent 8-grams, kept only if they appear in at least 15% of sampled partitions. Because an 8-gram fixes the order of two adjacent 4-grams, it can rule out medium and common queries whose 4-grams are all present but never next to each other.\n\nThe remaining 4-grams go into a Bloom filter that fills the rest of the budget.\n\nThe 8-gram counting samples every 40th partition to keep training memory bounded. `may_contain` returns False only on a clear bit of an exact bitmap or the Bloom filter, so it stays sound. Queries shorter than 4 or 8 bytes have no windows to check, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:38:36.059591",
+  "llm_cost": 0.096384,
+  "llm_model": "claude-opus-5-5"
+}

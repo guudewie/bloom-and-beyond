@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict48_bitmap_bloom_tuned",
+  "patch_description": "This keeps the best-scoring design so far: a stop-list of very common 4-grams, a learned dictionary of frequent 4-grams with one explicit bit each, a per-partition bitmap over hashed 8-grams, and a Bloom filter for the remaining 4-grams.\n\nThe changes are in organisation and a few settings:\n\n- **8-gram sampling.** The 8-gram dictionary is learned from a denser sample, every 20th partition instead of every 40th. A denser sample gives better frequency estimates, and that helps queries in the medium and common groups.\n- **Cap and frequency window.** The 8-gram dictionary is capped at 7,000 entries. Selection now prefers 8-grams whose frequency is near 30-50%, because an n-gram present in about half the partitions rules out the most partitions per bit spent.\n- **Query parsing moved out of the per-pair path.** The 4-gram and 8-gram bit indices for a query are computed once by a resolver and cached in a tuple. Each (partition, query) check then only tests those bits.\n\n**Soundness.** Every n-gram of the partition sets its bit. This holds whether the n-gram lands in a dictionary slot or in the hashed Bloom region, so a partition that contains the query always passes. Stop-listed 4-grams are skipped in both build and query, so they can never cause a wrong skip.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:58:02.611076",
+  "llm_cost": 0.105156,
+  "llm_model": "claude-opus-5-5"
+}

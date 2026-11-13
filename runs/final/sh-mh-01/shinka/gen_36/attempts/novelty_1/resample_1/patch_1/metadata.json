@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "ordered_8gram_dictionary_tier",
+  "patch_description": "**What I kept.** The design of the best prior program stays as it was:\n- a stop-list of 4-grams that occur in nearly every partition;\n- an exact per-partition bitmap over a shared dictionary of mid-frequency 4-grams, with no false positives;\n- a one-hash Bloom filter for all remaining 4-grams.\n\n**The weakness I target.** The feedback shows the weakest cells are common and medium queries. Each 4-gram of such a query is present in the partition, just not in the right order, so a 4-gram filter cannot rule the partition out.\n\n**The new tier: hashed 8-grams.**\n- train() samples every 40th partition, hashes each distinct 8-gram to 32 bits, and keeps the most frequent hashes. Those are hashes seen in at least 3% and at most 90% of the sampled partitions, capped at 8,000.\n- Each partition records which of these 8-gram hashes it contains, one exact bit per hash.\n- An 8-gram fixes the order of two adjacent 4-grams, so the tier gives order information exactly where the 4-gram filter cannot.\n\n**Why it is sound.**\n- Hash collisions only set bits more often. A bit is set if any 8-gram in the text has that hash, and a query is rejected only when the hash of one of its own 8-grams is unset. So a partition that contains the query is never skipped.\n- Queries shorter than 4 or 8 bytes simply skip the tiers they are too short for.\n- The per-partition budget is computed from the actual length of the shared summary.\n\n**Trade-off.**\n- The 4-gram dictionary is trimmed to 22,000 entries to pay for the new 1,000-byte bitmap.\n- The shared summary grows to roughly 30 bytes charged per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:49:22.508297",
+  "llm_cost": 0.119944,
+  "llm_model": "claude-opus-5-5"
+}

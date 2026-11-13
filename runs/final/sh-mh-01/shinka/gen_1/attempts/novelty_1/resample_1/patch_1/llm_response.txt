@@ -1,0 +1,122 @@
+<NAME>
+rarity_minimizer_bloom</NAME>
+
+<DESCRIPTION>
+The filter now stores only the rarest 4-gram of each run of three consecutive 4-grams, instead of every 4-gram. Rarity comes from a document-frequency table that train() learns: 65,536 hashed buckets, one byte each, about 65 KB shared, which costs 10 bytes per partition.
+
+**What is stored.** Each 4-gram gets a key: its quantized document frequency, then a bijective 32-bit mix of the gram. Two different grams never share a key, so the minimum of any window identifies one specific gram. For every window of 3 consecutive 4-grams (6 bytes of text), build inserts the gram with the smallest key into a 1-hash Bloom filter.
+
+**Why it is sound.** Suppose the query occurs in the partition. Each window of 3 grams inside the query is also a window of the text. Its minimum is a function of its grams alone, so build inserted exactly that gram. may_contain therefore checks, for every 3-gram window of the query, that the window's minimum is in the filter. Queries shorter than 6 bytes answer True.
+
+**Why it should prune more.**
+- Common grams are almost never a window minimum, so the filter drops them without a hard stop-list.
+- About half as many grams are inserted, so the filter is sparser and has fewer false positives.
+- The gram each check tests is the rarest, most discriminating one in its window.
+- The check also encodes some local order: a gram must be the minimum of its 6-byte context, which is stricter than merely occurring somewhere.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+W = 3
+MIX = 0x9E3779B1
+HC = 0x9E3779B97F4A7C15
+
+
+def mixed(codes):
+    return (codes * np.uint64(MIX)) & np.uint64(0xFFFFFFFF)
+
+
+def train(partitions) -> bytes:
+    counts = np.zeros(65536, dtype=np.int64)
+    n = 0
+    for i, text in enumerate(partitions):
+        if i % STEP:
+            continue
+        n += 1
+        m = mixed(np.unique(codes_of(text)))
+        counts += np.bincount((m >> np.uint64(16)).astype(np.int64), minlength=65536)
+    q = np.minimum(255, counts * 255 // max(n, 1))
+    return q.astype(np.uint8).tobytes()
+
+
+def keys_of(codes, table):
+    m = mixed(codes)
+    df = table[(m >> np.uint64(16)).astype(np.int64)].astype(np.uint64)
+    return (df << np.uint64(32)) | m
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    table = np.frombuffer(shared, dtype=np.uint8)
+    keys = keys_of(codes_of(text), table)
+    bits = np.zeros(size, dtype=bool)
+    if len(keys) >= W:
+        nw = len(keys) - W + 1
+        mn = keys[:nw].copy()
+        for j in range(1, W):
+            mn = np.minimum(mn, keys[j:j + nw])
+        mn = np.unique(mn)
+        positions = ((mn * np.uint64(HC)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if len(query) < N + W - 1:
+        return True
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    keys = []
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        m = (code * MIX) & 0xFFFFFFFF
+        keys.append((shared[m >> 16] << 32) | m)
+    seen = set()
+    for i in range(len(keys) - W + 1):
+        k = min(keys[i:i + W])
+        if k in seen:
+            continue
+        seen.add(k)
+        position = (((k * HC) % (1 << 64)) >> 32) % size
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

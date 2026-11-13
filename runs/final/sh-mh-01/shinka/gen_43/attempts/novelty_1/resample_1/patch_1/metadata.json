@@ -1,0 +1,14 @@
+{
+  "generation": 43,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tune_exact_sizes",
+  "patch_description": "This edit only changes two constants. It enlarges the exact-bitmap section for frequent 4-grams (M4 22000 to 23000) and for 8-grams (M8 5000 to 6000). The prior program with these values scored 0.5453, against 0.5443 for the current one, so the expected gain is about 0.001.\n\nThe idea is to give more of the per-partition budget to grams that are shared but still selective. The 8-grams also record some order between neighbouring 4-grams, which may help the medium and common groups. Soundness is unaffected.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:52:56.994139",
+  "llm_cost": 0.064672,
+  "llm_model": "claude-opus-5-5"
+}

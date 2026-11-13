@@ -1,0 +1,24 @@
+<NAME>
+larger_d8_dictionary</NAME>
+
+<DESCRIPTION>
+The exact-bit dictionary of mid-frequency 8-gram hashes is what helps common and medium queries most: it records which longer pieces of text occur, so it partly captures order. This change enlarges it from 8,000 to 12,000 entries. It also estimates 8-gram frequencies from twice as many partitions (STEP8 40 to 20) for a more reliable choice of entries.
+
+The cost is about 500 bytes that the Bloom filter loses per summary. The shared summary also grows by 16 KB, which takes about 2-3 more bytes from every summary.
+
+Soundness is unchanged: dictionary bits are set exactly from each partition's own 8-grams.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP8 = 40
+D8_LOW = 0.03
+D8_HIGH = 0.90
+D8_CAP = 8000
+=======
+STEP8 = 20
+D8_LOW = 0.03
+D8_HIGH = 0.90
+D8_CAP = 12000
+>>>>>>> REPLACE
+</DIFF>

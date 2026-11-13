@@ -1,0 +1,40 @@
+<NAME>
+winnowed_4grams</NAME>
+
+<DESCRIPTION>
+The Bloom filter is badly overfilled. Winnowing stores fewer 4-grams and stays sound. Of each 2 adjacent 4-grams, only the one with the smaller hash is stored; on a tie the left one wins. That keeps about 2/3 of the grams, which lowers the filter's fill and its false-positive rate.
+
+It is sound because any window of 2 adjacent grams lying inside the query occurs identically in the text. The text's winnowing therefore stored that window's minimum, unless it is a stop gram, and the query skips stop grams too. So the query checks exactly those minima.
+
+Queries with fewer than 2 grams (shorter than 5 bytes) return True, which is always sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+=======
+    codes = codes_of(text)
+    if len(codes) >= 2:
+        h = codes * np.uint64(CONSTANTS[0])
+        left = h[:-1] <= h[1:]
+        idx = np.arange(len(codes) - 1)
+        sel = np.where(left, idx, idx + 1)
+        codes = np.unique(codes[sel])
+    stop = np.frombuffer(shared, dtype="<u8")
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+=======
+    grams = [int.from_bytes(query[i:i + N], "little") for i in range(len(query) - N + 1)]
+    M = 1 << 64
+    chosen = set()
+    for i in range(len(grams) - 1):
+        a, b = grams[i], grams[i + 1]
+        chosen.add(a if (a * CONSTANTS[0]) % M <= (b * CONSTANTS[0]) % M else b)
+    for code in chosen:
+        if code in stop:
+>>>>>>> REPLACE
+</DIFF>

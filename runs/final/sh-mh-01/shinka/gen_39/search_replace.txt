@@ -1,0 +1,22 @@
+<NAME>
+more_6gram_dict</NAME>
+
+<DESCRIPTION>
+This is an untested parameter tweak, not a new design.
+
+Adding the 6-gram dictionary raised the 10- and 16-byte medium and common scores. It also lowered the absent scores, because the 6-gram bits take space from the Bloom filter. The combined score went up slightly overall, which suggests the 6-grams carry information about order that 4-grams lack.
+
+The change enlarges the 6-gram dictionary from 5,000 to 7,000 entries and lowers its minimum frequency from 5% to 3% of sampled partitions, so it covers more mid-frequency 6-grams. The expected gain is in medium and common queries. The risk is a further loss in the absent groups, since the Bloom filter shrinks again. Only the combined score will show which effect wins.
+
+Soundness should be unaffected. Each dictionary 6-gram gets an exact bit for whether it occurs in the partition, so a cleared bit is a proof of absence.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CAP6 = 5000
+LOW6 = 0.05
+=======
+CAP6 = 7000
+LOW6 = 0.03
+>>>>>>> REPLACE
+</DIFF>

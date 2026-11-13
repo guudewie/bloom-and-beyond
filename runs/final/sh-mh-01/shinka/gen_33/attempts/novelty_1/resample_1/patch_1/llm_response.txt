@@ -1,0 +1,16 @@
+<NAME>
+rebalance_dict_caps</NAME>
+
+<DESCRIPTION>
+This is a parameter change, not a new design. The 6-gram dictionary improved the medium and common cells at 10 and 16 bytes, but it cost about 3-4 points on absent and rare queries, because it took bitmap space away from the 4-gram dictionary. This edit halves the 6-gram cap and gives that space to the 4-gram dictionary (CAP4 13000 → 18000, CAP6 5000 → 2500). The aim is to keep most of the order information while recovering most of the absent and rare filtering. The effect is a guess until scored.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CAP4 = 13000
+CAP6 = 5000
+=======
+CAP4 = 18000
+CAP6 = 2500
+>>>>>>> REPLACE
+</DIFF>

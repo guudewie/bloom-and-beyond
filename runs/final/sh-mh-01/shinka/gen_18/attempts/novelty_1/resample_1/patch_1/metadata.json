@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact4_plus_sampled_exact8",
+  "patch_description": "4-gram stop-list + exact bits for the 20k most frequent 4-grams + a Bloom filter for the rest. On top of that, exact bits for 6000 frequent 8-grams (5%-90% partition frequency), taken from a hash-subsampled set of 8-grams. These 8-grams capture order and help common and medium queries. Soundness: every check is a bit that is set whenever the n-gram occurs.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:40:49.486537",
+  "llm_cost": 0.09424,
+  "llm_model": "claude-opus-5-5"
+}

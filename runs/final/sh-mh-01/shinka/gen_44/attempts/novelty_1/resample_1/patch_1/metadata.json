@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_stop_frac",
+  "patch_description": "Lower the stop-list threshold from 0.99 to 0.9. A 4-gram found in 90-99% of partitions can rule out very few partitions, yet it currently takes a bit in the exact bitmap. Moving these 4-grams to the stop-list frees exact-bitmap slots for 4-grams with more middling frequencies, which carry more information per bit. It also shrinks the exact bitmap's share of the summary, leaving more room for the hashed Bloom part. The stop-list costs a little more shared space, but it is still small.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:53:53.079881",
+  "llm_cost": 0.06594,
+  "llm_model": "claude-opus-5-5"
+}

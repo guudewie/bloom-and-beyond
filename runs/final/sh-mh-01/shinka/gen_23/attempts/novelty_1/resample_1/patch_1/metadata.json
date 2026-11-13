@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "variance_ranked_exact_lists",
+  "patch_description": "The exact bitmaps currently hold the most frequent grams below the stop threshold. Many of these occur in more than 95% of partitions, so their bits are almost always 1 and almost never let a partition be skipped.\n\nThe pruning value of an exact bit is roughly p(1-p), where p is the share of partitions containing the gram. This is because a query contains a gram with probability about p, and the bit can rule out a partition only with probability 1-p.\n\nThe edit has three parts:\n- **Rank by p(1-p).** Rank both the exact 4-gram list and the exact 8-gram list by c\u00b7(N\u2212c) instead of by c.\n- **Lower the stop threshold to 0.9.** The very frequent grams that the new ranking leaves out then go to the stop-list. This keeps them out of the Bloom filter, where they would only raise its load.\n- **Drop the 8-gram minimum-frequency rule.** The ranking already demotes rare 8-grams, so the separate cut-off is no longer needed.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:42:58.554691",
+  "llm_cost": 0.075208,
+  "llm_model": "claude-opus-5-5"
+}

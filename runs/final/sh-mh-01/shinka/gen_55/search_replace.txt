@@ -1,0 +1,50 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+Each partition picks its own number of hash functions (1-3) for the residual 4-gram Bloom filter, from its actual element count and bit budget (k≈ln2·m/n). It stores k in a one-byte header, so may_contain probes the right number of bits. Soundness is unchanged, because every inserted gram sets all k of its probed bits. Sparse partitions get lower false-positive rates.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return bmb, b8, (total - bmb - b8) * 8
+=======
+    return bmb, b8, (total - bmb - b8 - 1) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+        positions = ((codes * np.uint64(C1)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(bm, bitorder="little").tobytes()
+=======
+    bits = np.zeros(size, dtype=bool)
+    k = 1
+    if len(codes):
+        k = int(max(1, min(3, round(0.693 * size / len(codes)))))
+        for j in range(k):
+            hv = (codes * np.uint64(C1)) ^ (codes * np.uint64(C8)) * np.uint64(j)
+            positions = (hv >> np.uint64(32)) % np.uint64(size)
+            bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(bm, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dmap, d8map, (bmb, b8, size) = _CACHE[shared]
+=======
+    stop, dmap, d8map, (bmb, b8, size) = _CACHE[shared]
+    k = summary[0]
+    summary = memoryview(summary)[1:]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        position = (((code * C1) & M64) >> 32) % size
+        if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+            return False
+=======
+        a = (code * C1) & M64
+        b = (code * C8) & M64
+        for j in range(k):
+            position = (((a ^ ((b * j) & M64)) & M64) >> 32) % size
+            if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

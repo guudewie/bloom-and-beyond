@@ -1,0 +1,19 @@
+Idea: add a second filter section using 5-grams or position info? Simpler targeted improvement: the dictionary bitmap for frequent grams is exact. Use the Bloom part for remaining grams but check query 4-grams more fully — already done. Another cheap gain: case where common grams are wasted. Raise DICT_CAP to cover more mid-frequency grams (counts ≥ 5%): exact bits cost 1 bit/gram per partition, vs Bloom where they'd occupy bits anyway. A gram present in fraction p costs ~1 bit in dictionary vs in Bloom contributing p·(bits). Dictionary is efficient when p > ~ fill-related threshold; with ~50k bits and ~? distinct grams per partition, Bloom costs per gram ~ a fraction of a bit. Exact bit worth it if p is high (>~0.2). Lowering threshold risks. Instead, try raising THRESHOLD of stop-list to 0.97, moving 90-97% grams into dict (cheap, gives pruning on common queries). Shared grows little (stop list shrinks, dict grows). Also lower cap to keep total bits sensible: dict entries with count≥0.2 likely exceed 16000 already; cap keeps top. Since sorting by highest count, including 0.9-0.97 would push out lower ones; raise cap to 20000.
+
+<NAME>
+stop97_dict20k</NAME>
+
+<DESCRIPTION>Shrink stop-list to grams in ≥97% partitions, moving 90-97% grams into the exact dictionary bitmap (helps common queries); raise dict cap to 20000.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+DICT_CAP = 16000
+=======
+DICT_CAP = 20000
+>>>>>>> REPLACE
+</DIFF>

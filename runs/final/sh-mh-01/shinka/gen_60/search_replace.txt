@@ -1,0 +1,26 @@
+<NAME>
+stop095_step8</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. It keeps the current structure (exact bitmap, 8-gram bitmap and Bloom filter) and changes three settings:
+
+- **Stop-list threshold 0.95.** The 0.9 run scored better on absent, rare and medium queries. The 0.99 run scored better on common queries. 0.95 sits between the two.
+- **Sampling step 8 instead of 10.** More training partitions give better frequency estimates for choosing the stop-list and the exact-bitmap grams.
+- **Exact bitmap of 25,000 grams instead of 23,000.** More of the frequent grams move out of the overloaded Bloom filter. Each costs a fixed 1 bit and gives an exact answer.
+
+Memory risk: with step 8, `train()` keeps about 866 per-partition unique arrays and concatenates them all at once. This is lower than step 6 would need, but I have not measured the peak memory.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+STEP8 = 20
+STOP_FRAC = 0.99
+M4 = 23000
+=======
+STEP = 8
+STEP8 = 20
+STOP_FRAC = 0.95
+M4 = 25000
+>>>>>>> REPLACE
+</DIFF>

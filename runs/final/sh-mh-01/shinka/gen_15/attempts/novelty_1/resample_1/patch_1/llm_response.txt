@@ -1,0 +1,24 @@
+<NAME>
+stop99_exact30k</NAME>
+
+<DESCRIPTION>
+This is a parameter retune of the hybrid design, not a new structure. The two settings come from the two earlier versions plus a guess:
+
+- **Stop-list threshold back to 99%.** The 0.99 version scored best overall (0.5286 against 0.5223) and was clearly better on common queries.
+- **Exact bitmap enlarged from 20,000 to 30,000 grams.** I have not measured how many distinct 4-grams a partition has. My rough estimate is that, after the exact bitmap takes the frequent ones, the hashed Bloom part is heavily filled. If so, mid-frequency grams lose most of their pruning power to false positives. Giving the next 10,000 most frequent grams a dedicated, collision-free bit should help medium and common queries.
+
+**The trade-off.**
+- The exact bitmap grows to 3,750 bytes, which leaves roughly 2,470 bytes for the Bloom part.
+- The Bloom part handles the rare grams, which drive pruning for absent queries. With less space it fills further, so absent-query pruning may drop. Whether the gain on medium and common queries outweighs that is untested.
+- The shared summary grows by about 40 KB. That costs roughly 6 more bytes of budget per partition, which is small.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_FRAC = 0.9
+M = 22000
+=======
+STOP_FRAC = 0.99
+M = 30000
+>>>>>>> REPLACE
+</DIFF>

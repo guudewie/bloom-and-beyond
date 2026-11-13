@@ -1,0 +1,60 @@
+<NAME>
+adaptive_k_bloom_stop90</NAME>
+
+<DESCRIPTION>
+Each partition picks its own number of hash functions for the Bloom filter over the remaining 4-grams: k = round((m/n)·ln2), limited to 1–4, where n is how many 4-grams go into the filter and m is its size in bits. k is stored in a header byte. Partitions with few remaining 4-grams then get a lower false-positive rate, and the rest keep k=1. The stop-list threshold goes back to 0.9, the best variant seen so far (0.5515 against 0.5451 now).
+
+Soundness is unchanged: build and may_contain compute the same k probes from the stored k, so a 4-gram present in the text always finds its bits set.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_FRAC = 0.99
+=======
+STOP_FRAC = 0.9
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return eb, e8, (total - eb - e8) * 8
+=======
+    return eb, e8, (total - eb - e8 - 1) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bbits = np.zeros(bsize, dtype=bool)
+    pos = ((rest * np.uint64(MUL)) >> np.uint64(32)) % np.uint64(bsize)
+    bbits[pos.astype(np.int64)] = True
+    return (np.packbits(ebits, bitorder="little").tobytes()
+            + np.packbits(bits8, bitorder="little").tobytes()
+=======
+    bbits = np.zeros(bsize, dtype=bool)
+    n = max(len(rest), 1)
+    k = int(min(4, max(1, round(bsize / n * 0.6931))))
+    h = rest * np.uint64(MUL)
+    h1 = h >> np.uint64(32)
+    h2 = (h & np.uint64(0xFFFFFFFF)) | np.uint64(1)
+    for i in range(k):
+        pos = (h1 + np.uint64(i) * h2) % np.uint64(bsize)
+        bbits[pos.astype(np.int64)] = True
+    return (np.packbits(ebits, bitorder="little").tobytes()
+            + np.packbits(bits8, bitorder="little").tobytes()
+            + bytes([k])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    base = eb + e8
+=======
+    k = summary[eb + e8]
+    base = eb + e8 + 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            p = (((code * MUL) & M64) >> 32) % bsize
+            if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                return False
+=======
+            h = (code * MUL) & M64
+            h1 = h >> 32
+            h2 = (h & 0xFFFFFFFF) | 1
+            for t in range(k):
+                p = ((h1 + t * h2) & M64) % bsize
+                if not (summary[base + (p >> 3)] >> (p & 7)) & 1:
+                    return False
+>>>>>>> REPLACE
+</DIFF>

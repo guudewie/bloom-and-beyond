@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 8,
+  "patch_name": "exact_6gram_bits",
+  "patch_description": "Adds exact presence bits for the 4,000 most frequent 6-grams, excluding those found in more than 80% of partitions. train() learns this list and stores it in the shared summary. A frequent 6-gram crowds the hashed filter and has no exact bit in the current program. With its own bit it gives an exact answer. This should help 6-byte medium and common queries, and longer queries that contain such 6-grams. M8 drops to 4,000 to pay for the space. The duplicated 8-gram loop in may_contain is removed.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:01:32.957647",
+  "llm_cost": 0.110216,
+  "llm_model": "claude-opus-5-5"
+}

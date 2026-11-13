@@ -1,0 +1,29 @@
+<NAME>
+rebalance_dict_bloom</NAME>
+
+<DESCRIPTION>
+This is a parameter guess, not a new design, and I have no measurement showing it helps.
+
+The two exact bitmaps cost 20,000 + 8,000 bits, about 3.5 KB of each summary. That leaves only about 2.7 KB for the one-hash Bloom filter over the rarer 4-grams. My rough estimate is that this filter is around 75% full. That would explain why absent queries fell from 81% to 69% pruned, compared with the earlier program that had no 8-gram dictionary.
+
+The change trims both dictionaries to their most frequent entries:
+- 4-gram dictionary: 20,000 to 17,000 entries.
+- 8-gram dictionary: 8,000 to 6,000 entries.
+
+This frees about 600 bytes for the Bloom filter and also shrinks the shared summary. The aim is to recover absent/rare pruning while keeping most of the gain on common queries.
+
+Soundness is unchanged: the filter still answers False only when a 4-gram or 8-gram of the query is recorded as missing from the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_CAP = 20000
+=======
+DICT_CAP = 17000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+D8_CAP = 8000
+=======
+D8_CAP = 6000
+>>>>>>> REPLACE
+</DIFF>

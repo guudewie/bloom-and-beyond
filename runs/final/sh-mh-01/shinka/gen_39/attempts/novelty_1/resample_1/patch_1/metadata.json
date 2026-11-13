@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "more_6gram_dict",
+  "patch_description": "This is an untested parameter tweak, not a new design.\n\nAdding the 6-gram dictionary raised the 10- and 16-byte medium and common scores. It also lowered the absent scores, because the 6-gram bits take space from the Bloom filter. The combined score went up slightly overall, which suggests the 6-grams carry information about order that 4-grams lack.\n\nThe change enlarges the 6-gram dictionary from 5,000 to 7,000 entries and lowers its minimum frequency from 5% to 3% of sampled partitions, so it covers more mid-frequency 6-grams. The expected gain is in medium and common queries. The risk is a further loss in the absent groups, since the Bloom filter shrinks again. Only the combined score will show which effect wins.\n\nSoundness should be unaffected. Each dictionary 6-gram gets an exact bit for whether it occurs in the partition, so a cleared bit is a proof of absence.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:50:56.867022",
+  "llm_cost": 0.060692,
+  "llm_model": "claude-opus-5-5"
+}

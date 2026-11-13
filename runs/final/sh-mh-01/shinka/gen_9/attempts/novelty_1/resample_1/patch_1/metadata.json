@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_dictionary_bitmap",
+  "patch_description": "This is an untested parameter guess, not a new design. It only changes two constants.\n\n**What changes.** The program has an exact bitmap for frequent 4-grams; I widen it:\n- `DICT_LOW` drops from 0.2 to 0.15, so 4-grams found in at least 15% of partitions (instead of 20%) qualify for the bitmap.\n- `DICT_CAP` rises from 16,000 to 20,000, so up to 20,000 such 4-grams get a bit.\n\n**Why it might help.** The Bloom filter appears heavily saturated: an estimated roughly 78% of its bits are set, so a missing 4-gram is caught only about 22% of the time. A 4-gram moved into the bitmap is answered exactly instead. Moving it also takes it out of the Bloom filter, which lowers the filter's fill and helps the 4-grams that stay there.\n\n**What it costs.**\n- The bitmap grows by about 500 bytes per partition.\n- The shared summary grows by about 16 KB, which costs about 2 more bytes per partition.\n\n**Uncertainty.** I have not measured the fill or simulated the trade-off. The score could go either way:\n- If saturation is as estimated, the exact answers and lower fill should beat the smaller filter, and the bitmap bits should prune medium and common queries better.\n- If not, the roughly 500 bytes taken from the Bloom filter could cost more than the bitmap gains.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:37:11.409027",
+  "llm_cost": 0.058456,
+  "llm_model": "claude-opus-5-5"
+}

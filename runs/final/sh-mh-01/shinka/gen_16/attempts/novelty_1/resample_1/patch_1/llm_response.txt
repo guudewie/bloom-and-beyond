@@ -1,0 +1,16 @@
+Let me propose adding longer n-grams (e.g., 8-grams hashed) into the Bloom part? That costs space. Instead a modest, safe tweak: query side also check 5-grams? Not stored.
+
+A cheaper improvement: the exact bitmap covers top-M frequent grams. Increasing M shifts more grams into exact bits (no false positives). The Bloom part has ~bsize bits = (6235-2500)*8 ≈ 30k bits for remaining grams; partitions have maybe 40k+ distinct 4-grams, so the Bloom is saturated. Moving more grams to exact helps if the per-gram cost (1 bit each partition + 4 bytes shared/6926) beats. Prior: M=22000 with STOP 0.9 scored 0.522, M=20000 with 0.99 scored 0.529. Try M=26000 with 0.99. Shared grows ~24KB → +4 bytes charge. Reasonable.
+
+<NAME>
+larger_exact_set</NAME>
+
+<DESCRIPTION>Increase the exact-bitmap set of frequent 4-grams from 20000 to 26000, moving more grams out of the saturated Bloom filter into collision-free exact bits.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 20000
+=======
+M = 26000
+>>>>>>> REPLACE
+</DIFF>

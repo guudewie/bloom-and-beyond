@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mixed_4gram_8gram_exact_rebalanced",
+  "patch_description": "This change keeps the 4-gram filter and adds a learned table of frequent 8-grams with one exact bit each. It then shifts the bit budget between the two tables.\n\n**Why 8-grams.** An 8-gram records adjacency that 4-grams lose. For example, \"the Batt\" and \"attle of\" are each common, but their 8-gram combinations have mid-range frequency. One exact bit per frequent 8-gram therefore prunes long common and medium queries.\n\n**What the earlier attempt showed.** The prior version had 18k exact 4-grams and 8k exact 8-grams. It scored 0.544:\n- 16-byte common queries improved from 0.245 to 0.481.\n- 6-byte queries got worse, because the hashed 4-gram filter and the exact 4-gram list were squeezed.\n\n**The new split.** I move the budget toward 4-grams: 23k exact 4-grams and 6k exact 8-grams. This should recover most of the short-query loss while keeping much of the long-query gain.\n\n**Soundness.** Every check is a necessary condition:\n- An exact bit is set for each listed gram present in the partition.\n- The hashed 4-gram bits are set for every unlisted, non-stop 4-gram.\n- A 4-gram on the stop list is skipped rather than used to rule anything out.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:43:02.989019",
+  "llm_cost": 0.133076,
+  "llm_model": "claude-opus-5-5"
+}

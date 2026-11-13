@@ -1,0 +1,25 @@
+<NAME>
+stop90_exact22k</NAME>
+
+<DESCRIPTION>
+Spend the exact-bitmap bits on more useful 4-grams. Grams found in at least 90% of partitions can almost never rule a partition out, yet each one takes a bit of the exact bitmap. This edit makes two setting changes:
+- **Stop-list threshold, 0.99 → 0.9:** grams in at least 90% of partitions go to the stop-list.
+- **Exact bitmap size, M = 20,000 → 22,000:** the exact bitmap then covers the next most frequent grams, those in roughly the middle frequency band, where one bit carries the most information.
+
+The bitmap grows by 2,000 bits (250 bytes), leaving that much less space for the Bloom filter. This is a guess, not a measured improvement: it may help medium and common queries, and the smaller Bloom filter may cost a little on rare queries.
+
+Soundness does not change:
+- Stop-listed grams are skipped and never used to rule a partition out.
+- Exact-bitmap grams are set whenever the partition contains them.
+- All other grams go into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_FRAC = 0.99
+M = 20000
+=======
+STOP_FRAC = 0.9
+M = 22000
+>>>>>>> REPLACE
+</DIFF>

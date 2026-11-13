@@ -1,0 +1,127 @@
+<NAME>
+add_hashed_8gram_dict</NAME>
+
+<DESCRIPTION>
+The change adds a third learned dictionary of hashed 8-grams to the current 4-gram and 6-gram scheme. The aim is to raise pruning for common and long queries.
+
+**Why.** In the earlier 8-gram program, pruning for common queries rose a lot (16/common from 0.23 to 0.46). The 4/6-gram scheme is stronger on absent and rare queries. Combining both should keep most of each gain.
+
+**What is added.** `train()` samples every 40th partition. It keeps 8-gram hashes that occur in between 3% and 90% of the sampled partitions, up to 6000 of them. Each partition summary gets one exact bit per kept hash.
+
+**Funding the new bits.** The bits are paid for by trimming the other dictionaries:
+- `CAP4` goes from 24000 to 20000.
+- `CAP6` goes from 5000 to 4000.
+
+**Soundness.** A hash's bit is set whenever any 8-gram of the partition maps to that hash. So a query is only rejected when one of its own 8-gram hashes is absent from the partition, and no partition containing the query can be skipped.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CAP4 = 24000
+CAP6 = 5000
+=======
+CAP4 = 20000
+CAP6 = 4000
+CAP8 = 6000
+STEP8 = 40
+C8 = 0xC2B2AE3D27D4EB4F
+MASK = (1 << 64) - 1
+
+
+def h8_of(data):
+    c = codes_of(data, 8)
+    return ((c * np.uint64(C8)) >> np.uint64(32)).astype(np.uint32)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    s = 0
+    for i, text in enumerate(partitions):
+        if i % STEP:
+            continue
+=======
+    s = 0
+    s8 = []
+    for i, text in enumerate(partitions):
+        if i % STEP8 == 0:
+            s8.append(np.unique(h8_of(text)))
+        if i % STEP:
+            continue
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(dg), len(d6)], dtype="<u4").tobytes()
+    return (head + stop.astype("<u4").tobytes() + dg.astype("<u4").tobytes()
+            + d6.astype("<u8").tobytes())
+=======
+    h, hc = np.unique(np.concatenate(s8), return_counts=True)
+    n8 = len(s8)
+    m = (hc >= max(2, math.ceil(0.03 * n8))) & (hc <= 0.90 * n8)
+    h, hc = h[m], hc[m]
+    if len(h) > CAP8:
+        h = np.sort(h[np.argsort(-hc, kind="stable")[:CAP8]])
+    head = np.array([len(stop), len(dg), len(d6), len(h)], dtype="<u4").tobytes()
+    return (head + stop.astype("<u4").tobytes() + dg.astype("<u4").tobytes()
+            + d6.astype("<u8").tobytes() + h.astype("<u4").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        z = np.zeros(0, np.uint64)
+        return z, z, z
+    ns, n4, n6 = (int(x) for x in np.frombuffer(shared[:12], dtype="<u4"))
+    o = 12
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    d4 = np.frombuffer(shared[o:o + 4 * n4], dtype="<u4").astype(np.uint64); o += 4 * n4
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64)
+    return stop, d4, d6
+=======
+        z = np.zeros(0, np.uint64)
+        return z, z, z, z
+    ns, n4, n6, n8 = (int(x) for x in np.frombuffer(shared[:16], dtype="<u4"))
+    o = 16
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    d4 = np.frombuffer(shared[o:o + 4 * n4], dtype="<u4").astype(np.uint64); o += 4 * n4
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64); o += 8 * n6
+    d8 = np.frombuffer(shared[o:o + 4 * n8], dtype="<u4").astype(np.uint64)
+    return stop, d4, d6, d8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, d4, d6 = _parse(shared)
+    bmb, size = _sizes(shared, len(d4) + len(d6))
+=======
+    stop, d4, d6, d8 = _parse(shared)
+    bmb, size = _sizes(shared, len(d4) + len(d6) + len(d8))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        bm[len(d4) + a6[h6]] = True
+=======
+        bm[len(d4) + a6[h6]] = True
+    if len(d8):
+        hs = np.unique(h8_of(text)).astype(np.uint64)
+        k8, a8 = _member(d8, hs)
+        bm[len(d4) + len(d6) + a8[k8]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        stop, d4, d6 = _parse(shared)
+        n4 = len(d4)
+        _CACHE[shared] = (frozenset(stop.tolist()),
+                          {c: i for i, c in enumerate(d4.tolist())},
+                          {c: i + n4 for i, c in enumerate(d6.tolist())},
+                          _sizes(shared, n4 + len(d6)))
+    stop, m4, m6, (bmb, size) = _CACHE[shared]
+    L = len(query)
+=======
+        stop, d4, d6, d8 = _parse(shared)
+        n4 = len(d4)
+        o8 = n4 + len(d6)
+        _CACHE[shared] = (frozenset(stop.tolist()),
+                          {c: i for i, c in enumerate(d4.tolist())},
+                          {c: i + n4 for i, c in enumerate(d6.tolist())},
+                          _sizes(shared, o8 + len(d8)),
+                          {c: i + o8 for i, c in enumerate(d8.tolist())})
+    stop, m4, m6, (bmb, size), m8 = _CACHE[shared]
+    L = len(query)
+    if m8:
+        for i in range(L - 7):
+            code = int.from_bytes(query[i:i + 8], "little")
+            idx = m8.get(((code * C8) & MASK) >> 32)
+            if idx is not None and not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

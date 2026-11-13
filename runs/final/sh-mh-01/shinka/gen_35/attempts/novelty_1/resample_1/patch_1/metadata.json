@@ -1,0 +1,14 @@
+{
+  "generation": 35,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "crossover_4g8g_balanced",
+  "patch_description": "This keeps the inspiration's design: a stop-list, an exact 4-gram bitmap, an exact 8-gram bitmap, and a hashed bitmap for the remaining 4-grams. It rebalances the budget with M4=26000 and M8=5000, so short queries regain some of the current program's strength while long and common queries keep the 8-gram gains. These values have not been run yet.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:48:40.841406",
+  "llm_cost": 0.111572,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 27,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_exact_dictionary",
+  "patch_description": "Move more mid-frequency 4-grams, those in 12-97% of partitions, into the exact per-partition bitmap, up to 28,000 grams. Each of these grams costs one bit per partition with no false positives. In the hashed Bloom part, the same grams would add load and raise the false-positive rate for the rarer grams that can actually rule a partition out.\n\nThis is a parameter change (dictionary threshold and cap), not a new design, so the gain is uncertain. Nothing changes for soundness.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:45:10.251172",
+  "llm_cost": 0.062932,
+  "llm_model": "claude-opus-5-5"
+}

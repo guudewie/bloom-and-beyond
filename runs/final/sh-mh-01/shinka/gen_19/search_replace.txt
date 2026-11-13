@@ -1,0 +1,26 @@
+<NAME>
+rebalance_dict_caps</NAME>
+
+<DESCRIPTION>
+This is a parameter rebalance only; it does not change the design.
+
+The 6-gram dictionary changed scores in both directions:
+- **Gains:** it helped common and medium queries.
+- **Losses:** it took about 1.1 KB from the Bloom filter. Absent queries fell from about 81% pruned to 68% at 6 bytes, and from 88% to 80% at 10 bytes.
+
+The proposed rebalance has two parts:
+- **6-gram dictionary:** cut the cap from 9,000 to 5,000 entries. Because the current code keeps the 6-grams nearest 50% frequency, the ones kept are still the most informative.
+- **4-gram dictionary:** cut the cap from 15,000 to 13,000 entries. These dictionary bits mostly cover 4-grams near the 20% frequency floor, which rule out few partitions.
+
+The freed bytes go back to the Bloom filter, which should recover absent and rare pruning while keeping most of the common-query gain. The shared summary also shrinks, which leaves a few more bytes per partition. I have not run this, so the trade-off between the groups is an expectation, not a measured result.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CAP4 = 15000
+CAP6 = 9000
+=======
+CAP4 = 13000
+CAP6 = 5000
+>>>>>>> REPLACE
+</DIFF>

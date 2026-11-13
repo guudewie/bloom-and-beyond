@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "casefold_grams",
+  "patch_description": "Fold ASCII letters to lower case before taking 4-grams, both in train/build and in the query. This stays sound: if the query occurs in the text, its folded form occurs in the folded text. Folding merges case variants of the same 4-gram, which cuts the number of distinct grams per partition. Fewer grams mean a lower fill rate in the saturated bitmap. That should raise the per-gram miss probability more than it costs in lost selectivity, since queries rarely differ from the text only by case.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:36:11.086170",
+  "llm_cost": 0.056036,
+  "llm_model": "claude-opus-5-5"
+}

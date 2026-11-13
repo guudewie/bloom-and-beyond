@@ -1,0 +1,39 @@
+<NAME>
+variance_ranked_exact_lists</NAME>
+
+<DESCRIPTION>
+The exact bitmaps currently hold the most frequent grams below the stop threshold. Many of these occur in more than 95% of partitions, so their bits are almost always 1 and almost never let a partition be skipped.
+
+The pruning value of an exact bit is roughly p(1-p), where p is the share of partitions containing the gram. This is because a query contains a gram with probability about p, and the bit can rule out a partition only with probability 1-p.
+
+The edit has three parts:
+- **Rank by p(1-p).** Rank both the exact 4-gram list and the exact 8-gram list by c·(N−c) instead of by c.
+- **Lower the stop threshold to 0.9.** The very frequent grams that the new ranking leaves out then go to the stop-list. This keeps them out of the Bloom filter, where they would only raise its load.
+- **Drop the 8-gram minimum-frequency rule.** The ranking already demotes rare 8-grams, so the separate cut-off is no longer needed.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_FRAC = 0.99
+=======
+STOP_FRAC = 0.90
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    order = np.argsort(-c2, kind="stable")[:M4]
+=======
+    n4 = len(s4)
+    sc = c2.astype(np.float64) * (n4 - c2.astype(np.float64))
+    order = np.argsort(-sc, kind="stable")[:M4]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    keep = c8 >= max(1, math.ceil(MIN8 * max(1, (6926 + STEP8 - 1) // STEP8)))
+    g8, c8 = g8[keep], c8[keep]
+    o8 = np.argsort(-c8, kind="stable")[:M8]
+=======
+    ns8 = len(range(0, 6926, STEP8))
+    keep = c8 >= 2
+    g8, c8 = g8[keep], c8[keep]
+    sc8 = c8.astype(np.float64) * (ns8 - c8.astype(np.float64))
+    o8 = np.argsort(-sc8, kind="stable")[:M8]
+>>>>>>> REPLACE
+</DIFF>

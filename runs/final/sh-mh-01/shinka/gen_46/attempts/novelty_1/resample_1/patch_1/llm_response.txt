@@ -1,0 +1,23 @@
+<NAME>
+d6_most_frequent
+</NAME>
+
+<DESCRIPTION>
+The 6-gram dictionary is currently filled with the 6-grams whose partition frequency is closest to 50%. That choice coincides with the drop in the 10- and 16-byte common-query scores against the earlier programs, whose 8-gram dictionaries kept the most frequent grams. This edit makes the 6-gram dictionary keep the most frequent 6-grams, up to 90% partition frequency (previously 85%).
+
+Common queries (in over 20% of partitions) are made of frequent long grams, and those grams are what can prove such a query absent from the remaining partitions.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+HIGH6 = 0.85
+=======
+HIGH6 = 0.90
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            sc = np.abs(cc / s - 0.5)
+            c6 = c6[np.argsort(sc, kind="stable")[:CAP6]]
+=======
+            c6 = c6[np.argsort(-cc, kind="stable")[:CAP6]]
+>>>>>>> REPLACE
+</DIFF>

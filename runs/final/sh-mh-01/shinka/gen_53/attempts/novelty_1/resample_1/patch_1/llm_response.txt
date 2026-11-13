@@ -1,0 +1,131 @@
+<NAME>
+add_hashed_8gram_dictionary
+</NAME>
+
+<DESCRIPTION>
+The summary gains a third dictionary: a trained list of hashed 8-grams that occur in 3-90% of partitions, with one exact bit each.
+
+- **Why it should help.** In an earlier program, an 8-gram dictionary like this raised the common 10- and 16-byte cells a lot (0.19 to 0.37 and 0.23 to 0.46). The current program's 6-gram dictionary is better on 6-byte queries. Combining both should keep the 6-byte gains and add the gains on the longer queries.
+- **Why it stays sound.** For each dictionary entry, a partition sets the bit whenever any of its own 8-grams hashes to that entry's value. A query 8-gram whose hash is a dictionary entry is therefore always set in every partition that contains that 8-gram.
+- **Cost.** About 6,000 bits (750 bytes) move from the Bloom filter to the exact bitmap. The shared summary grows by about 24 KB, which takes about 4 more bytes from each partition's budget.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CONST = 0x9E3779B97F4A7C15
+=======
+CONST = 0x9E3779B97F4A7C15
+C8 = 0xC2B2AE3D27D4EB4F
+MASK = (1 << 64) - 1
+STEP8 = 40
+D8_LOW = 0.03
+D8_HIGH = 0.90
+D8_CAP = 6000
+
+
+def h8_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 7, 0)
+    c = np.zeros(w, dtype=np.uint64)
+    for j in range(8):
+        c |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return ((c * np.uint64(C8)) >> np.uint64(32)).astype(np.uint32)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    s = 0
+    for i, text in enumerate(partitions):
+        if i % STEP:
+            continue
+=======
+    s = 0
+    s8 = []
+    for i, text in enumerate(partitions):
+        if i % STEP8 == 0:
+            s8.append(np.unique(h8_of(text)))
+        if i % STEP:
+            continue
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        d6 = np.sort(c6).astype(np.uint64)
+    head = np.array([len(stop), len(dg), len(d6)], dtype="<u4").tobytes()
+    return (head + stop.astype("<u4").tobytes() + dg.astype("<u4").tobytes()
+            + d6.astype("<u8").tobytes())
+=======
+        d6 = np.sort(c6).astype(np.uint64)
+    if s8:
+        h, hc = np.unique(np.concatenate(s8), return_counts=True)
+        n8 = len(s8)
+        m = (hc >= max(2, math.ceil(D8_LOW * n8))) & (hc <= D8_HIGH * n8)
+        h, hc = h[m], hc[m]
+        if len(h) > D8_CAP:
+            h = np.sort(h[np.argsort(-hc, kind="stable")[:D8_CAP]])
+    else:
+        h = np.zeros(0, np.uint32)
+    head = np.array([len(stop), len(dg), len(d6), len(h)], dtype="<u4").tobytes()
+    return (head + stop.astype("<u4").tobytes() + dg.astype("<u4").tobytes()
+            + d6.astype("<u8").tobytes() + h.astype("<u4").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        z = np.zeros(0, np.uint64)
+        return z, z, z
+    ns, n4, n6 = (int(x) for x in np.frombuffer(shared[:12], dtype="<u4"))
+    o = 12
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    d4 = np.frombuffer(shared[o:o + 4 * n4], dtype="<u4").astype(np.uint64); o += 4 * n4
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64)
+    return stop, d4, d6
+=======
+        z = np.zeros(0, np.uint64)
+        return z, z, z, z
+    ns, n4, n6, n8 = (int(x) for x in np.frombuffer(shared[:16], dtype="<u4"))
+    o = 16
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64); o += 4 * ns
+    d4 = np.frombuffer(shared[o:o + 4 * n4], dtype="<u4").astype(np.uint64); o += 4 * n4
+    d6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64); o += 8 * n6
+    d8 = np.frombuffer(shared[o:o + 4 * n8], dtype="<u4").astype(np.uint64)
+    return stop, d4, d6, d8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, d4, d6 = _parse(shared)
+    bmb, size = _sizes(shared, len(d4) + len(d6))
+=======
+    stop, d4, d6, d8 = _parse(shared)
+    bmb, size = _sizes(shared, len(d4) + len(d6) + len(d8))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        bm[len(d4) + a6[h6]] = True
+=======
+        bm[len(d4) + a6[h6]] = True
+    if len(d8):
+        hs = np.unique(h8_of(text)).astype(np.uint64)
+        k8, a8 = _member(d8, hs)
+        bm[len(d4) + len(d6) + a8[k8]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        stop, d4, d6 = _parse(shared)
+        n4 = len(d4)
+        _CACHE[shared] = (frozenset(stop.tolist()),
+                          {c: i for i, c in enumerate(d4.tolist())},
+                          {c: i + n4 for i, c in enumerate(d6.tolist())},
+                          _sizes(shared, n4 + len(d6)))
+    stop, m4, m6, (bmb, size) = _CACHE[shared]
+    L = len(query)
+=======
+        stop, d4, d6, d8 = _parse(shared)
+        n4 = len(d4)
+        n46 = n4 + len(d6)
+        _CACHE[shared] = (frozenset(stop.tolist()),
+                          {c: i for i, c in enumerate(d4.tolist())},
+                          {c: i + n4 for i, c in enumerate(d6.tolist())},
+                          _sizes(shared, n46 + len(d8)),
+                          {c: i + n46 for i, c in enumerate(d8.tolist())})
+    stop, m4, m6, (bmb, size), m8 = _CACHE[shared]
+    L = len(query)
+    if m8:
+        for i in range(L - 7):
+            code = int.from_bytes(query[i:i + 8], "little")
+            idx = m8.get(((code * C8) & MASK) >> 32)
+            if idx is not None and not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

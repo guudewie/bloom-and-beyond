@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "add_8gram_dictionary_bits",
+  "patch_description": "Add a second dictionary of hashed 8-grams to the current fast program. The 8-grams are those found in 3\u201390% of partitions, capped at the 8,000 most frequent. Each partition summary gets one exact bit per dictionary 8-gram.\n\nWhy this should help: 4-grams record which pieces occur but not their order. Many medium and common queries consist entirely of frequent 4-grams, so the 4-gram filter cannot rule them out. Their 8-grams are much more selective. The earlier program that used this idea did better on 10/16-byte medium and common queries.\n\nSoundness: a dictionary bit is set whenever the 8-gram's hash occurs in the partition. A query 8-gram whose hash is in the dictionary but whose bit is clear therefore proves the query absent. Hash collisions can only cause false positives, never wrong skips.\n\nSpeed: the 8-gram bits go in the same exact bitmap as the 4-gram dictionary bits, so the cached per-query bit list stays as fast as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:52:27.933632",
+  "llm_cost": 0.097828,
+  "llm_model": "claude-opus-5-5"
+}

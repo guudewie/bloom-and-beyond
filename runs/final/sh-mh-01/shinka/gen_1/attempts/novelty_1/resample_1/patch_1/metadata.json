@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rarity_minimizer_bloom",
+  "patch_description": "The filter now stores only the rarest 4-gram of each run of three consecutive 4-grams, instead of every 4-gram. Rarity comes from a document-frequency table that train() learns: 65,536 hashed buckets, one byte each, about 65 KB shared, which costs 10 bytes per partition.\n\n**What is stored.** Each 4-gram gets a key: its quantized document frequency, then a bijective 32-bit mix of the gram. Two different grams never share a key, so the minimum of any window identifies one specific gram. For every window of 3 consecutive 4-grams (6 bytes of text), build inserts the gram with the smallest key into a 1-hash Bloom filter.\n\n**Why it is sound.** Suppose the query occurs in the partition. Each window of 3 grams inside the query is also a window of the text. Its minimum is a function of its grams alone, so build inserted exactly that gram. may_contain therefore checks, for every 3-gram window of the query, that the window's minimum is in the filter. Queries shorter than 6 bytes answer True.\n\n**Why it should prune more.**\n- Common grams are almost never a window minimum, so the filter drops them without a hard stop-list.\n- About half as many grams are inserted, so the filter is sparser and has fewer false positives.\n- The gram each check tests is the rarest, most discriminating one in its window.\n- The check also encodes some local order: a gram must be the minimum of its 6-byte context, which is stricter than merely occurring somewhere.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:35:12.541807",
+  "llm_cost": 0.109484,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 59,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 8,
+  "patch_name": "add_6gram_dictionary",
+  "patch_description": "Add a learned dictionary of medium-frequency 6-grams, each with one exact bit per partition, the same way the program already handles 8-grams. The dictionary holds hashed 6-grams found in 3\u201390% of the training sample.\n\n**Why it should help.** A 6-byte query is a single 6-gram. When that 6-gram is in the dictionary, its bit answers the query exactly, up to rare 32-bit hash collisions. It no longer depends on three separately colliding 4-gram tests. This should help most the medium and common 6-byte queries, which score lowest now. Longer queries also gain 6-gram order information.\n\n**Soundness.** It is unchanged. `build()` sets a dictionary bit whenever any 6-gram in the text hashes to that entry. So a query is rejected only if none of the partition's 6-grams has the query 6-gram's hash, which means the query is absent.\n\n**Space trade-off.** I cut the 8-gram cap from 8,000 to 5,000 and give the 6-gram dictionary 5,000 entries. That leaves the Bloom filter's space roughly unchanged, apart from about 3 bytes per partition charged for the larger shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:02:01.291719",
+  "llm_cost": 0.117696,
+  "llm_model": "claude-opus-5-5"
+}

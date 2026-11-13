@@ -1,0 +1,14 @@
+<NAME>
+smaller_d6_dict</NAME>
+
+<DESCRIPTION>
+The 6-gram dictionary helped the medium and common queries, but it took Bloom-filter space and cost a lot on absent and rare queries. I shrink CAP6 from 9000 to 4000 to balance the two. That returns about 625 bytes to the Bloom filter, which lowers its fill rate, while keeping the 6-grams nearest 50% frequency, the most selective ones. The change only resizes the dictionary, so soundness is unaffected.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CAP6 = 9000
+=======
+CAP6 = 4000
+>>>>>>> REPLACE
+</DIFF>

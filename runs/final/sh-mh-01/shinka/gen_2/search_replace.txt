@@ -1,0 +1,138 @@
+<NAME>
+exact_bitmap_for_frequent_grams</NAME>
+
+<DESCRIPTION>
+**Idea.** Split the 4-grams by how many partitions contain them, and record each kind in the cheaper form.
+
+- **Mid-frequency 4-grams go in an exact bitmap.** A gram found in about 20–90% of partitions gets its own bit, indexed by its position in a dictionary that `train()` learns and stores in the shared summary. That bit costs exactly 1 bit per partition. In the Bloom filter the same gram costs more, adds load, and causes false positives on common and medium queries, which currently prune only 6–37%.
+- **Rarer grams stay in a Bloom filter.** It uses the remaining bytes of the summary.
+- **Grams in at least 90% of partitions stay on the stop-list.** They rule nothing out, so they are not recorded.
+
+**Shared summary.** Grams are stored as `uint32`, since a 4-gram fits in 32 bits, which halves its size. The dictionary is capped at 16,000 grams (a 2,000-byte bitmap). If more grams qualify, the most frequent ones are kept.
+
+**Soundness.**
+- Every gram that is not stopped is recorded, either in the bitmap (exactly) or in the Bloom filter, so a gram present in a partition is never reported absent.
+- Queries shorter than 4 bytes always return True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+DICT_LOW = 0.2
+DICT_CAP = 16000
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)).astype(np.uint32)
+               for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    s = len(sampled)
+    stopm = counts >= math.ceil(THRESHOLD * s)
+    dm = (~stopm) & (counts >= math.ceil(DICT_LOW * s))
+    dg, dc = grams[dm], counts[dm]
+    if len(dg) > DICT_CAP:
+        order = np.argsort(-dc, kind="stable")[:DICT_CAP]
+        dg = np.sort(dg[order])
+    stop = grams[stopm]
+    return (np.array([len(stop)], dtype="<u4").tobytes()
+            + stop.astype("<u4").tobytes() + dg.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    ns = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    arr = np.frombuffer(shared[4:], dtype="<u4").astype(np.uint64)
+    return arr[:ns], arr[ns:]
+
+
+def _sizes(shared, ndict):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    bmb = (ndict + 7) // 8
+    return bmb, (total - bmb) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, dg = _parse(shared)
+    bmb, size = _sizes(shared, len(dg))
+    codes = np.unique(codes_of(text))
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bm = np.zeros(bmb * 8, dtype=bool)
+    if len(dg):
+        at = np.minimum(np.searchsorted(dg, codes), len(dg) - 1)
+        hit = dg[at] == codes
+        bm[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(bm, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_CACHE = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _CACHE:
+        stop, dg = _parse(shared)
+        _CACHE[shared] = (frozenset(stop.tolist()),
+                          {c: i for i, c in enumerate(dg.tolist())},
+                          _sizes(shared, len(dg)))
+    stop, dmap, (bmb, size) = _CACHE[shared]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        idx = dmap.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[bmb + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

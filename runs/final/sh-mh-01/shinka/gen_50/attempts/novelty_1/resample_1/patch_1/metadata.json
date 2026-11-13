@@ -1,0 +1,14 @@
+{
+  "generation": 50,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 7,
+  "patch_name": "add_hashed_8gram_dict",
+  "patch_description": "The change adds a third learned dictionary of hashed 8-grams to the current 4-gram and 6-gram scheme. The aim is to raise pruning for common and long queries.\n\n**Why.** In the earlier 8-gram program, pruning for common queries rose a lot (16/common from 0.23 to 0.46). The 4/6-gram scheme is stronger on absent and rare queries. Combining both should keep most of each gain.\n\n**What is added.** `train()` samples every 40th partition. It keeps 8-gram hashes that occur in between 3% and 90% of the sampled partitions, up to 6000 of them. Each partition summary gets one exact bit per kept hash.\n\n**Funding the new bits.** The bits are paid for by trimming the other dictionaries:\n- `CAP4` goes from 24000 to 20000.\n- `CAP6` goes from 5000 to 4000.\n\n**Soundness.** A hash's bit is set whenever any 8-gram of the partition maps to that hash. So a query is only rejected when one of its own 8-gram hashes is absent from the partition, and no partition containing the query can be skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:56:51.818044",
+  "llm_cost": 0.09994,
+  "llm_model": "claude-opus-5-5"
+}

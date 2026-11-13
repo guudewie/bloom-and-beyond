@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "adaptive_k_bloom_stop90",
+  "patch_description": "Each partition picks its own number of hash functions for the Bloom filter over the remaining 4-grams: k = round((m/n)\u00b7ln2), limited to 1\u20134, where n is how many 4-grams go into the filter and m is its size in bits. k is stored in a header byte. Partitions with few remaining 4-grams then get a lower false-positive rate, and the rest keep k=1. The stop-list threshold goes back to 0.9, the best variant seen so far (0.5515 against 0.5451 now).\n\nSoundness is unchanged: build and may_contain compute the same k probes from the stored k, so a 4-gram present in the text always finds its bits set.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T16:56:20.464404",
+  "llm_cost": 0.082332,
+  "llm_model": "claude-opus-5-5"
+}
