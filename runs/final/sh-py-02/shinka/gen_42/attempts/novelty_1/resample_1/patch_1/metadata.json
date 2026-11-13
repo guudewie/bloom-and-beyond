@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "gram_dictionaries_4_and_6_exact_bitmaps",
+  "patch_description": "The summary keeps the 4-gram Bloom filter and its stop-list, and adds exact per-partition bitmaps over two dictionaries that train() learns:\n- **4-gram dictionary:** frequent 4-grams, as in the prior programs.\n- **6-gram dictionary (new):** 8,000 mid-frequency 6-grams, stored exactly as 48-bit integers in the shared summary.\n\n**Why this helps.** Medium and common queries are mostly made of common 4-grams, and those 4-grams appear separately in many partitions. A 6-gram fixes the order of six bytes, so it rules out partitions where the query's pieces only occur apart. Its partition bit is exact, so a 0 proves absence with no false positives. The dictionary costs one bit per entry per partition (1,000 bytes) plus about 7 bytes each of the shared charge.\n\n**Training memory.** Counting 6-grams would not fit in memory, so train() works in chunks of the sampled partitions. Within each chunk it drops 6-grams that occur only once, then merges the weighted counts across chunks. Counts that are underestimated this way only affect which 6-grams get chosen, never soundness.\n\n**Soundness.** Dictionary lookups compare the exact gram, so a query gram can never test another gram's bit. A query shorter than 6 bytes simply skips the 6-gram check.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:04:38.466893",
+  "llm_cost": 0.13006,
+  "llm_model": "claude-opus-5-5"
+}

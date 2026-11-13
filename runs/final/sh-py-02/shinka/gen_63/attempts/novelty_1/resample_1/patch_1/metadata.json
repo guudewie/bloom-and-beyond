@@ -1,0 +1,14 @@
+{
+  "generation": 63,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_d6_dict",
+  "patch_description": "The design stays the same: a 4-gram stop-list, an exact-bit dictionary of mid-frequency 4-grams, an exact-bit dictionary of 6-grams, and a sampled multi-hash Bloom filter for the rest. The only change is the 6-gram dictionary: it grows to 8,000 grams in the 5\u201380% frequency band, ranked by closeness to 50% frequency. Exact 6-gram bits record adjacency that 4-grams miss, which should improve pruning for medium-selectivity queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:14:33.528382",
+  "llm_cost": 0.124536,
+  "llm_model": "claude-opus-5-5"
+}

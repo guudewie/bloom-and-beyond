@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "add_6gram_dict_small",
+  "patch_description": "Add a learned dictionary of 3,000 6-grams that each occur in 10-90% of partitions, preferring those nearest 50%, plus an exact per-partition bitmap over them. This captures some order information that 4-grams lose, which mainly helps medium and common queries. The current Bloom filter with optimal k stays unchanged. The earlier 6,000-entry version cost too many bytes, so this uses half as many.\n\nSoundness: every gram of the query that is in the dictionary is checked against its exact bit, which build sets for every dictionary gram present in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:10:43.943773",
+  "llm_cost": 0.103368,
+  "llm_model": "claude-opus-5-5"
+}

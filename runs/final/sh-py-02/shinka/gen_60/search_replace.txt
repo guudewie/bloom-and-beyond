@@ -1,0 +1,16 @@
+<NAME>dict6_more_bits</NAME>
+<DESCRIPTION>
+Grow the exact-bit dictionary of 6-grams from 5,000 to 8,000 entries and widen its frequency band from 0.15–0.9 to 0.1–0.95. These dictionary bits are exact: a partition has its bit set only if it contains that 6-gram, so they add no hash false positives. 6-grams with mid-range frequency let may_contain rule out partitions for medium and common queries. The extra bits cost about 375 bytes per summary, plus roughly 3 bytes per partition of shared-summary charge, both taken from the hashed Bloom part.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+M6 = 5000
+=======
+M6 = 8000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k6 = (f6 >= 0.15) & (f6 <= 0.9)
+=======
+    k6 = (f6 >= 0.1) & (f6 <= 0.95)
+>>>>>>> REPLACE
+</DIFF>

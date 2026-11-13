@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "The Bloom part now chooses its own number of hash functions in each partition. build counts the n-grams that go into the Bloom filter (n) and sets k = round(m/n \u00b7 ln2), clamped to 1..3. It stores k in a leading byte, which costs one byte of the Bloom area.\n\nThe motivation is that partitions differ in how many non-dictionary 4-grams they have. Sparse partitions get a lower false-positive rate with more hashes. Dense partitions keep k=1.\n\nIt stays sound: may_contain reads k from the summary and checks exactly the bits that build set.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:56:00.629133",
+  "llm_cost": 0.073308,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "optimal_k_subsample",
+  "patch_description": "The residual 4-gram Bloom filter is heavily overloaded with one hash function. This edit stores two header bytes, the hash count k and the sampling threshold t. build picks k and t per partition to minimise the expected false-positive rate, and inserts only the hash-selected fraction t/256 of the residual 4-grams. Unselected grams are never tested, so the filter stays sound.\n\nThe earlier version of this idea in the first prior program helped absent and rare queries. The 6-gram dictionary of the current program still helps common queries, so the two should combine.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:12:17.719354",
+  "llm_cost": 0.079344,
+  "llm_model": "claude-opus-5-5"
+}

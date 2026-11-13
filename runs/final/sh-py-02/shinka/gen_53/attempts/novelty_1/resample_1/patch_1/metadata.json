@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_subsample_dict",
+  "patch_description": "The current program uses 4-grams, a 0.99 stop-list, a 20,000-entry exact dictionary at frequency \u2265 0.2, and a 1-hash Bloom filter. This version adds load-adaptive subsampling of the Bloom codes, capping the load at about 1 code per bit with a hash selector stored in a header byte. It also lowers the dictionary threshold to 0.1 with up to 24,000 entries, and drops the 6-gram dictionary that hurt the absent and rare groups.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:08:59.923467",
+  "llm_cost": 0.091368,
+  "llm_model": "claude-opus-5-5"
+}

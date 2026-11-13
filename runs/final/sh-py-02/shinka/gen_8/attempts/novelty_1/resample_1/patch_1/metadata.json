@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wide_explicit_dictionary_u32",
+  "patch_description": "This builds on the current program's hybrid design. The shared summary holds a learned dictionary of frequent 4-grams. Each partition stores one exact bit per dictionary gram, which costs no false positives. All other 4-grams go into a Bloom filter. I have not run this version, so the gains below are expected, not measured.\n\nThe new step is a cheaper encoding of the dictionary. A 4-gram fits in 32 bits, so the dictionary is stored as uint32 instead of uint64. That halves its cost in shared bytes, so the dictionary can double to 16,384 grams for roughly the same shared size (about 64 KB, charging about 7 bytes per partition). The frequency floor drops to 5% so the extra slots can be filled.\n\nWhy this should help:\n- **Fewer collisions in the Bloom filter.** Many more mid-frequency grams, the ones that crowd the filter most, move into exact bits. Fewer, rarer grams remain in the filter, so its false positives should drop.\n- **Better medium and common queries.** Those queries are made mostly of mid-frequency grams, which now get exact answers.\n\nSoundness is kept: every 4-gram of the text is recorded either in its exact dictionary bit or in the Bloom filter. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:51:06.089697",
+  "llm_cost": 0.074212,
+  "llm_model": "claude-opus-5-5"
+}

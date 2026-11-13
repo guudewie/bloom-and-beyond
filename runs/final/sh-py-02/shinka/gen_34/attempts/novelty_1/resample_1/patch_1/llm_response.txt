@@ -1,0 +1,158 @@
+<NAME>
+stoplist_adaptive_k</NAME>
+
+<DESCRIPTION>
+This combines the two best earlier variants and slightly enlarges the dictionary. I expect a small gain over 0.8242; it is not a new design.
+
+- **Stop-list.** 4-grams found in at least 99% of sampled partitions are no longer stored anywhere, and queries ignore them. They rule nothing out, and dropping them saves dictionary bits.
+- **Bigger dictionary.** It now holds up to 22,000 grams with frequency of at least 18%, up from 20,000 at 20%.
+- **Adaptive hash count.** Each partition picks one or two hash functions for its Bloom filter, depending on how many grams fill it.
+
+Soundness is kept:
+- A stop-list gram is skipped only in the query; the query's other grams are still checked.
+- Every gram that is neither in the stop-list nor in the dictionary goes into the Bloom filter with the same k that `may_contain` uses.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 24576
+FREQ = 0.25
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    keep = counts >= math.ceil(FREQ * len(sampled))
+    grams, counts = grams[keep], counts[keep]
+    order = np.argsort(-counts, kind="stable")[:M]
+    return np.sort(grams[order]).astype("<u4").tobytes()
+
+
+def _sizes(shared):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    nd = len(shared) // 4
+    mb = (nd + 7) // 8
+    return nd, mb, (total - mb) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    nd, mb, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(mb * 8, dtype=bool)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        hit = stop[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_STOP_SETS = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+    stop = _STOP_SETS[shared]
+    nd, mb, size = _sizes(shared)
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[mb + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+M = 22000
+FREQ = 0.18
+STOPF = 0.99
+CONSTANTS2 = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F)
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    stopm = counts >= math.ceil(STOPF * len(sampled))
+    stopg = np.sort(grams[stopm])
+    keep = (counts >= math.ceil(FREQ * len(sampled))) & ~stopm
+    grams, counts = grams[keep], counts[keep]
+    order = np.argsort(-counts, kind="stable")[:M]
+    d = np.sort(grams[order])
+    return (np.array([len(d)], dtype="<u4").tobytes() + d.astype("<u4").tobytes()
+            + stopg.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    d = np.frombuffer(shared[4:4 + 4 * nd], dtype="<u4").astype(np.uint64)
+    s = np.frombuffer(shared[4 + 4 * nd:], dtype="<u4").astype(np.uint64)
+    return d, s
+
+
+def _sizes(shared):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    mb = (nd + 7) // 8
+    return nd, mb, (total - mb) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    nd, mb, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop, sl = _parse(shared)
+    if len(sl) and len(codes):
+        at = np.minimum(np.searchsorted(sl, codes), len(sl) - 1)
+        codes = codes[sl[at] != codes]
+    dbits = np.zeros(mb * 8, dtype=bool)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        hit = stop[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    k = 2 if len(codes) < 0.45 * size else 1
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS2[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (bytes([k]) + np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+
+
+_STOP_SETS = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        d, s = _parse(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(d.tolist())}, frozenset(s.tolist()),
+                              _sizes(shared))
+    stop, sl, (nd, mb, size) = _STOP_SETS[shared]
+    k = summary[0]
+    base = 1 + mb
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in sl:
+            continue
+        idx = stop.get(code)
+        if idx is not None:
+            if not (summary[1 + (idx >> 3)] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS2[:k]:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

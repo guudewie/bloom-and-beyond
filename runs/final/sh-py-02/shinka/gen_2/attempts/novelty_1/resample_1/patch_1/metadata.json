@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "frequent_gram_bitmap",
+  "patch_description": "Frequent 4-grams waste space in the Bloom filter and raise its false-positive rate. Training now learns a dictionary of the 4-grams found in 25% to 99% of sampled partitions, keeping at most 16,000 of them.\n\nEach partition summary stores an exact presence bitmap over that dictionary, one bit per dictionary gram. The rest of the budget is a 1-hash Bloom filter over the remaining, rarer grams, which now carries a lower load.\n\n- **Common grams:** they get exact answers instead of Bloom approximations. This should help the medium and common queries, which are made of such grams.\n- **Rare grams:** they see fewer collisions in the Bloom filter.\n- **Shared summary:** grams are stored as uint32, about 64 KB in total, which costs about 7 bytes per partition.\n\nSoundness is unchanged:\n- Stop-listed grams are skipped.\n- Dictionary grams are checked exactly against the bitmap.\n- All other grams are always inserted into the Bloom filter.\n- Queries shorter than 4 bytes have no grams and return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:39.274962",
+  "llm_cost": 0.08792,
+  "llm_model": "claude-opus-5-5"
+}

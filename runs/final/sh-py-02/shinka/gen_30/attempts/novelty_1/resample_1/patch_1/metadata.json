@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "drop_5gram_bigger_dict",
+  "patch_description": "This edit makes two changes; their combined effect is untested.\n\n1. **Remove the 5-gram extension.** The extension adds 5-grams that start with a stop-listed 4-gram, which loads the tail Bloom filter further. The comparable variant without the extension scored slightly higher (0.824 against 0.8206).\n\n2. **Grow the exact-bit dictionary.** I lower its frequency floor from 20% to 10% of the sampled partitions and raise its cap from 20,000 to 28,000 4-grams. A 4-gram that occurs in many partitions costs exactly one bit in the dictionary and never collides. In the saturated Bloom filter, the same 4-gram raises the false positives of every rare 4-gram. Moving more frequent grams into exact bits should unload the filter. That would help the absent and rare cells, which depend on the rare 4-grams the filter holds.\n\nThe cost is about 4 more bytes of summary budget, because the shared summary grows by 32 KB.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:58:43.166823",
+  "llm_cost": 0.065648,
+  "llm_model": "claude-opus-5-5"
+}

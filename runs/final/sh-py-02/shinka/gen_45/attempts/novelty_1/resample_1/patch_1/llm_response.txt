@@ -1,0 +1,20 @@
+<NAME>
+revert_dict_params</NAME>
+
+<DESCRIPTION>
+Restore the dictionary settings of the best prior program: LOW 0.2 and MAXD 20000. That version scored 0.8242; the current one, with LOW 0.1 and MAXD 26000, scores 0.8225.
+
+The larger dictionary costs about 3 bytes more of shared-summary charge per partition, plus about 750 bytes of dictionary bits in each summary. That shrinks the Bloom filter, and absent-query pruning fell noticeably (6/absent from 84.6% to 82.1%), more than the medium cells gained.
+
+This change only undoes the regression back to the measured best. It adds no new idea: the order limitation and the overloaded filter remain unaddressed.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.1
+MAXD = 26000
+=======
+LOW = 0.2
+MAXD = 20000
+>>>>>>> REPLACE
+</DIFF>

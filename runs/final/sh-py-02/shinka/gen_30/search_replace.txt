@@ -1,0 +1,46 @@
+<NAME>
+drop_5gram_bigger_dict</NAME>
+
+<DESCRIPTION>
+This edit makes two changes; their combined effect is untested.
+
+1. **Remove the 5-gram extension.** The extension adds 5-grams that start with a stop-listed 4-gram, which loads the tail Bloom filter further. The comparable variant without the extension scored slightly higher (0.824 against 0.8206).
+
+2. **Grow the exact-bit dictionary.** I lower its frequency floor from 20% to 10% of the sampled partitions and raise its cap from 20,000 to 28,000 4-grams. A 4-gram that occurs in many partitions costs exactly one bit in the dictionary and never collides. In the saturated Bloom filter, the same 4-gram raises the false positives of every rare 4-gram. Moving more frequent grams into exact bits should unload the filter. That would help the absent and rare cells, which depend on the rare 4-grams the filter holds.
+
+The cost is about 4 more bytes of summary budget, because the shared summary grows by 32 KB.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.2
+MAXD = 20000
+=======
+LOW = 0.1
+MAXD = 28000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if len(stop) and len(text) >= 5:
+        c5 = np.unique(grams(text, 5))
+        pre = c5 & np.uint64(0xFFFFFFFF)
+        m, _ = _member(stop, pre)
+        e = c5[m]
+        pos = ((e * np.uint64(C2)) >> np.uint64(32)) % np.uint64(size)
+        bits[pos.astype(np.int64)] = True
+    return (
+=======
+    return (
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        if code in stop:
+            if i + 5 <= L:
+                c5 = int.from_bytes(query[i:i + 5], "little")
+                p = (((c5 * C2) & M64) >> 32) % size
+                if not (summary[dbytes + (p >> 3)] >> (p & 7)) & 1:
+                    return False
+            continue
+=======
+        if code in stop:
+            continue
+>>>>>>> REPLACE
+</DIFF>

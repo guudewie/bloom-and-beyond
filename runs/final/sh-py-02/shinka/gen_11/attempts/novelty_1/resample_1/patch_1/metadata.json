@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "bigger_u4_dictionary",
+  "patch_description": "Store dictionary 4-grams as u4 (halving shared cost) and enlarge the exact-bitmap dictionary to 32768 grams with a lower frequency threshold, extending the trend seen in prior runs.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:52:07.755603",
+  "llm_cost": 0.053476,
+  "llm_model": "claude-opus-5-5"
+}

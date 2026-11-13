@@ -1,0 +1,122 @@
+Add the 6-gram bitmap from the best prior program to the current one: a shared dictionary of up to 4000 mid-frequency 6-grams, with one bit per 6-gram in each summary. The best prior program scored 0.83 with this, against 0.82 now. A 6-gram checks byte order across 6 bytes, which 4-grams cannot, so it should help the medium and common cells.
+
+<NAME>
+add_6gram_bitmap</NAME>
+
+<DESCRIPTION>
+Add a dictionary of 4000 6-grams found in 15-90% of sampled partitions, preferring those nearest 50%, with one bitmap bit each per partition. This combines the best prior program's 6-gram component with the current tuning (M=22000, FREQ=0.18, adaptive k).
+
+Soundness:
+- A bit is set only when the 6-gram occurs in the partition.
+- may_contain checks only 6-grams that lie entirely inside the query, so a query present in the partition never has a cleared bit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+=======
+    sampled = []
+    s6 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+        if i % 20 == 0:
+            s6.append(np.unique(codes6(text)))
+    g6, c6 = np.unique(np.concatenate(s6), return_counts=True)
+    f6 = c6 / max(1, len(s6))
+    del s6
+    k6 = (f6 >= 0.15) & (f6 <= 0.9)
+    g6, f6 = g6[k6], f6[k6]
+    g6 = np.sort(g6[np.argsort(np.abs(f6 - 0.5), kind="stable")[:M6]])
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.array([len(d)], dtype="<u4").tobytes() + d.astype("<u4").tobytes()
+            + stopg.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    d = np.frombuffer(shared[4:4 + 4 * nd], dtype="<u4").astype(np.uint64)
+    s = np.frombuffer(shared[4 + 4 * nd:], dtype="<u4").astype(np.uint64)
+    return d, s
+
+
+def _sizes(shared):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    mb = (nd + 7) // 8
+    return nd, mb, (total - mb) * 8
+=======
+    return (np.array([len(d), len(g6)], dtype="<u4").tobytes() + d.astype("<u4").tobytes()
+            + g6.astype("<u8").tobytes() + stopg.astype("<u4").tobytes())
+
+
+M6 = 4000
+
+
+def codes6(data):
+    buf = np.frombuffer(data, dtype=np.uint8)
+    w = max(len(buf) - 5, 0)
+    c = np.zeros(w, dtype=np.uint64)
+    for j in range(6):
+        c |= buf[j:j + w].astype(np.uint64) << np.uint64(8 * j)
+    return c
+
+
+def _parse(shared):
+    nd, n6 = (int(x) for x in np.frombuffer(shared[:8], dtype="<u4"))
+    d = np.frombuffer(shared[8:8 + 4 * nd], dtype="<u4").astype(np.uint64)
+    o = 8 + 4 * nd
+    g6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64)
+    s = np.frombuffer(shared[o + 8 * n6:], dtype="<u4").astype(np.uint64)
+    return d, s, g6
+
+
+def _sizes(shared):
+    nd, n6 = (int(x) for x in np.frombuffer(shared[:8], dtype="<u4"))
+    mb6 = (n6 + 7) // 8
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - 1 - mb6
+    mb = (nd + 7) // 8
+    return nd, mb + mb6, (total - mb) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, sl = _parse(shared)
+=======
+    stop, sl, g6 = _parse(shared)
+    mb6 = (len(g6) + 7) // 8
+    b6 = np.zeros(mb6 * 8, dtype=bool)
+    if len(g6):
+        c6 = np.unique(codes6(text))
+        if len(c6):
+            at = np.minimum(np.searchsorted(g6, c6), len(g6) - 1)
+            hit = g6[at] == c6
+            b6[at[hit]] = True
+    mb = mb - mb6
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (bytes([k]) + np.packbits(dbits, bitorder="little").tobytes()
+=======
+    return (bytes([k]) + np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(b6, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        d, s = _parse(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(d.tolist())}, frozenset(s.tolist()),
+                              _sizes(shared))
+    stop, sl, (nd, mb, size) = _STOP_SETS[shared]
+    k = summary[0]
+=======
+        d, s, g6 = _parse(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(d.tolist())}, frozenset(s.tolist()),
+                              _sizes(shared), {c: i for i, c in enumerate(g6.tolist())},
+                              1 + (len(d) + 7) // 8)
+    stop, sl, (nd, mb, size), d6, o6 = _STOP_SETS[shared]
+    for i in range(len(query) - 5):
+        idx = d6.get(int.from_bytes(query[i:i + 6], "little"))
+        if idx is not None and not (summary[o6 + (idx >> 3)] >> (idx & 7)) & 1:
+            return False
+    k = summary[0]
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "rare_5gram_bloom",
+  "patch_description": "Keep the exact bitmap over the shared dictionary of frequent 4-grams. Replace the Bloom filter over the remaining 4-grams with one over 5-grams: a 5-gram goes in if at least one of its two 4-grams is outside the dictionary. Over the same bits, this adds order information around the rare 4-grams.\n\n**Why it is sound.** Suppose a query occurs in the partition and contains a 5-gram with a non-dictionary 4-gram. That 5-gram occurs in the partition, and it was inserted. Every dictionary 4-gram of the query is still checked exactly in the bitmap.\n\n**Edge case.** A query shorter than 5 bytes is never checked against the Bloom. A non-dictionary 4-gram in it just passes, which is safe.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:54:41.683034",
+  "llm_cost": 0.075128,
+  "llm_model": "claude-opus-5-5"
+}

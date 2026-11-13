@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "frequent_6gram_dictionary",
+  "patch_description": "The weakest cells are medium and common queries. There the 4-gram filter fails on order: every 4-gram of the query occurs somewhere in the partition, but the query itself does not.\n\nThis edit adds an exact dictionary of frequent 6-grams to the shared summary. It takes up to 4,000 6-grams that occur in 15\u201390% of the sampled partitions, ranked by closeness to 50% frequency, where an exact bit gives the most information. Each partition stores one exact bit per dictionary entry, about 500 bytes. A query whose 6-gram is in the dictionary but whose bit is unset is proven absent.\n\nCommon 6-byte queries are themselves frequent 6-grams, so a query in the dictionary is answered exactly when its bit is clear. Medium queries also gain the order information that 4-grams lack. The cost is about 500 bytes of the Bloom filter plus about 4 extra bytes per summary for the larger shared summary. I expect this to cost a little on the absent cells and to gain on medium and common.\n\nSoundness: an entry is skipped only when the exact 6-gram, compared as a full 48-bit code, is absent from the partition. The 6-gram counting samples every 20th partition to bound memory.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:58:53.622529",
+  "llm_cost": 0.114436,
+  "llm_model": "claude-opus-5-5"
+}

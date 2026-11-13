@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "add_6gram_bitmap",
+  "patch_description": "Add a dictionary of 4000 6-grams found in 15-90% of sampled partitions, preferring those nearest 50%, with one bitmap bit each per partition. This combines the best prior program's 6-gram component with the current tuning (M=22000, FREQ=0.18, adaptive k).\n\nSoundness:\n- A bit is set only when the 6-gram occurs in the partition.\n- may_contain checks only 6-grams that lie entirely inside the query, so a query present in the partition never has a cleared bit.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:06:26.630305",
+  "llm_cost": 0.0885,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stop_prefix_5gram_extension",
+  "patch_description": "The design is the same as before: a stop-list, a dictionary bitmap for frequent 4-grams and a Bloom filter for the rare tail. The change is that 4-grams on the stop-list, which rule nothing out, are extended to 5-grams, and those 5-grams go into the tail filter. This restores discrimination for common text patterns. may_contain applies the same rule: it checks a query 5-gram only when its 4-gram prefix is on the stop-list, so answers stay sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:53:22.491902",
+  "llm_cost": 0.088888,
+  "llm_model": "claude-opus-5-5"
+}

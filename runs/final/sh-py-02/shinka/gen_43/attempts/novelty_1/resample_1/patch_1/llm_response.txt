@@ -1,0 +1,20 @@
+<NAME>
+bigger_dictionaries</NAME>
+
+<DESCRIPTION>
+Grow both exact dictionaries: up to 20,000 4-grams (frequency floor lowered from 0.15 to 0.10) and up to 7,000 mid-frequency 6-grams. A dictionary entry costs exactly one bit per partition and has no collisions. A Bloom filter, by contrast, gives false positives that rise with its load. Moving more of the frequent 4-grams out of the Bloom filter lowers its load, and the extra 6-gram bits record order information that 4-grams cannot. The cost is about 4 more bytes of shared-summary charge per partition plus 1.5 KB of extra bitmap per summary; I expect the reduced Bloom load to outweigh this. Soundness is unchanged, because every 4-gram of a partition is still recorded either in the dictionary or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 16384
+FREQ = 0.15
+STOPF = 0.99
+M6 = 5000
+=======
+M = 20000
+FREQ = 0.10
+STOPF = 0.99
+M6 = 7000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,37 @@
+<NAME>
+u4_dict_bigger
+</NAME>
+
+<DESCRIPTION>
+Each 4-gram fits in 32 bits, so the shared dictionary of frequent 4-grams is stored as uint32 instead of uint64. That halves its cost. The saved bytes go to a larger dictionary: M rises from 16,384 to 24,576 grams and FREQ drops from 0.35 to 0.3. More frequent grams then get an exact one-bit-per-partition slot instead of filling up the Bloom filter. The answers stay sound: a gram is checked either through its exact bit or through the Bloom filter, and both record every gram present in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 16384
+FREQ = 0.35
+=======
+M = 24576
+FREQ = 0.3
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.sort(grams[order]).astype("<u8").tobytes()
+=======
+    return np.sort(grams[order]).astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    nd = len(shared) // 8
+=======
+    nd = len(shared) // 4
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+=======
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+=======
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+>>>>>>> REPLACE
+</DIFF>

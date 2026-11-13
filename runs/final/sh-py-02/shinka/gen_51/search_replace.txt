@@ -1,0 +1,30 @@
+<NAME>
+revert_m6_4000</NAME>
+
+<DESCRIPTION>
+This edit reverts the 6-gram bitmap to the settings of the best earlier program. Doubling the bitmap from 4,000 to 8,000 bits cost about 1 KB of Bloom-filter space. That raised Bloom false positives for the rare 4-grams and lowered the absent and rare scores, more than it helped the common groups.
+
+The edit restores:
+- 4,000 6-grams in the bitmap;
+- frequency band 0.15–0.9;
+- 6-grams ranked by closeness to 0.5 partition frequency.
+
+The earlier program scored 0.8315 with these settings, against 0.827 now.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M6 = 8000
+=======
+M6 = 4000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k6 = (f6 >= 0.12) & (f6 <= 0.85)
+    g6, f6 = g6[k6], f6[k6]
+    g6 = np.sort(g6[np.argsort(np.abs(f6 - 0.45), kind="stable")[:M6]])
+=======
+    k6 = (f6 >= 0.15) & (f6 <= 0.9)
+    g6, f6 = g6[k6], f6[k6]
+    g6 = np.sort(g6[np.argsort(np.abs(f6 - 0.5), kind="stable")[:M6]])
+>>>>>>> REPLACE
+</DIFF>

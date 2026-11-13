@@ -1,0 +1,14 @@
+{
+  "generation": 65,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "d6_midfreq_selection",
+  "patch_description": "Select the 6-gram dictionary by closeness to 50% partition frequency, with the range set to 0.1\u20130.9 and `D6_MAX` raised to 8000.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:14:23.389202",
+  "llm_cost": 0.065252,
+  "llm_model": "claude-opus-5-5"
+}

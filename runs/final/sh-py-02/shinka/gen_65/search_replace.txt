@@ -1,0 +1,31 @@
+Clamp the 6-gram dictionary to frequencies between 0.1 and 0.9, and when it is larger than the cap, keep the 6-grams closest to 50% frequency instead of the most frequent ones.
+
+**Reasoning.** A bit set for an entry that appears in fraction p of partitions rules out a share (1-p) of partitions, but only for queries that contain that entry. Very frequent 6-grams rarely rule anything out. Choosing entries near 50% frequency balances how often a query hits them against how many partitions they eliminate. The second prior program used this rule and scored slightly higher on several 6- and 10-byte cells.
+
+**Size.** I also raise `D6_MAX` to 8000. That adds about 375 bytes per summary and 24 KB to the shared summary, which takes roughly 3 bytes of budget from every partition. The Bloom filter still keeps about 4.5 KB per summary.
+
+Soundness is unaffected: only which 6-grams go into the dictionary changes, not how they are checked.
+
+<NAME>
+d6_midfreq_selection</NAME>
+
+<DESCRIPTION>
+Select the 6-gram dictionary by closeness to 50% partition frequency, with the range set to 0.1–0.9 and `D6_MAX` raised to 8000.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+D6_LOW = 0.08
+D6_HIGH = 0.95
+D6_MAX = 5000
+=======
+D6_LOW = 0.1
+D6_HIGH = 0.9
+D6_MAX = 8000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            ug = ug[np.argsort(-uc, kind="stable")[:D6_MAX]]
+=======
+            ug = ug[np.argsort(np.abs(uc / n6 - 0.5), kind="stable")[:D6_MAX]]
+>>>>>>> REPLACE
+</DIFF>

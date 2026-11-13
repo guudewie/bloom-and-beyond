@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "The per-partition Bloom filter is heavily saturated, which drives most of the false positives. Moderately frequent 4-grams (in roughly 10-20% of partitions) add load to that filter in many partitions. Giving them exact slots in the shared dictionary bitmap takes them out of the Bloom filter. Those bits cannot collide, so the remaining filter gets less full.\n\nThe change is to lower LOW from 0.2 to 0.1 and raise MAXD from 20,000 to 28,000. The cost is about 1 KB more of dictionary bits per summary and a larger shared summary.\n\nThis is a parameter retune of my own: I have not estimated that the saved Bloom load outweighs the smaller filter, so the score effect is untested. It does not change soundness, because an exact bit is set whenever its 4-gram occurs in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:03:00.561491",
+  "llm_cost": 0.055472,
+  "llm_model": "claude-opus-5-5"
+}

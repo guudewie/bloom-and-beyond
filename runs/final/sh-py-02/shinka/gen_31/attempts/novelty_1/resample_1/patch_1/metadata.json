@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stopgram_5gram_order",
+  "patch_description": "The stop-list grams (in at least 99% of partitions) currently rule nothing out. This change adds order information about them: each 5-gram whose two overlapping 4-grams are both stop-list grams is inserted into the existing Bloom filter, tagged so it cannot collide with 4-gram keys. may_contain checks those 5-grams for the query. This can prove a query absent when it is built from very common pieces in an order the partition never uses, which is aimed at the common and medium groups.\n\nOnly a few distinct stop\u00d7stop 5-grams should exist per partition, so the filter should stay nearly as sparse as now; I have not measured this. Soundness is unaffected: any 5-gram in the text that meets the condition is inserted, so a real occurrence always finds its bits set.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:59:45.006054",
+  "llm_cost": 0.073512,
+  "llm_model": "claude-opus-5-5"
+}

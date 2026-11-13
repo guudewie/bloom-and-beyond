@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "revert_m6_and_kmax4",
+  "patch_description": "The current program scores 0.826, below the earlier 0.8315. It differs from the earlier program in three settings: 5,000 instead of 4,000 6-grams, a frequency window of 0.12\u20130.85 instead of 0.15\u20130.9, and selection around frequency 0.45 instead of 0.5. This edit restores the earlier values:\n- M6 = 4000;\n- frequency window 0.15\u20130.9;\n- 6-grams chosen by closeness to frequency 0.5.\n\nIt also raises the cap on the number of Bloom hash functions from 3 to 4, which lowers false positives for partitions with few leftover 4-grams. This change is low-risk:\n- k is still chosen per partition and stored in the summary.\n- may_contain reads it from the summary, so this stays sound.\n- A fourth hash constant is added to support it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:06:33.341331",
+  "llm_cost": 0.060436,
+  "llm_model": "claude-opus-5-5"
+}

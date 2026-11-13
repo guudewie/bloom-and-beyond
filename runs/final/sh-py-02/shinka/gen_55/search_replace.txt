@@ -1,0 +1,12 @@
+<NAME>
+more_mid_6grams</NAME>
+<DESCRIPTION>
+Medium and common queries score lowest. The exact bitmap of 6-grams found in 15-90% of partitions targets them most directly: every bit is exact and roughly balanced. Doubling it to 8,000 entries costs about 500 bytes of the residual Bloom filter for rare 4-grams. The trade is untested; whether it pays off depends on the next score.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+M6 = 4000
+=======
+M6 = 8000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,25 @@
+<NAME>
+d6_balanced_selection</NAME>
+
+<DESCRIPTION>
+This change alters which 6-grams go into the shared 6-gram dictionary. It is a small tuning step, not a new design.
+
+At present the program keeps the 8,000 most frequent eligible 6-grams. The change instead keeps the 6-grams whose partition frequency is closest to 50%.
+
+A presence bit is most informative when it is set in about half the partitions, so balanced 6-grams should rule out more partitions per bit.
+
+The evidence for this is weak:
+- A previous program used this balanced selection and scored 0.832.
+- The current program, which selects by frequency, scores 0.830.
+- Those two programs also differ in other settings, so the 0.002 gap cannot be credited to this choice alone.
+
+Expect a gain of at most about that size, and possibly none.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+            ug = ug[np.argsort(-uc, kind="stable")[:D6_MAX]]
+=======
+            ug = ug[np.argsort(np.abs(uc / n6 - 0.5), kind="stable")[:D6_MAX]]
+>>>>>>> REPLACE
+</DIFF>

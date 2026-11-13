@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_bloom_dict",
+  "patch_description": "Stop-list plus a shared dictionary of mid-frequency 4-grams (an exact bitmap per partition) plus a Bloom filter for the remaining n-grams. Each partition picks its own number of hash functions k from its leftover n-gram count, using the false-positive rate formula, and stores k in the first summary byte. This adds no subsampling, so every leftover n-gram is still checked and the summary stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:57:08.001720",
+  "llm_cost": 0.085864,
+  "llm_model": "claude-opus-5-5"
+}

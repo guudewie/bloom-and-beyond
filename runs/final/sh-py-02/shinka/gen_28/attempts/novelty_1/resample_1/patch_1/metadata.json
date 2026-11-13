@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_tuned",
+  "patch_description": "This is a small parameter retune of the current hybrid summary, not a new design. I have not run it, so I don't know whether it scores higher; any gain is likely to be marginal.\n\nThe structure is unchanged:\n- **Stop-list.** 4-grams found in at least 99% of sampled partitions are stored in the shared summary and ignored, because they rule nothing out.\n- **Exact bitmap.** A shared dictionary of frequent 4-grams gets one exact bit per gram in each summary, so these grams cause no false positives.\n- **Bloom filter.** The remaining rare grams go into a Bloom filter that uses 2 hash functions when it is sparse and 1 otherwise.\n\nThe change enlarges the exact-bitmap dictionary slightly, from 20,000 to 22,000 grams, and lowers its admission threshold from 20% to 17% of sampled partitions. The aim is to move more mid-frequency grams out of the saturated Bloom filter, which should cut false positives for medium and common queries.\n\nThe evidence for this direction is thin. Among the runs shown, 20,000 grams at 20% with a stop-list scored 0.8242, while 24,576 grams at 25% without one scored 0.8228. That suggests the setting is sensitive in both directions.\n\nSoundness is unchanged. Each partition's bitmap bits come from its own exact 4-gram set. The Bloom filter never gives false negatives. Stop-listed grams are only ever skipped, never used to reject a partition. Queries shorter than 4 bytes have no 4-grams to check, so they always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:58:26.107770",
+  "llm_cost": 0.082708,
+  "llm_model": "claude-opus-5-5"
+}

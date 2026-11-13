@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "stoplist_dict_balance",
+  "patch_description": "Combine the two best ideas: drop 4-grams present in \u226599% of partitions entirely (as the best prior program did), and keep a dictionary of the most frequent remaining grams as exact bits, so the hashed Bloom section holds fewer grams. The dictionary is capped at 16,384 entries, with a frequency floor of 0.12. The two prior runs suggest a smaller dictionary helps the absent and rare queries, while a dictionary frequency floor around 0.15\u20130.25 helps the common ones; 0.12 is a guess between them. The stop-list is restored with a header that gives the dictionary length.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:56:55.994629",
+  "llm_cost": 0.066908,
+  "llm_model": "claude-opus-5-5"
+}

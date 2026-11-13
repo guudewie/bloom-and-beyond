@@ -1,0 +1,14 @@
+{
+  "generation": 35,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_bloom_cached",
+  "patch_description": "The pipeline is modular, with a single parsed-shared cache:\n- **4-gram stop-list.** 4-grams found in at least 99% of the sampled partitions are left out.\n- **4-gram dictionary.** The 16k most frequent remaining 4-grams each get one exact bit per partition.\n- **6-gram dictionary.** 5,000 6-grams with mid-range frequency (12-85%) also get exact bits.\n- **Bloom filter.** All remaining 4-grams go into a Bloom filter, with k chosen adaptively from 1 to 3.\n\n`may_contain` uses one cached tuple, so it does no per-query re-parsing.\n\nSoundness:\n- Queries shorter than 4 bytes find no 4-gram to test and always return True.\n- 6-gram dictionary hits are exact.\n- Every non-stop 4-gram is recorded either by a dictionary bit or in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:01:03.156890",
+  "llm_cost": 0.091372,
+  "llm_model": "claude-opus-5-5"
+}

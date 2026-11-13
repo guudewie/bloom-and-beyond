@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "revert_dict_params",
+  "patch_description": "Restore the dictionary settings of the best prior program: LOW 0.2 and MAXD 20000. That version scored 0.8242; the current one, with LOW 0.1 and MAXD 26000, scores 0.8225.\n\nThe larger dictionary costs about 3 bytes more of shared-summary charge per partition, plus about 750 bytes of dictionary bits in each summary. That shrinks the Bloom filter, and absent-query pruning fell noticeably (6/absent from 84.6% to 82.1%), more than the medium cells gained.\n\nThis change only undoes the regression back to the measured best. It adds no new idea: the order limitation and the overloaded filter remain unaddressed.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:05:25.664830",
+  "llm_cost": 0.068748,
+  "llm_model": "claude-opus-5-5"
+}

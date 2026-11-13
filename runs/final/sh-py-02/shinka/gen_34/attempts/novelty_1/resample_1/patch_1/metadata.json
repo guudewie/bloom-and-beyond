@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_adaptive_k",
+  "patch_description": "This combines the two best earlier variants and slightly enlarges the dictionary. I expect a small gain over 0.8242; it is not a new design.\n\n- **Stop-list.** 4-grams found in at least 99% of sampled partitions are no longer stored anywhere, and queries ignore them. They rule nothing out, and dropping them saves dictionary bits.\n- **Bigger dictionary.** It now holds up to 22,000 grams with frequency of at least 18%, up from 20,000 at 20%.\n- **Adaptive hash count.** Each partition picks one or two hash functions for its Bloom filter, depending on how many grams fill it.\n\nSoundness is kept:\n- A stop-list gram is skipped only in the query; the query's other grams are still checked.\n- Every gram that is neither in the stop-list nor in the dictionary goes into the Bloom filter with the same k that `may_contain` uses.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:01:06.510692",
+  "llm_cost": 0.108488,
+  "llm_model": "claude-opus-5-5"
+}

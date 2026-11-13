@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_exact_dict",
+  "patch_description": "Lower the dictionary threshold LOW from 0.2 to 0.1 and raise MAXD from 20,000 to 26,000, so more mid-frequency 4-grams get exact per-partition bits instead of entries in the overloaded Bloom filter. The aim is fewer Bloom false positives for medium and rare queries; whether the smaller Bloom filter costs more than this gains is untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:01:15.212139",
+  "llm_cost": 0.088524,
+  "llm_model": "claude-opus-5-5"
+}

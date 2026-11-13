@@ -1,0 +1,91 @@
+<NAME>stoplist_dict_balance</NAME>
+<DESCRIPTION>
+Combine the two best ideas: drop 4-grams present in ≥99% of partitions entirely (as the best prior program did), and keep a dictionary of the most frequent remaining grams as exact bits, so the hashed Bloom section holds fewer grams. The dictionary is capped at 16,384 entries, with a frequency floor of 0.12. The two prior runs suggest a smaller dictionary helps the absent and rare queries, while a dictionary frequency floor around 0.15–0.25 helps the common ones; 0.12 is a guess between them. The stop-list is restored with a header that gives the dictionary length.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 32768
+FREQ = 0.08
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    keep = counts >= math.ceil(FREQ * len(sampled))
+    grams, counts = grams[keep], counts[keep]
+    order = np.argsort(-counts, kind="stable")[:M]
+    return np.sort(grams[order]).astype("<u4").tobytes()
+
+
+def _sizes(shared):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    nd = len(shared) // 4
+    mb = (nd + 7) // 8
+    return nd, mb, (total - mb) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    nd, mb, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(mb * 8, dtype=bool)
+=======
+M = 16384
+FREQ = 0.12
+STOPF = 0.99
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    stopm = counts >= math.ceil(STOPF * len(sampled))
+    stopg = np.sort(grams[stopm])
+    keep = (counts >= math.ceil(FREQ * len(sampled))) & ~stopm
+    grams, counts = grams[keep], counts[keep]
+    order = np.argsort(-counts, kind="stable")[:M]
+    d = np.sort(grams[order])
+    return (np.array([len(d)], dtype="<u4").tobytes() + d.astype("<u4").tobytes()
+            + stopg.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    d = np.frombuffer(shared[4:4 + 4 * nd], dtype="<u4").astype(np.uint64)
+    s = np.frombuffer(shared[4 + 4 * nd:], dtype="<u4").astype(np.uint64)
+    return d, s
+
+
+def _sizes(shared):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    mb = (nd + 7) // 8
+    return nd, mb, (total - mb) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    nd, mb, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop, sl = _parse(shared)
+    if len(sl) and len(codes):
+        at = np.minimum(np.searchsorted(sl, codes), len(sl) - 1)
+        codes = codes[sl[at] != codes]
+    dbits = np.zeros(mb * 8, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+    stop = _STOP_SETS[shared]
+    nd, mb, size = _sizes(shared)
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+=======
+        d, s = _parse(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(d.tolist())}, frozenset(s.tolist()))
+    stop, sl = _STOP_SETS[shared]
+    nd, mb, size = _sizes(shared)
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in sl:
+            continue
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,71 @@
+<NAME>
+trigram_dictionary_bits</NAME>
+
+<DESCRIPTION>
+This adds exact bits for trigrams to help short queries and improve the order evidence. During training, about 3,000 trigrams whose partition frequency is closest to 50% (within 15–95%) are added to the shared dictionary. Each gets its own exact bit in every summary, so a query can be ruled out whenever one of its trigrams is missing from a partition.
+
+- **Encoding:** a trigram is stored with 0xFF as its fourth byte. That byte never occurs in valid UTF-8, so a trigram code cannot be confused with a real 4-gram code.
+- **Soundness:** if the text does contain invalid bytes and two codes collide, that only sets extra bits, so no partition is wrongly skipped.
+- **No Bloom load:** trigrams outside the dictionary are ignored, so they add nothing to the Bloom filter.
+- **Expected effect:** this targets the 6-byte medium and rare cells.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    sampled = []
+    s6 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+=======
+    sampled = []
+    s6 = []
+    s3 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+            s3.append(np.unique(codes_of(text, 3)) | TAG3)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    d = np.sort(grams[order])
+    return (
+=======
+    g3, c3 = np.unique(np.concatenate(s3), return_counts=True)
+    f3 = c3 / max(1, len(s3))
+    k3 = (f3 >= 0.15) & (f3 <= 0.95)
+    g3, f3 = g3[k3], f3[k3]
+    g3 = g3[np.argsort(np.abs(f3 - 0.5), kind="stable")[:M3]]
+    d = np.sort(np.concatenate([grams[order], g3]))
+    return (
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+M6 = 5000
+=======
+M6 = 5000
+M3 = 3000
+TAG3 = np.uint64(0xFF << 24)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    k = 2
+=======
+        codes = codes[~hit]
+        t3 = np.unique(codes_of(text, 3)) | TAG3
+        if len(t3):
+            at = np.minimum(np.searchsorted(stop, t3), len(stop) - 1)
+            h3 = stop[at] == t3
+            dbits[at[h3]] = True
+    k = 2
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = summary[0]
+    base = 1 + mbt
+=======
+    for i in range(len(query) - 2):
+        idx = stop.get(int.from_bytes(query[i:i + 3], "little") | 0xFF000000)
+        if idx is not None and not (summary[1 + (idx >> 3)] >> (idx & 7)) & 1:
+            return False
+    k = summary[0]
+    base = 1 + mbt
+>>>>>>> REPLACE
+</DIFF>

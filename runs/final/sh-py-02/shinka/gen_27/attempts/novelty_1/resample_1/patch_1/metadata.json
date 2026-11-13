@@ -1,0 +1,14 @@
+{
+  "generation": 27,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_bloom_adaptive_subsample",
+  "patch_description": "This crossover keeps the current program's design:\n- a stop-list of near-universal 4-grams;\n- an exact bitmap for the 20,000 most frequent mid-frequency 4-grams;\n- a Bloom filter for the remaining 4-grams, with the number of hash functions chosen per partition.\n\nFrom the inspiration program it adds hash-based subsampling. A dense partition stores only the 4-grams whose selector hash is below a threshold t. At query time, 4-grams whose selector is at or above t are not checked, so skipping stays sound.\n\nbuild picks k and t together. It minimises the expected per-gram false-pass rate, (1-f) + f\u00b7(1-e^(-k\u00b7f\u00b7n/m))^k, where f = t/256 is the kept fraction, n the number of 4-grams and m the filter size in bits.\n\nGains are limited to overloaded partitions. On my rough estimate (two 4-grams per filter bit, one hash function) the per-gram false-pass rate falls only from about 0.87 to about 0.82. Sparse partitions keep t = 256, so they behave exactly as the current program does.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:58:27.722661",
+  "llm_cost": 0.100152,
+  "llm_model": "claude-opus-5-5"
+}

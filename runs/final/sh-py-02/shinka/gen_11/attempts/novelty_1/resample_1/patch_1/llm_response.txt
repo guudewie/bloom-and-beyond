@@ -1,0 +1,52 @@
+Approach: keep the current program's dictionary bitmap for frequent 4-grams, and spend the remaining budget on a Bloom filter for the rarer ones, with two changes.
+
+1. **Pick the hash count from the actual load.** The Bloom part is about 49k bits (≈6.1 KB). A partition of ~250 KB may have tens of thousands of distinct rare 4-grams, so one hash function is probably right. I am not certain of the exact count.
+
+2. **Check the query's rarest 4-grams first.** In `may_contain`, examine the query's non-dictionary 4-grams (Bloom checks) before its dictionary 4-grams. This only changes evaluation order, so the answers stay the same.
+
+That reordering does not change the score, so the real lever is elsewhere. The 4-gram filter cannot see order. A cheap way to add order is to also insert 5-grams into the same Bloom filter, but that doubles the load. Instead, make the dictionary bitmap carry more weight with a larger dictionary:
+- Store dictionary entries as u4 instead of u8, which halves the shared bytes per entry.
+- Raise M to 32768 and lower FREQ to 0.10.
+- Cost: 131 KB shared, about 14 bytes per partition (the current u8 program already pays 14), plus a 4 KB bitmap per summary.
+- That leaves about 2 KB of Bloom filter for the rare grams. This trades off: more frequent grams are recorded exactly, while the rare grams get a smaller filter.
+
+The trend across the prior runs was a lower FREQ and a larger M with u4 entries improving the score, so I will try M=32768 with FREQ=0.08, using u4 throughout.
+
+<NAME>
+bigger_u4_dictionary</NAME>
+
+<DESCRIPTION>
+Store dictionary 4-grams as u4 (halving shared cost) and enlarge the exact-bitmap dictionary to 32768 grams with a lower frequency threshold, extending the trend seen in prior runs.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 16384
+FREQ = 0.35
+=======
+M = 32768
+FREQ = 0.08
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.sort(grams[order]).astype("<u8").tobytes()
+=======
+    return np.sort(grams[order]).astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    nd = len(shared) // 8
+=======
+    nd = len(shared) // 4
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+    dbits
+=======
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+=======
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+>>>>>>> REPLACE
+</DIFF>

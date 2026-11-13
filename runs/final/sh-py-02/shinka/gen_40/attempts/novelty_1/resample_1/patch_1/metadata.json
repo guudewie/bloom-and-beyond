@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_cached_sizes",
+  "patch_description": "This crossover keeps the current program's structure and adds one change from the inspiration: the summary layout sizes are cached instead of recomputed on every query. The current program calls `_sizes` (a numpy parse of the shared header) for every (partition, query) pair, which costs 98 core-seconds; the inspiration caches the result and answers in about 50. The speedup does not change the score, but it removes the risk of running out of answering time.\n\nTwo choices are kept from the current program because it scored highest of the three at 0.8315:\n- **6-gram dictionary size:** 4,000 exact 6-grams, each with its own bit in the summary, rather than the inspiration's 6,000.\n- **6-gram selection:** 6-grams found in 15-90% of sampled partitions, preferring those nearest 50%.\n\nThe program also fixes a small bug in how 6-gram frequencies are normalised during training. The current code divides counts by an estimate derived from the 4-gram sample, `(len(sampled)+1)//2`, instead of the actual number of 6-gram samples. Dividing by `len(s6)` gives the true share of sampled partitions.\n\nThe rest of the design is unchanged:\n- 4-grams found in at least 99% of partitions form a stop-list and are never checked.\n- The 16,384 most frequent remaining 4-grams each get an exact bit.\n- All other 4-grams go into a Bloom filter. Its number of hash functions adapts to how many n-grams the partition has.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:03:08.907429",
+  "llm_cost": 0.106348,
+  "llm_model": "claude-opus-5-5"
+}

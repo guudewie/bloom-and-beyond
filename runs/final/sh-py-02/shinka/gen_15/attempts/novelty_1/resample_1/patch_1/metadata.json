@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_size_tune",
+  "patch_description": "This is a parameter retune, not a new structural idea. It changes how many frequent 4-grams are kept in the shared dictionary. Each dictionary 4-gram gets an exact presence bit in every summary, so it no longer adds false positives to the Bloom filter.\n\n- **What changes:** M rises to 24576, the size of the best prior run. FREQ drops to 0.25, so that run's frequency floor no longer limits the dictionary.\n- **Why:** the prior run with M=24576 scored best, and lowering FREQ lets the dictionary reach its full size.\n- **Soundness:** this is unchanged, because both build and may_contain use the same dictionary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:53:22.608373",
+  "llm_cost": 0.052272,
+  "llm_model": "claude-opus-5-5"
+}

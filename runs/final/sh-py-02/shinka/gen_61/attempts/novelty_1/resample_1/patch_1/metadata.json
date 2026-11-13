@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "d6_balanced_selection",
+  "patch_description": "This change alters which 6-grams go into the shared 6-gram dictionary. It is a small tuning step, not a new design.\n\nAt present the program keeps the 8,000 most frequent eligible 6-grams. The change instead keeps the 6-grams whose partition frequency is closest to 50%.\n\nA presence bit is most informative when it is set in about half the partitions, so balanced 6-grams should rule out more partitions per bit.\n\nThe evidence for this is weak:\n- A previous program used this balanced selection and scored 0.832.\n- The current program, which selects by frequency, scores 0.830.\n- Those two programs also differ in other settings, so the 0.002 gap cannot be credited to this choice alone.\n\nExpect a gain of at most about that size, and possibly none.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:12:32.412852",
+  "llm_cost": 0.067936,
+  "llm_model": "claude-opus-5-5"
+}

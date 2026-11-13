@@ -1,0 +1,60 @@
+<NAME>
+adaptive_k_bloom</NAME>
+
+<DESCRIPTION>
+The Bloom part now chooses its own number of hash functions in each partition. build counts the n-grams that go into the Bloom filter (n) and sets k = round(m/n · ln2), clamped to 1..3. It stores k in a leading byte, which costs one byte of the Bloom area.
+
+The motivation is that partitions differ in how many non-dictionary 4-grams they have. Sparse partitions get a lower false-positive rate with more hashes. Dense partitions keep k=1.
+
+It stays sound: may_contain reads k from the summary and checks exactly the bits that build set.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+=======
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return nd, mb, (total - mb) * 8
+=======
+    return nd, mb, (total - mb - 1) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    bits = np.zeros(size, dtype=bool)
+    n = max(len(codes), 1)
+    k = int(round(size / n * math.log(2)))
+    k = max(1, min(3, k))
+    for constant in CONSTANTS[:k]:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes() + bytes([k])
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    nd, mb, size = _sizes(shared)
+    for i in range(len(query) - N + 1):
+=======
+    nd, mb, size = _sizes(shared)
+    k = summary[mb]
+    consts = CONSTANTS[:k]
+    base = mb + 1
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[mb + (position >> 3)] >> (position & 7)) & 1:
+=======
+        for constant in consts:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+>>>>>>> REPLACE
+</DIFF>

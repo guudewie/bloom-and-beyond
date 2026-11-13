@@ -1,0 +1,68 @@
+<NAME>
+rare_5gram_bloom</NAME>
+
+<DESCRIPTION>
+Keep the exact bitmap over the shared dictionary of frequent 4-grams. Replace the Bloom filter over the remaining 4-grams with one over 5-grams: a 5-gram goes in if at least one of its two 4-grams is outside the dictionary. Over the same bits, this adds order information around the rare 4-grams.
+
+**Why it is sound.** Suppose a query occurs in the partition and contains a 5-gram with a non-dictionary 4-gram. That 5-gram occurs in the partition, and it was inserted. Every dictionary 4-gram of the query is still checked exactly in the bitmap.
+
+**Edge case.** A query shorter than 5 bytes is never checked against the Bloom. A non-dictionary 4-gram in it just passes, which is safe.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    nd, mb, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(mb * 8, dtype=bool)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        hit = stop[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+=======
+    nd, mb, size = _sizes(shared)
+    all4 = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(mb * 8, dtype=bool)
+    if len(stop) and len(all4):
+        at = np.minimum(np.searchsorted(stop, all4), len(stop) - 1)
+        hit = stop[at] == all4
+        dbits[at[hit]] = True
+    else:
+        hit = np.zeros(len(all4), dtype=bool)
+    codes = np.zeros(0, dtype=np.uint64)
+    if len(all4) >= 2:
+        buf = np.frombuffer(text, dtype=np.uint8)
+        c5 = all4[:-1] | (buf[4:4 + len(all4) - 1].astype(np.uint64) << np.uint64(32))
+        sel = ~hit[:-1] | ~hit[1:]
+        codes = np.unique(c5[sel])
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+=======
+    n4 = len(query) - N + 1
+    nondict = []
+    for i in range(n4):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        nondict.append(idx is None)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+    for i in range(n4 - 1):
+        if not (nondict[i] or nondict[i + 1]):
+            continue
+        code = int.from_bytes(query[i:i + 5], "little")
+        for constant in CONSTANTS:
+>>>>>>> REPLACE
+</DIFF>

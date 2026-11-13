@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "adaptive_gram_sampling",
+  "patch_description": "Each partition picks how many of its 4-grams to record, based on how many distinct ones it has. Many partitions have more distinct 4-grams than the filter has bits (about 50k), so the filter is nearly saturated and false positives are high. A gram is recorded only if the top 8 bits of its hash fall below a per-partition threshold `t`. `t` is chosen so that the expected number of recorded grams is about `m * ln2`, the load at which a single-hash Bloom filter rules out the most per check. `t` is stored in the first byte of the summary.\n\n`may_contain` applies the same rule: it tests only the query grams whose hash byte is below `t`. Every gram it tests was inserted if it occurs in the partition, so the filter stays sound.\n\nThe rule is safe at both extremes:\n- In small, sparse partitions `t` is 256, so every gram is recorded and nothing changes.\n- In dense partitions fewer bits are set, so each gram that is checked rules partitions out more often.\n\nThis is a gamble, not a measured gain. My earlier estimate suggested the current load is already close to that optimum, so the improvement may be small. Short queries also lose checks: with 6-byte queries there are only three 4-grams, and some may go untested.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:50:56.450306",
+  "llm_cost": 0.075,
+  "llm_model": "claude-opus-5-5"
+}

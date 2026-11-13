@@ -1,0 +1,27 @@
+<NAME>
+more_six_grams</NAME>
+
+<DESCRIPTION>
+The weakest cells are medium-frequency queries, mostly 6-byte ones. The exact 6-gram dictionary bits target exactly these queries. A dictionary entry spends one bit per partition with no false positives, and the chosen grams are present in roughly half of all partitions, so each bit carries close to maximal information.
+
+This change grows the 6-gram dictionary from 4,000 to 10,000 entries and widens the frequency window to 0.10-0.90. The cost is two-fold:
+- about 6 more bytes per partition for the larger shared summary;
+- 750 fewer Bloom-filter bytes.
+
+Soundness is unchanged, because the 6-grams are still stored exactly as 64-bit values, so no query 6-gram can be mistaken for another one.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M6 = 4000
+=======
+M6 = 10000
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    k6 = (f6 >= 0.15) & (f6 <= 0.9)
+=======
+    k6 = (f6 >= 0.10) & (f6 <= 0.9)
+>>>>>>> REPLACE
+</DIFF>

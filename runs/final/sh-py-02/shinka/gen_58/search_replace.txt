@@ -1,0 +1,78 @@
+<NAME>
+optimal_k_subsample</NAME>
+
+<DESCRIPTION>
+The residual 4-gram Bloom filter is heavily overloaded with one hash function. This edit stores two header bytes, the hash count k and the sampling threshold t. build picks k and t per partition to minimise the expected false-positive rate, and inserts only the hash-selected fraction t/256 of the residual 4-grams. Unselected grams are never tested, so the filter stays sound.
+
+The earlier version of this idea in the first prior program helped absent and rare queries. The 6-gram dictionary of the current program still helps common queries, so the two should combine.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return dbytes, d6bytes, max(8, (total - dbytes - d6bytes) * 8)
+=======
+    return dbytes, d6bytes, max(8, (total - dbytes - d6bytes - 2) * 8)
+
+
+CONSTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9,
+          0xD6E8FEB86659FD93, 0xA0761D6478BD642F, 0xE7037ED1A0B428DB)
+SELC = 0xB492B66FBE98F273
+
+
+def _best_kt(m, n):
+    if n <= 0:
+        return 1, 256
+    best, bk, bt = 3.0, 1, 256
+    for t in range(256, 7, -8):
+        f = t / 256.0
+        nn = n * f
+        for k in range(1, 7):
+            e = (1 - f) + f * (1 - math.exp(-k * nn / m)) ** k
+            if e < best - 1e-9:
+                best, bk, bt = e, k, t
+    return bk, bt
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    if len(codes):
+        pos = ((codes * np.uint64(C1)) >> np.uint64(32)) % np.uint64(size)
+        bits[pos.astype(np.int64)] = True
+    return (np.packbits(dbits, bitorder="little").tobytes()
+=======
+    bits = np.zeros(size, dtype=bool)
+    k, t = _best_kt(size, len(codes))
+    if t < 256 and len(codes):
+        sel = (codes * np.uint64(SELC)) >> np.uint64(56)
+        codes = codes[sel < np.uint64(t)]
+    if len(codes):
+        for cc in CONSTS[:k]:
+            pos = ((codes * np.uint64(cc)) >> np.uint64(32)) % np.uint64(size)
+            bits[pos.astype(np.int64)] = True
+    return (bytes([k, t - 1]) + np.packbits(dbits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop, dmap, d6map, dbytes, d6bytes, size = c
+    if d6map:
+=======
+    stop, dmap, d6map, dbytes, d6bytes, size = c
+    k = summary[0]
+    t = summary[1] + 1
+    cs = CONSTS[:k]
+    summary = summary[2:]
+    if d6map:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        p = (((code * C1) & M64) >> 32) % size
+        if not (summary[off + (p >> 3)] >> (p & 7)) & 1:
+            return False
+    return True
+=======
+        if t < 256 and (((code * SELC) & M64) >> 56) >= t:
+            continue
+        for cc in cs:
+            p = (((code * cc) & M64) >> 32) % size
+            if not (summary[off + (p >> 3)] >> (p & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

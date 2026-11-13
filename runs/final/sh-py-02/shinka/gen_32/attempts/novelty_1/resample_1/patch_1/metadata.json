@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dictionary",
+  "patch_description": "The Bloom part of each summary is badly overloaded. A partition holds tens of thousands of distinct 4-grams, but the Bloom filter gets only about 1 bit per element, so it gives many false positives.\n\nThe idea is to move more mid-frequency 4-grams into the shared dictionary. A dictionary gram costs exactly 1 bit per partition and answers exactly, with no false positives. Taking a gram out of the Bloom filter also lowers the filter's load, which cuts false positives for the rarer grams that stay in it. This pays off for grams that appear in a sizeable share of partitions, which are exactly the grams that common and medium queries consist of.\n\nThe change:\n- Raise the dictionary from 20k to 28k grams, chosen by count in descending order.\n- Lower the frequency cutoff from 20% to 10% of partitions.\n\nThis is a guess at a better operating point, not a measured one. The shared summary grows by about 32 KB, which costs only about 4 more bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:59:39.499786",
+  "llm_cost": 0.0625,
+  "llm_model": "claude-opus-5-5"
+}

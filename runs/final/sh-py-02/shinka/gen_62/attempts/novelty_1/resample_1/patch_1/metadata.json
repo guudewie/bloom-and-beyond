@@ -1,0 +1,14 @@
+{
+  "generation": 62,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "more_dict6_grams",
+  "patch_description": "This edit enlarges the exact 6-gram dictionary and is a guess, not a measured gain. Medium and common queries score worst (0.65\u20130.78), and order-free 4-grams rarely rule them out. Exact 6-gram bits preserve more order and carry no hash collisions.\n\n- **Change:** raise M6 from 4000 to 6000 and lower the lower frequency bound from 0.15 to 0.10.\n- **Why it might help:** the extra mid-frequency 6-grams should be the most informative ones for medium and common queries.\n- **Risk:** the Bloom filter gives up about 250 bytes of the per-partition budget, so absent queries may lose a little.\n- **Soundness:** no correctness logic changes.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:14:03.138591",
+  "llm_cost": 0.06004,
+  "llm_model": "claude-opus-5-5"
+}

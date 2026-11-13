@@ -1,0 +1,14 @@
+{
+  "generation": 64,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "trigram_dictionary_bits",
+  "patch_description": "This adds exact bits for trigrams to help short queries and improve the order evidence. During training, about 3,000 trigrams whose partition frequency is closest to 50% (within 15\u201395%) are added to the shared dictionary. Each gets its own exact bit in every summary, so a query can be ruled out whenever one of its trigrams is missing from a partition.\n\n- **Encoding:** a trigram is stored with 0xFF as its fourth byte. That byte never occurs in valid UTF-8, so a trigram code cannot be confused with a real 4-gram code.\n- **Soundness:** if the text does contain invalid bytes and two codes collide, that only sets extra bits, so no partition is wrongly skipped.\n- **No Bloom load:** trigrams outside the dictionary are ignored, so they add nothing to the Bloom filter.\n- **Expected effect:** this targets the 6-byte medium and rare cells.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:14:40.766733",
+  "llm_cost": 0.09266,
+  "llm_model": "claude-opus-5-5"
+}

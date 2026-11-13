@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "frequent_gram_exact_bitmap",
+  "patch_description": "The idea is to treat frequent and rare 4-grams differently instead of only dropping the near-universal ones.\n\n**Shared summary.** `train()` now learns a dictionary of up to 8,192 frequent 4-grams: those present in at least 25% of the sampled partitions. It returns them sorted by code.\n\n**Per-partition summary.** Each summary has two parts:\n- An exact presence bitmap over the dictionary, 1 bit per frequent gram (1 KB).\n- A Bloom filter over all the remaining 4-grams, in the remaining ~5.2 KB.\n\n**Why this should help.**\n- Frequent grams no longer pollute the Bloom filter, so its false-positive rate drops for the rare grams.\n- Frequent grams that are absent from a partition can now be proven absent exactly. This is what the medium and common query groups need.\n\n**Soundness.**\n- A bitmap bit is set exactly when its gram occurs in the partition.\n- Every non-dictionary gram is inserted into the Bloom filter.\n- Queries shorter than 4 bytes have no 4-grams, so they return True.\n\n**Cost.** The shared summary is about 64 KB, which costs about 7 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:31.220936",
+  "llm_cost": 0.06874,
+  "llm_model": "claude-opus-5-5"
+}

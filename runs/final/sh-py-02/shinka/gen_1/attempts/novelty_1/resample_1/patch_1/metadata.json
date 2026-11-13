@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "common_gram_bitmap",
+  "patch_description": "Frequent 4-grams have three problems in a plain Bloom filter: they appear in many partitions, they fill a large share of the filter, and they raise false positives for everything else. This edit gives the frequent but not universal 4-grams their own exact bitmap.\n\n- **Selection in `train()`:** it picks 4-grams that occur in between 35% and 99% of the sampled partitions, up to 16,000 of them, most frequent first. The list goes into the shared summary at a few bytes of budget per partition.\n- **Layout in `build()`:** each partition summary starts with an exact presence bitmap over that list, at 1 bit per gram with no false positives. The remaining budget holds the Bloom filter for the rarer grams only, so its fill drops and its false-positive rate falls.\n- **Stop-list unchanged:** grams found in at least 99% of partitions are still skipped.\n- **Soundness:** any 4-gram of a query is checked either exactly in the bitmap, in the Bloom filter, or skipped as a stop gram. A partition is never wrongly ruled out. Queries shorter than 4 bytes have no 4-grams and always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:49:36.622703",
+  "llm_cost": 0.08036,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,20 @@
+<NAME>
+load_one</NAME>
+
+<DESCRIPTION>
+Raise the sampling load factor from 0.69 to 1.0. With one hash function and a sampled fraction f of the non-dictionary 4-grams, an absent gram rules a partition out with probability f·exp(-f·n/m). That is the chance the gram is sampled times the chance its bit is clear. It peaks at f·n/m = 1, which corresponds to LOAD = 1.0 rather than 0.69.
+
+Two cautions about this reasoning:
+- It is not measured. The expected effect is a small gain, mainly on the absent and rare cells.
+- It treats the grams of one query as independent tests. That holds only roughly, because they all share the same filter fill.
+
+The change is sound. Sampling and filter positions are both computed identically in `build` and `may_contain`, and an unsampled gram is skipped rather than used to rule anything out.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+LOAD = 0.69
+=======
+LOAD = 1.0
+>>>>>>> REPLACE
+</DIFF>

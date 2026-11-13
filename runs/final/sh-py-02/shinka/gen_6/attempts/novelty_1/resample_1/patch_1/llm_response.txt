@@ -1,0 +1,26 @@
+<NAME>
+raise_dict_threshold</NAME>
+
+<DESCRIPTION>
+The current program stores an exact presence bitmap for the 8,192 most widespread 4-grams (those in at least 25% of partitions) and puts the remaining 4-grams in a single-hash Bloom filter.
+
+**Cost of an exact bit.** It costs one bit in every summary. A 4-gram present in a fraction p of partitions adds only about p items to the Bloom filter's load. So a gram with low p is cheaper in the Bloom filter, and the exact bit pays off only when p is large.
+
+**Proposed change.** Restrict the dictionary to 4-grams present in at least 35% of partitions, and raise the cap M to 16,384 so that every such gram is kept.
+- Dropping grams with p between 0.25 and 0.35 should save more bitmap bits than the load they add to the Bloom filter.
+- Any extra high-frequency grams that the old cap of 8,192 excluded are now covered exactly.
+
+I have not measured either effect; both expectations rest on this cost argument.
+
+**Soundness.** Unchanged. A gram's bit is cleared only if the gram is absent from the partition, and every non-dictionary gram still goes into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 8192
+FREQ = 0.25
+=======
+M = 16384
+FREQ = 0.35
+>>>>>>> REPLACE
+</DIFF>

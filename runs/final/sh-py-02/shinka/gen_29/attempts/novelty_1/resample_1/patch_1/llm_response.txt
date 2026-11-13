@@ -1,0 +1,146 @@
+<NAME>
+frequent_6gram_dictionary</NAME>
+
+<DESCRIPTION>
+The weakest cells are medium and common queries. There the 4-gram filter fails on order: every 4-gram of the query occurs somewhere in the partition, but the query itself does not.
+
+This edit adds an exact dictionary of frequent 6-grams to the shared summary. It takes up to 4,000 6-grams that occur in 15–90% of the sampled partitions, ranked by closeness to 50% frequency, where an exact bit gives the most information. Each partition stores one exact bit per dictionary entry, about 500 bytes. A query whose 6-gram is in the dictionary but whose bit is unset is proven absent.
+
+Common 6-byte queries are themselves frequent 6-grams, so a query in the dictionary is answered exactly when its bit is clear. Medium queries also gain the order information that 4-grams lack. The cost is about 500 bytes of the Bloom filter plus about 4 extra bytes per summary for the larger shared summary. I expect this to cost a little on the absent cells and to gain on medium and common.
+
+Soundness: an entry is skipped only when the exact 6-gram, compared as a full 48-bit code, is absent from the partition. The 6-gram counting samples every 20th partition to bound memory.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def codes_of(data: bytes) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - N + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(N):
+=======
+def codes_of(data: bytes, n=N) -> np.ndarray:
+    """Every n-gram of the data, as a little-endian integer."""
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - n + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(n):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+=======
+M6 = 4000
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    s6 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+        if i % 20 == 0:
+            s6.append(np.unique(codes_of(text, 6)))
+    g6, c6 = np.unique(np.concatenate(s6), return_counts=True)
+    del s6
+    n6s = len_s6 = None
+    tot6 = max(1, (len(sampled) + 1) // 2)
+    f6 = c6 / tot6
+    k6 = (f6 >= 0.15) & (f6 <= 0.9)
+    g6, f6 = g6[k6], f6[k6]
+    o6 = np.argsort(np.abs(f6 - 0.5), kind="stable")[:M6]
+    g6 = np.sort(g6[o6])
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.array([len(d)], dtype="<u4").tobytes() + d.astype("<u4").tobytes()
+            + stopg.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    d = np.frombuffer(shared[4:4 + 4 * nd], dtype="<u4").astype(np.uint64)
+    s = np.frombuffer(shared[4 + 4 * nd:], dtype="<u4").astype(np.uint64)
+    return d, s
+
+
+def _sizes(shared):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    nd = int(np.frombuffer(shared[:4], dtype="<u4")[0])
+    mb = (nd + 7) // 8
+    return nd, mb, (total - mb - 1) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    nd, mb, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop, sl = _parse(shared)
+=======
+    return (np.array([len(d), len(g6)], dtype="<u4").tobytes() + d.astype("<u4").tobytes()
+            + g6.astype("<u8").tobytes() + stopg.astype("<u4").tobytes())
+
+
+def _parse(shared):
+    nd, n6 = (int(x) for x in np.frombuffer(shared[:8], dtype="<u4"))
+    d = np.frombuffer(shared[8:8 + 4 * nd], dtype="<u4").astype(np.uint64)
+    o = 8 + 4 * nd
+    g6 = np.frombuffer(shared[o:o + 8 * n6], dtype="<u8").astype(np.uint64)
+    s = np.frombuffer(shared[o + 8 * n6:], dtype="<u4").astype(np.uint64)
+    return d, s, g6
+
+
+def _sizes(shared):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    nd, n6 = (int(x) for x in np.frombuffer(shared[:8], dtype="<u4"))
+    mb = (nd + 7) // 8
+    mb6 = (n6 + 7) // 8
+    return nd, mb, mb6, (total - mb - mb6 - 1) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    nd, mb, mb6, size = _sizes(shared)
+    codes = np.unique(codes_of(text))
+    stop, sl, g6 = _parse(shared)
+    b6 = np.zeros(mb6 * 8, dtype=bool)
+    if len(g6):
+        c6 = np.unique(codes_of(text, 6))
+        if len(c6):
+            at = np.minimum(np.searchsorted(g6, c6), len(g6) - 1)
+            hit = g6[at] == c6
+            b6[at[hit]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.packbits(dbits, bitorder="little").tobytes() + bytes([k])
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    return (np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(b6, bitorder="little").tobytes() + bytes([k])
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        d, s = _parse(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(d.tolist())}, frozenset(s.tolist()))
+    stop, sl = _STOP_SETS[shared]
+    nd, mb, size = _sizes(shared)
+    k = summary[mb]
+    consts = CONSTANTS[:k]
+    base = mb + 1
+    for i in range(len(query) - N + 1):
+=======
+        d, s, g6 = _parse(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(d.tolist())}, frozenset(s.tolist()),
+                              {c: i for i, c in enumerate(g6.tolist())})
+    stop, sl, d6 = _STOP_SETS[shared]
+    nd, mb, mb6, size = _sizes(shared)
+    for i in range(len(query) - 5):
+        idx = d6.get(int.from_bytes(query[i:i + 6], "little"))
+        if idx is not None and not (summary[mb + (idx >> 3)] >> (idx & 7)) & 1:
+            return False
+    k = summary[mb + mb6]
+    consts = CONSTANTS[:k]
+    base = mb + mb6 + 1
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

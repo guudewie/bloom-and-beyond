@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "smaller_dicts",
+  "patch_description": "The larger exact-bit dictionaries (M=20000 and M6=7000) cost Bloom bits and lowered the absent and rare scores more than they raised the medium and common ones. This change moves the other way, below the earlier 16384/4000 setting: M=12000, FREQ=0.18 and M6=3500. It also restores the 6-gram selection band of the 0.8315 program (frequency 0.15\u20130.9, ranked by closeness to 0.5). Smaller dictionaries also shrink the shared summary, which leaves more bits for the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:06:14.581466",
+  "llm_cost": 0.058916,
+  "llm_model": "claude-opus-5-5"
+}

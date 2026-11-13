@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "order_aware_6gram_dict",
+  "patch_description": "This builds on the prior 4-gram dictionary-plus-Bloom design and adds an exact bitmap of 6-grams chosen to fix ordering failures. The chosen 6-grams are those whose observed partition frequency falls far below what their three overlapping 4-grams' frequencies predict. Testing such a 6-gram rules out partitions where all the 4-grams occur, but at unrelated places. The 6-gram bits are checked before the 4-gram checks. Each bit is set exactly when the gram occurs in the partition text, so answers stay sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:02:31.793051",
+  "llm_cost": 0.101148,
+  "llm_model": "claude-opus-5-5"
+}

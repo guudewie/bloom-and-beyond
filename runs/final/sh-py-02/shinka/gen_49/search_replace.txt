@@ -1,0 +1,163 @@
+<NAME>
+add_mid_frequency_6gram_dictionary</NAME>
+
+<DESCRIPTION>
+This adds a learned dictionary of 6-grams to the current program, which keeps its 4-gram stop-list, its 4-gram dictionary and its subsampled Bloom filter. The aim is to lift the medium and common query groups.
+
+- **What the dictionary is.** A 6-gram dictionary records whether a whole 6-byte piece occurs in the partition, with one exact bit per entry. That captures some order between 4-grams, which a 4-gram filter cannot.
+- **What it fixes.** The earlier 6-gram attempt scored best on common queries but chose the most frequent 6-grams (up to 95% of partitions). Those rarely rule a partition out.
+- **How entries are chosen.** This version picks the 6-grams whose partition frequency is closest to 50%, within 10–90%, up to 6,000 entries. Those split the partitions best for each bit spent.
+- **Cost.** The table takes about 750 bytes of each summary. That is less than the earlier 1,000 bytes, which hurt the absent group.
+- **Training.** 6-grams are counted on every 20th partition, in chunks. Within each chunk, 6-grams seen in only one partition are dropped to keep memory bounded.
+- **Soundness.** A dictionary bit is set for every dictionary 6-gram present in the partition. Queries shorter than 6 bytes simply skip this check.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text).astype(np.uint32)))
+    n = len(sampled)
+=======
+def codes_n(data: bytes, n: int) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - n + 1, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(n):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+D6_MAX = 6000
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    chunk, acc_g, acc_c = [], [], []
+    n6 = 0
+
+    def flush():
+        if not chunk:
+            return
+        g, c = np.unique(np.concatenate(chunk), return_counts=True)
+        k = c >= 2
+        acc_g.append(g[k])
+        acc_c.append(c[k].astype(np.int64))
+        chunk.clear()
+
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text).astype(np.uint32)))
+        if i % 20 == 0:
+            chunk.append(np.unique(codes_n(text, 6)))
+            n6 += 1
+            if len(chunk) >= 20:
+                flush()
+    flush()
+    d6 = np.zeros(0, dtype="<u8")
+    if acc_g:
+        g = np.concatenate(acc_g)
+        c = np.concatenate(acc_c)
+        acc_g.clear()
+        acc_c.clear()
+        ug, inv = np.unique(g, return_inverse=True)
+        uc = np.bincount(inv, weights=c) / n6
+        m = (uc >= 0.1) & (uc <= 0.9)
+        ug, uc = ug[m], uc[m]
+        if len(ug) > D6_MAX:
+            ug = ug[np.argsort(np.abs(uc - 0.5), kind="stable")[:D6_MAX]]
+        d6 = np.sort(ug).astype("<u8")
+    n = len(sampled)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(d)], dtype="<u4").tobytes()
+    return head + stop.tobytes() + d.tobytes()
+
+
+def _parse(shared):
+    if len(shared) < 8:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    ns, nd = np.frombuffer(shared[:8], dtype="<u4").tolist()
+    stop = np.frombuffer(shared, dtype="<u4", count=ns, offset=8).astype(np.uint64)
+    d = np.frombuffer(shared, dtype="<u4", count=nd, offset=8 + 4 * ns).astype(np.uint64)
+    return stop, d
+
+
+def _sizes(shared, nd):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    dbytes = (nd + 7) // 8
+    return dbytes, (total - dbytes - 1) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, d = _parse(shared)
+    dbytes, size = _sizes(shared, len(d))
+=======
+    head = np.array([len(stop), len(d), len(d6)], dtype="<u4").tobytes()
+    return head + stop.tobytes() + d.tobytes() + d6.tobytes()
+
+
+def _parse(shared):
+    if len(shared) < 12:
+        z = np.zeros(0, np.uint64)
+        return z, z, z
+    ns, nd, n6 = np.frombuffer(shared[:12], dtype="<u4").tolist()
+    stop = np.frombuffer(shared, dtype="<u4", count=ns, offset=12).astype(np.uint64)
+    d = np.frombuffer(shared, dtype="<u4", count=nd, offset=12 + 4 * ns).astype(np.uint64)
+    d6 = np.frombuffer(shared, dtype="<u8", count=n6,
+                       offset=12 + 4 * ns + 4 * nd).astype(np.uint64)
+    return stop, d, d6
+
+
+def _sizes(shared, nd, n6):
+    total = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    dbytes = (nd + 7) // 8
+    d6bytes = (n6 + 7) // 8
+    return dbytes, d6bytes, (total - dbytes - d6bytes - 1) * 8
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, d, d6 = _parse(shared)
+    dbytes, d6bytes, size = _sizes(shared, len(d), len(d6))
+    b6 = np.zeros(d6bytes * 8, dtype=bool)
+    c6 = np.unique(codes_n(text, 6))
+    if len(d6) and len(c6):
+        at = np.minimum(np.searchsorted(d6, c6), len(d6) - 1)
+        h = d6[at] == c6
+        b6[at[h]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (bytes([t - 1]) + np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    return (bytes([t - 1]) + np.packbits(dbits, bitorder="little").tobytes()
+            + np.packbits(b6, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        s, d = _parse(shared)
+        dbytes, size = _sizes(shared, len(d))
+        c = (frozenset(s.tolist()), {v: i for i, v in enumerate(d.tolist())}, dbytes, size)
+        _CACHE[shared] = c
+    stop, dix, dbytes, size = c
+    t = summary[0] + 1
+    off = 1 + dbytes
+=======
+        s, d, d6 = _parse(shared)
+        dbytes, d6bytes, size = _sizes(shared, len(d), len(d6))
+        c = (frozenset(s.tolist()), {v: i for i, v in enumerate(d.tolist())},
+             {v: i for i, v in enumerate(d6.tolist())}, dbytes, d6bytes, size)
+        _CACHE[shared] = c
+    stop, dix, d6ix, dbytes, d6bytes, size = c
+    t = summary[0] + 1
+    if d6ix:
+        b = 1 + dbytes
+        for i in range(len(query) - 5):
+            j = d6ix.get(int.from_bytes(query[i:i + 6], "little"))
+            if j is not None and not (summary[b + (j >> 3)] >> (j & 7)) & 1:
+                return False
+    off = 1 + dbytes + d6bytes
+>>>>>>> REPLACE
+</DIFF>

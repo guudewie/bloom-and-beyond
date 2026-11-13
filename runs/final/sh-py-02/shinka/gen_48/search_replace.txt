@@ -1,0 +1,43 @@
+Revert the 6-gram dictionary settings to the earlier, better-scoring ones, and add a tweak: when the leftover 4-grams fill only a small part of the Bloom filter, hash each one with more functions.
+
+<NAME>
+revert_m6_and_kmax4</NAME>
+
+<DESCRIPTION>
+The current program scores 0.826, below the earlier 0.8315. It differs from the earlier program in three settings: 5,000 instead of 4,000 6-grams, a frequency window of 0.12–0.85 instead of 0.15–0.9, and selection around frequency 0.45 instead of 0.5. This edit restores the earlier values:
+- M6 = 4000;
+- frequency window 0.15–0.9;
+- 6-grams chosen by closeness to frequency 0.5.
+
+It also raises the cap on the number of Bloom hash functions from 3 to 4, which lowers false positives for partitions with few leftover 4-grams. This change is low-risk:
+- k is still chosen per partition and stored in the summary.
+- may_contain reads it from the summary, so this stays sound.
+- A fourth hash constant is added to support it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M6 = 5000
+=======
+M6 = 4000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)
+=======
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9, 0x27D4EB2F165667C5)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k6 = (f6 >= 0.12) & (f6 <= 0.85)
+    g6, f6 = g6[k6], f6[k6]
+    g6 = np.sort(g6[np.argsort(np.abs(f6 - 0.45), kind="stable")[:M6]])
+=======
+    k6 = (f6 >= 0.15) & (f6 <= 0.9)
+    g6, f6 = g6[k6], f6[k6]
+    g6 = np.sort(g6[np.argsort(np.abs(f6 - 0.5), kind="stable")[:M6]])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = max(1, min(3, int(
+=======
+    k = max(1, min(4, int(
+>>>>>>> REPLACE
+</DIFF>

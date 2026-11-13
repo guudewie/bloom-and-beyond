@@ -1,0 +1,14 @@
+{
+  "generation": 50,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict4_dict6_bloom_tuned",
+  "patch_description": "This keeps the best prior structure:\n- an exact bitmap over the trained dictionary of frequent 4-grams;\n- an exact bitmap over mid-frequency 6-grams, which adds order information;\n- a stop-list of 4-grams found in nearly every partition, so they are not stored;\n- a Bloom filter for the residual 4-grams.\n\nThe only change is that the 6-gram dictionary is cut to 3000 entries centred near 50% frequency, which frees bits for the Bloom filter. The program is sound by construction: may_contain only returns False when a gram it checks was not recorded for the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:08:34.691620",
+  "llm_cost": 0.102732,
+  "llm_model": "claude-opus-5-5"
+}

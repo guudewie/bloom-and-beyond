@@ -1,0 +1,41 @@
+<NAME>
+u32_dict_16k
+</NAME>
+
+<DESCRIPTION>
+A 4-gram fits in 32 bits, so the shared dictionary is stored as uint32 instead of uint64. That halves its size, which lets the exact per-partition bitmap cover twice as many frequent grams (16,384) for the same 7-byte charge per partition. I also lower the frequency floor to 0.15 so the dictionary can actually fill. Grams moved into the bitmap get exact answers and stop crowding the saturated Bloom filter.
+
+The bitmap grows by only 1 KB, which leaves about 4.2 KB for the Bloom filter. Soundness is unchanged: dictionary grams are tested exactly, and every other gram is still checked against the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 8192
+FREQ = 0.25
+=======
+M = 16384
+FREQ = 0.15
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.sort(grams[order]).astype("<u8").tobytes()
+=======
+    return np.sort(grams[order]).astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    nd = len(shared) // 8
+=======
+    nd = len(shared) // 4
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+    dbits = np.zeros(mb * 8, dtype=bool)
+=======
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    dbits = np.zeros(mb * 8, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+=======
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+>>>>>>> REPLACE
+</DIFF>

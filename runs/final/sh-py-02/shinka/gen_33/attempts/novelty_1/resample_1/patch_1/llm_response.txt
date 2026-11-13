@@ -1,0 +1,26 @@
+<NAME>
+smaller_dictionary_higher_freq</NAME>
+
+<DESCRIPTION>
+This changes two training settings: the dictionary threshold FREQ goes from 0.15 to 0.3 and its size cap M from 16384 to 12000. It is a parameter retune, not a new design, and it is reasoned rather than measured.
+
+Each dictionary 4-gram costs one exact bit in every partition summary, whether or not the partition contains it. A gram left to the Bloom filter costs space only in the partitions that contain it, about p of them for a gram found in a fraction p of partitions.
+
+My estimate is that the filter is heavily loaded, at around 1.6 bits per element. On that estimate the exact bit pays off only for grams with a high p. Grams found in only 15-30% of partitions are cheaper inside the filter.
+
+Shrinking the dictionary should give two gains:
+- More bits for the Bloom filter.
+- A smaller shared summary, so a smaller per-partition charge.
+
+The evidence is thin. The prior run with 20000 grams at FREQ 0.2 scored 0.824 and this one, 16384 at 0.15, scores 0.822. That gap does not settle the direction, so this is a test of the trade-off.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 16384
+FREQ = 0.15
+=======
+M = 12000
+FREQ = 0.3
+>>>>>>> REPLACE
+</DIFF>

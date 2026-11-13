@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "add_mid_frequency_6gram_dictionary",
+  "patch_description": "This adds a learned dictionary of 6-grams to the current program, which keeps its 4-gram stop-list, its 4-gram dictionary and its subsampled Bloom filter. The aim is to lift the medium and common query groups.\n\n- **What the dictionary is.** A 6-gram dictionary records whether a whole 6-byte piece occurs in the partition, with one exact bit per entry. That captures some order between 4-grams, which a 4-gram filter cannot.\n- **What it fixes.** The earlier 6-gram attempt scored best on common queries but chose the most frequent 6-grams (up to 95% of partitions). Those rarely rule a partition out.\n- **How entries are chosen.** This version picks the 6-grams whose partition frequency is closest to 50%, within 10\u201390%, up to 6,000 entries. Those split the partitions best for each bit spent.\n- **Cost.** The table takes about 750 bytes of each summary. That is less than the earlier 1,000 bytes, which hurt the absent group.\n- **Training.** 6-grams are counted on every 20th partition, in chunks. Within each chunk, 6-grams seen in only one partition are dropped to keep memory bounded.\n- **Soundness.** A dictionary bit is set for every dictionary 6-gram present in the partition. Queries shorter than 6 bytes simply skip this check.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:06:57.817659",
+  "llm_cost": 0.109628,
+  "llm_model": "claude-opus-5-5"
+}

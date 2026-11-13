@@ -1,0 +1,14 @@
+{
+  "generation": 52,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_k_with_6gram_dict",
+  "patch_description": "Each summary has four parts:\n- one byte with the chosen number of hash functions k;\n- 4-gram dictionary bits;\n- 6-gram dictionary bits;\n- a Bloom filter with adaptive k.\n\nThe 6-gram dictionary is reduced to 5000 entries, keeping more space for the Bloom filter.\n\nThe design is sound:\n- A dictionary bit is set whenever the n-gram is present in the partition.\n- Stop-list 4-grams are skipped during the check.\n- Queries shorter than the gram length return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:08:36.825716",
+  "llm_cost": 0.117344,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "u4_dict_bigger",
+  "patch_description": "Each 4-gram fits in 32 bits, so the shared dictionary of frequent 4-grams is stored as uint32 instead of uint64. That halves its cost. The saved bytes go to a larger dictionary: M rises from 16,384 to 24,576 grams and FREQ drops from 0.35 to 0.3. More frequent grams then get an exact one-bit-per-partition slot instead of filling up the Bloom filter. The answers stay sound: a gram is checked either through its exact bit or through the Bloom filter, and both record every gram present in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:51:58.000900",
+  "llm_cost": 0.05174,
+  "llm_model": "claude-opus-5-5"
+}

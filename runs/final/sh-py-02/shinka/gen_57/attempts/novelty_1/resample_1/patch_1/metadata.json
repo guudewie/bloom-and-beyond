@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "add_6gram_dictionary_to_kt_bloom",
+  "patch_description": "This edit merges two earlier programs. The current program picks the number of hash functions and the sampling rate for each partition. It scored 0.8236.\n\nAn earlier program scored 0.8315. It added a shared dictionary of up to 6,000 discriminative 6-grams to the plain one-hash filter. These are 6-grams found in 10\u201390% of the sampled training partitions, keeping those closest to 50%. Each partition stores one exact presence bit per dictionary 6-gram.\n\nThe 6-gram dictionary partly addresses the order problem: it gives exact longer-gram evidence for medium and common queries, where the 4-gram filter is weak. That earlier run gained most on the 6/common and 10/common cells.\n\nMerging the two should keep the k/t tuning gains on absent queries and add the 6-gram gains on common ones. The check stays sound:\n- A dictionary 6-gram skips a partition only if its bit is 0, which means the 6-gram is truly absent from that partition.\n- A query 6-gram outside the dictionary is never used to skip.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:10:45.310242",
+  "llm_cost": 0.104996,
+  "llm_model": "claude-opus-5-5"
+}

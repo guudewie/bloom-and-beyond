@@ -1,0 +1,20 @@
+<NAME>
+widen_shared_dictionary</NAME>
+<DESCRIPTION>
+This is an untested parameter change; the evaluation will show whether it helps. It lets the exact per-partition bitmap of shared mid-frequency 4-grams cover more grams: it now admits 4-grams found in 12% or more of the sampled partitions, up to 30,000 grams. The current limits are 20% and 20,000.
+
+The expected gain is that more frequent grams move out of the overloaded one-hash Bloom filter. That should lower the filter's false-positive rate and give exact answers for medium and common query grams.
+
+The cost is about 40 KB more shared summary. That is roughly 4 to 5 bytes more charged to every partition, plus 1,250 more bitmap bytes per summary, which leaves less room for the Bloom filter.
+
+Soundness is unchanged. The bitmap bit is set exactly when the gram occurs, and every other gram still goes through the Bloom filter.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+LOW = 0.2
+MAXD = 20000
+=======
+LOW = 0.12
+MAXD = 30000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict6_tuned_bloom",
+  "patch_description": "Three-layer summary:\n- An exact bitmap over learned mid-frequency 6-grams.\n- An exact bitmap over frequent 4-grams.\n- An adaptive-k Bloom filter for the remaining 4-grams, with a stop-list for near-universal grams.\n\nThe 6-gram dictionary is enlarged and targeted at the 10-80% frequency band.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:01:14.998359",
+  "llm_cost": 0.093312,
+  "llm_model": "claude-opus-5-5"
+}

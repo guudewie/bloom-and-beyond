@@ -1,0 +1,51 @@
+<NAME>
+stopgram_5gram_order</NAME>
+<DESCRIPTION>
+The stop-list grams (in at least 99% of partitions) currently rule nothing out. This change adds order information about them: each 5-gram whose two overlapping 4-grams are both stop-list grams is inserted into the existing Bloom filter, tagged so it cannot collide with 4-gram keys. may_contain checks those 5-grams for the query. This can prove a query absent when it is built from very common pieces in an order the partition never uses, which is aimed at the common and medium groups.
+
+Only a few distinct stop×stop 5-grams should exist per partition, so the filter should stay nearly as sparse as now; I have not measured this. Soundness is unaffected: any 5-gram in the text that meets the condition is inserted, so a real occurrence always finds its bits set.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    stop, sl = _parse(shared)
+    if len(sl) and len(codes):
+=======
+    raw = codes_of(text)
+    codes = np.unique(raw)
+    stop, sl = _parse(shared)
+    extra = np.zeros(0, dtype=np.uint64)
+    if len(sl) and len(raw) > 1:
+        a = np.minimum(np.searchsorted(sl, raw), len(sl) - 1)
+        ins = sl[a] == raw
+        both = ins[:-1] & ins[1:]
+        c5 = raw[:-1][both] | ((raw[1:][both] >> np.uint64(24)) << np.uint64(32))
+        extra = np.unique(c5) | np.uint64(1 << 48)
+    if len(sl) and len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    k = 2 if len(codes) < 0.45 * size else 1
+=======
+        codes = codes[~hit]
+    codes = np.concatenate([codes, extra])
+    k = 2 if len(codes) < 0.45 * size else 1
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+            if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+            if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    for i in range(len(query) - 4):
+        c5 = int.from_bytes(query[i:i + 5], "little")
+        if (c5 & 0xFFFFFFFF) in sl and (c5 >> 8) in sl:
+            code = c5 | (1 << 48)
+            for constant in CONSTANTS[:k]:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[base + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,32 @@
+<NAME>
+larger_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. I expect a small gain at best.
+
+The summary has two parts:
+- **Dictionary bits:** a shared dictionary of the most frequent 4-grams, with one bit per entry in each partition's summary.
+- **Bloom filter:** the 4-grams not in the dictionary go into a Bloom filter with one hash function.
+
+**Why a larger dictionary might help.** A dictionary bit is exact, so it never gives a false positive. Moving the mid-frequency 4-grams (in 15–30% of partitions) out of the Bloom filter and into the dictionary would do two things:
+- fewer grams in the Bloom filter means less fill and fewer false positives for the remaining rare grams;
+- queries made of these mid-frequency grams would be ruled out exactly.
+
+**Cost.** The dictionary grows from 16,384 to 32,768 entries.
+- In the shared summary, each entry is a 4-byte gram, so it becomes 131 KB. That charges 14 bytes per partition instead of 7.
+- In each partition's summary, the dictionary bits grow from 2 KB to 4 KB, leaving about 2.2 KB for the Bloom filter instead of about 4.2 KB.
+
+**Evidence so far.** Earlier runs showed a mild improvement going from 16K to 24K entries (0.8176 to 0.8220). This tests whether the trend continues to 32K entries, keeping grams that occur in at least 15% of sampled partitions. The halved Bloom filter could cancel the gain, so the result is uncertain.
+
+**Soundness.** It is unchanged. A gram is in the dictionary or in the Bloom filter, never dropped, so no partition containing the query can be skipped.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 16384
+FREQ = 0.05
+=======
+M = 32768
+FREQ = 0.15
+>>>>>>> REPLACE
+</DIFF>

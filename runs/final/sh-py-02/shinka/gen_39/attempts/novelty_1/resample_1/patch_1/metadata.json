@@ -1,0 +1,14 @@
+{
+  "generation": 39,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "add_6gram_dictionary_bits",
+  "patch_description": "Add a learned dictionary of medium-frequency 6-grams to the summary. The 6-grams are chosen so that each occurs in 15-90% of sampled partitions, preferring those nearest 50%. Each summary stores an exact presence bit for every dictionary 6-gram.\n\nThese bits capture order information that the 4-grams lack: a 6-gram must appear contiguously, not as scattered 4-grams. This should help with common and medium queries.\n\nThis follows the best prior variant (0.8315) but uses a slightly larger 6-gram dictionary (5000 entries). The 6-gram dictionary adds about 40 KB to the shared summary. The space for the bits comes out of the Bloom filter.\n\nSoundness is unchanged:\n- A dictionary bit is cleared only if that 6-gram is absent from the partition.\n- Queries shorter than 6 bytes skip the 6-gram check.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:02:41.085558",
+  "llm_cost": 0.112156,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+<NAME>
+more_6gram_dict</NAME>
+
+<DESCRIPTION>
+Grow the dictionary of mid-frequency 6-grams from 5,000 to 8,000 entries. Each of these 6-grams gets one exact bit per partition, with no hash collisions, and each one partly captures the order of the 4-grams inside it. This should help the medium and common groups, which are the weakest cells. The cost is about 375 bytes per summary taken from the hashed Bloom filter, plus about 3 bytes per partition charged for the larger shared summary. I have not measured whether the trade pays off.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M6 = 5000
+=======
+M6 = 8000
+>>>>>>> REPLACE
+</DIFF>

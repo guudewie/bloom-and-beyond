@@ -1,0 +1,72 @@
+<NAME>
+adaptive_gram_sampling</NAME>
+
+<DESCRIPTION>
+Each partition picks how many of its 4-grams to record, based on how many distinct ones it has. Many partitions have more distinct 4-grams than the filter has bits (about 50k), so the filter is nearly saturated and false positives are high. A gram is recorded only if the top 8 bits of its hash fall below a per-partition threshold `t`. `t` is chosen so that the expected number of recorded grams is about `m * ln2`, the load at which a single-hash Bloom filter rules out the most per check. `t` is stored in the first byte of the summary.
+
+`may_contain` applies the same rule: it tests only the query grams whose hash byte is below `t`. Every gram it tests was inserted if it occurs in the partition, so the filter stays sound.
+
+The rule is safe at both extremes:
+- In small, sparse partitions `t` is 256, so every gram is recorded and nothing changes.
+- In dense partitions fewer bits are set, so each gram that is checked rules partitions out more often.
+
+This is a gamble, not a measured gain. My earlier estimate suggested the current load is already close to that optimum, so the improvement may be small. Short queries also lose checks: with 6-byte queries there are only three 4-grams, and some may go untested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    sel = (codes * np.uint64(0xD6E8FEB86659FD93)) >> np.uint64(56)
+    n = max(len(codes), 1)
+    t = int(min(256, math.ceil(256 * size * 0.69 / n)))
+    t = max(t, 1)
+    if t < 256:
+        codes = codes[sel < np.uint64(t)]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return bytes([t - 1]) + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    t = summary[0] + 1
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        if t < 256 and (((code * 0xD6E8FEB86659FD93) % (1 << 64)) >> 56) >= t:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[1 + (position >> 3)] >> (position & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

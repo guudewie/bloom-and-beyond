@@ -1,0 +1,14 @@
+{
+  "generation": 54,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "add_6gram_bitmap_with_stoppairs",
+  "patch_description": "This combines the two best-performing ideas so far.\n\n**What is kept from the current program:**\n- the stop-pair 5-gram entries, which help the absent and rare groups;\n- the bitmap over the dictionary of frequent 4-grams.\n\n**What is added (from the 0.8316 program):** a bitmap over 4,000 shared 6-grams. These 6-grams occur in 15\u201390% of partitions, and the ones closest to 50% are chosen. They record order information for common text, so they help the medium and common groups, which are currently the weakest cells.\n\n**Layout and cost:**\n- The shared summary becomes a header `[nd, n6]`, then the 4-gram dictionary, then the 6-grams, then the stop-list.\n- The added 6-grams make the shared summary about 113 KB, charged at 13 bytes per partition.\n\n**Soundness:**\n- Each 6-gram bit is set from the partition's actual 6-grams.\n- `may_contain` returns False only when a query 6-gram is in the shared 6-gram dictionary and its bit is clear.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:10:24.692839",
+  "llm_cost": 0.098072,
+  "llm_model": "claude-opus-5-5"
+}

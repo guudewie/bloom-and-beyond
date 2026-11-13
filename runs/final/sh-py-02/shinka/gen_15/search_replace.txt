@@ -1,0 +1,20 @@
+<NAME>
+dict_size_tune</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structural idea. It changes how many frequent 4-grams are kept in the shared dictionary. Each dictionary 4-gram gets an exact presence bit in every summary, so it no longer adds false positives to the Bloom filter.
+
+- **What changes:** M rises to 24576, the size of the best prior run. FREQ drops to 0.25, so that run's frequency floor no longer limits the dictionary.
+- **Why:** the prior run with M=24576 scored best, and lowering FREQ lets the dictionary reach its full size.
+- **Soundness:** this is unchanged, because both build and may_contain use the same dictionary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M = 16384
+FREQ = 0.15
+=======
+M = 24576
+FREQ = 0.25
+>>>>>>> REPLACE
+</DIFF>

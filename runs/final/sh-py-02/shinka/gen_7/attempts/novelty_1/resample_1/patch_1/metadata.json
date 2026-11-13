@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 5,
+  "patch_name": "u32_dict_16k",
+  "patch_description": "A 4-gram fits in 32 bits, so the shared dictionary is stored as uint32 instead of uint64. That halves its size, which lets the exact per-partition bitmap cover twice as many frequent grams (16,384) for the same 7-byte charge per partition. I also lower the frequency floor to 0.15 so the dictionary can actually fill. Grams moved into the bitmap get exact answers and stop crowding the saturated Bloom filter.\n\nThe bitmap grows by only 1 KB, which leaves about 4.2 KB for the Bloom filter. Soundness is unchanged: dictionary grams are tested exactly, and every other gram is still checked against the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:50:54.745504",
+  "llm_cost": 0.0479,
+  "llm_model": "claude-opus-5-5"
+}
