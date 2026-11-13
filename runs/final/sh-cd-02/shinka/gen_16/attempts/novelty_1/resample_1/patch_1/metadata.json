@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "winnowed_long_grams",
+  "patch_description": "This keeps the 4-gram index: the learned stop-list, the exact bitmap for the 4,096 most frequent remaining 4-grams, and a Bloom filter for the rest. To it I add order information from winnowing, a different mechanism from n-gram membership.\n\n**What is added.** The program takes every 8-gram of the text and slides a window over 9 consecutive 8-grams. In each window it keeps the 8-gram with the smallest hash and inserts it into the same Bloom array under a separate hash function.\n\n**Why it is sound.** Take any query of at least 16 bytes. Each window of 9 consecutive 8-grams in the query is also a window of the text. So the minimum-hash 8-gram of that window was inserted when the partition was built. If its bit is unset, the query cannot occur in the partition.\n\n**Why it should help.** Common 16-byte queries often fail only because their 4-grams occur at unrelated places. The 8-gram check ties bytes together in order, which 4-grams cannot do. Winnowing stores only about 20% of the 8-grams, so the extra fill of the Bloom array stays moderate.\n\n**Risk.** That extra fill also raises false positives for the 6- and 10-byte queries, which never use the 8-gram check. I have not measured whether the 16-byte gain outweighs this loss.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:24:02.873185",
+  "llm_cost": 0.117312,
+  "llm_model": "claude-opus-5-5"
+}

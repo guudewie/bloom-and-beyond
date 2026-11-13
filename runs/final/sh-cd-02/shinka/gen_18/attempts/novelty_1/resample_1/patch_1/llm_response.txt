@@ -1,0 +1,16 @@
+<NAME>
+larger_exact_dictionary</NAME>
+
+<DESCRIPTION>
+Doubles the shared dictionary of frequent 4-grams from 16,384 to 32,768 entries. Each gram in the dictionary costs exactly one bit per partition and never gives a false positive. The Bloom filter, by contrast, holds about as many grams as it has bits, so its false-positive rate is high. Grams in the 16k-32k frequency range probably occur in a sizeable share of partitions, so an exact bit should serve them better than an overloaded Bloom slot. Moving them out also shrinks the Bloom load for the remaining rare grams.
+
+The cost is a larger shared summary, about 29 bytes per partition instead of 14. The Bloom area also shrinks by 2 KB. This is an untested estimate, so the net gain needs to be checked against the score.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 16384
+=======
+DICT = 32768
+>>>>>>> REPLACE
+</DIFF>

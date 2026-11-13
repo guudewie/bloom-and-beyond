@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "adaptive_k_per_partition",
+  "patch_description": "Each partition chooses its own number of hash functions, round(ln2 \u00b7 m/n), clamped to 1\u20136, where m is the number of filter bits and n is the number of distinct non-stop 4-grams. The chosen count is stored in a one-byte header.\n\nThe global grid search had to pick one k for every partition. Partitions with fewer distinct 4-grams (repetitive code) leave the filter sparse at k=1, and a larger k cuts their false-positive rate a lot. Dense partitions keep k=1, so they lose nothing beyond the one header byte.\n\nThe change stays sound: every hash position of every recorded gram is set, and may_contain checks only the k positions stored in the header.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:35.438961",
+  "llm_cost": 0.059536,
+  "llm_model": "claude-opus-5-5"
+}

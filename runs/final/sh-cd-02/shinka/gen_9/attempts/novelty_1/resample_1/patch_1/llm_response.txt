@@ -1,0 +1,28 @@
+Growing the dictionary helped (8192 → 16384 entries raised the score from 0.865 to 0.878). The next step is to push it further, to 32768 entries.
+
+**Cost.** The shared summary grows by 131 KB, which charges about 14 more bytes per partition. Each summary spends 4 KB on dictionary bits, which leaves about 2.2 KB for the Bloom filter.
+
+**Benefit.** The common grams get exact bits instead of sharing the Bloom filter.
+
+**Risk.** The leftover Bloom filter is small, so it may become overloaded, because partitions with many rare grams are hurt. A safer middle ground is 24576 entries (3 KB of bits), and that is the setting this edit uses.
+
+**Soundness.** It is unchanged:
+- Grams in the dictionary are recorded exactly.
+- Grams on the stop-list are skipped at query time, so they are never used to rule a partition out.
+- Every other gram goes into the Bloom filter.
+
+<NAME>
+dict_24k
+</NAME>
+
+<DESCRIPTION>
+Increase the exact-bit dictionary of frequent non-stop 4-grams from 16384 to 24576 entries, since the 8192 → 16384 increase helped. Soundness is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 16384
+=======
+DICT = 24576
+>>>>>>> REPLACE
+</DIFF>

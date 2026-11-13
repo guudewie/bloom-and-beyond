@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "anchored_long_grams",
+  "patch_description": "This keeps the n-gram filter but adds order information, which a plain 4-gram filter lacks.\n\n- **Exact bits for frequent grams.** As before, the shared summary holds a stop-list of near-universal 4-grams and a list of the 4,096 most frequent remaining 4-grams. Each partition gets one exact bit per frequent gram.\n- **Anchored 8-grams.** At every position whose 4-gram hashes to an \"anchor\" value (1 in 8), the partition also records the 8-gram starting there. These go into the same Bloom filter, under a separate hash so they do not collide systematically with 4-grams.\n- **Query side.** The anchor test depends only on content, so every anchored 8-gram inside a query occurs in a matching partition. may_contain therefore checks every anchored 8-gram of the query, which is sound. This lets 10- and 16-byte queries reject partitions that contain all their 4-grams at unrelated places.\n- **Cost.** Anchoring keeps the extra filter load to about 1/8 of the 8-grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:23:32.368128",
+  "llm_cost": 0.095232,
+  "llm_model": "claude-opus-5-5"
+}

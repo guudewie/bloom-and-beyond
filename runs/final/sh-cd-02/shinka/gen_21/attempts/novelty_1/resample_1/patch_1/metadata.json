@@ -1,0 +1,14 @@
+{
+  "generation": 21,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "bigger_freq_dict_u4",
+  "patch_description": "Expand the exact-bitmap dictionary of frequent 4-grams (in >=30% of partitions, up to 12000), and store shared codes as 4-byte ints to halve shared size. Frequent grams get exact membership bits instead of polluting the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:25:52.899283",
+  "llm_cost": 0.05826,
+  "llm_model": "claude-opus-5-5"
+}

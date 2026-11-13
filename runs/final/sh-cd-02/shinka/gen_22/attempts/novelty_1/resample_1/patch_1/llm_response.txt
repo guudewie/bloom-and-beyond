@@ -1,0 +1,64 @@
+<NAME>
+sampled_frequent_6grams</NAME>
+
+<DESCRIPTION>
+**Problem.** Common and medium queries are made almost entirely of frequent 4-grams: stop-listed ones, or ones in the dictionary. The 4-gram filter cannot record their order, so a partition that has those 4-grams in unrelated places cannot be skipped.
+
+**Change.** For every window where the 4-grams at offsets i and i+2 are both frequent (stop or dictionary), the program forms the 6-gram they span. It inserts that 6-gram, tagged so it cannot collide with a plain 4-gram code, into the Bloom part.
+
+**Controlling Bloom load.** Only a deterministic, hash-selected 1/8 sample of these 6-grams is inserted. The query side applies the same frequency test and the same hash test, and checks only the 6-grams that pass both.
+
+**Soundness.** A 6-gram the query checks must have been inserted if the partition contains the query:
+- every 6-gram of an occurrence appears in the text;
+- the frequency test depends only on the 4-gram content, so build and query decide it the same way;
+- the sampling hash is deterministic, so build and query select the same 6-grams.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    dic, stop = _split(shared)
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    dic, stop = _split(shared)
+    six = np.zeros(0, dtype=np.uint64)
+    if len(allc) >= 3:
+        a1 = np.minimum(np.searchsorted(stop, allc), max(len(stop) - 1, 0))
+        fr = (stop[a1] == allc) if len(stop) else np.zeros(len(allc), bool)
+        a2 = np.minimum(np.searchsorted(dic, allc), DICT - 1)
+        fr = fr | (dic[a2] == allc)
+        idx = np.nonzero(fr[:-2] & fr[2:])[0]
+        if len(idx):
+            s = allc[idx] | (allc[idx + 2] << np.uint64(16)) | np.uint64(1 << 62)
+            sel = ((s * np.uint64(CONSTANTS[5])) >> np.uint64(61)) == 0
+            six = np.unique(s[sel])
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    n = max(len(codes), 1)
+=======
+        codes = codes[~hit]
+    codes = np.concatenate([codes, six])
+    n = max(len(codes), 1)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    off = 1 + DICT // 8
+    for i in range(len(query) - N + 1):
+=======
+    off = 1 + DICT // 8
+    M = 1 << 64
+    for i in range(len(query) - 5):
+        c1 = int.from_bytes(query[i:i + 4], "little")
+        c2 = int.from_bytes(query[i + 2:i + 6], "little")
+        if (c1 in stop or c1 in dmap) and (c2 in stop or c2 in dmap):
+            code = int.from_bytes(query[i:i + 6], "little") | (1 << 62)
+            if ((code * CONSTANTS[5]) % M) >> 61 != 0:
+                continue
+            for constant in CONSTANTS[:k]:
+                position = (((code * constant) % M) >> 32) % size
+                if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

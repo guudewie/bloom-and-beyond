@@ -1,0 +1,57 @@
+<NAME>
+parity_positional_grams</NAME>
+
+<DESCRIPTION>
+The filter is nearly saturated: about half its bits are set, so each 4-gram lookup rules a partition out only about half the time. To lower that fill, each partition indexes only the 4-grams that start at even byte offsets, which halves the number of inserted elements.
+
+Soundness: a query that occurs at offset s has every gram with (s + j) even indexed. So either all of its grams at even j or all at odd j are in the filter. may_contain returns False only if both of those sets fail. Queries shorter than 5 bytes have only one parity class populated, so they always return True (still sound). Stop-list grams count as present, as before.
+
+Expected effect: with half the elements, the per-gram false-positive rate drops from about 0.48 to about 0.35. Estimated per-length effect, from that rate (not measured):
+- 16-byte queries should prune more.
+- 10-byte queries may come out worse: estimated false positives rise from about 0.041 to about 0.058.
+- 6-byte queries should get worse.
+
+The net change is uncertain, but the program is complete and sound, and the feedback will show whether trading checks for a lower fill pays off.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+=======
+    codes = codes_of(text)[::2]
+    stop = np.frombuffer(shared, dtype="<u8")
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    consts = CONSTANTS[:k]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in consts:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[1 + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    consts = CONSTANTS[:k]
+    if len(query) < N + 1:
+        return True
+    for par in (0, 1):
+        ok = True
+        for i in range(par, len(query) - N + 1, 2):
+            code = int.from_bytes(query[i:i + N], "little")
+            if code in stop:
+                continue
+            for constant in consts:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[1 + (position >> 3)] >> (position & 7)) & 1:
+                    ok = False
+                    break
+            if not ok:
+                break
+        if ok:
+            return True
+    return False
+>>>>>>> REPLACE
+</DIFF>

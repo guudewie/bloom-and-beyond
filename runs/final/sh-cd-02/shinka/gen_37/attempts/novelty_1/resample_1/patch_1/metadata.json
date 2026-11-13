@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_retune_dedupe",
+  "patch_description": "This is a small retune of the existing design, not a new algorithm. The summary keeps its three parts:\n- **Stop-list:** 4-grams found in at least 99% of partitions are ignored.\n- **Exact bitmap:** one bit per frequent 4-gram, with no hash collisions.\n- **Bloom filter:** holds the remaining 4-grams.\n\nThe key parameters are the frequency cut-off (FREQ_FRAC) and the number of 4-grams in the bitmap (M_FREQ). They decide which 4-grams leave the Bloom filter for the bitmap.\n\n**Why move more 4-grams into the bitmap.** A bitmap entry costs exactly 1 bit, while a mid-frequency 4-gram in an overloaded Bloom filter (k=1) sets a bit that adds collisions for every other 4-gram. My working assumption is that the trade pays off when the 4-gram is in roughly \u22658% of partitions. I have not checked this against the measured Bloom fill.\n\n**Changes:**\n- FREQ_FRAC drops to 0.08 and M_FREQ rises to 26,000.\n- Training samples every 5th partition, which gives more stable frequency estimates.\n- may_contain skips 4-grams it has already checked in the same query, saving CPU time.\n\n**Cost.** The shared summary grows to about 104 KB, which takes about 11 bytes from each partition's budget. The bitmap's share of each summary rises from 16,000 to 26,000 bits, about 1.25 KB more per partition.\n\n**Expected effect.** Fewer false positives for medium and common queries, but this is unmeasured. Soundness is unchanged: every 4-gram the program does not skip is either recorded exactly or inserted into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:31:34.686452",
+  "llm_cost": 0.095512,
+  "llm_model": "claude-opus-5-5"
+}

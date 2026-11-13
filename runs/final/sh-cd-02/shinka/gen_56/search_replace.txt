@@ -1,0 +1,20 @@
+<NAME>
+raise_freq_threshold</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structure. It narrows the exact-bitmap section to 4-grams found in at least 30% of the sampled partitions (up from 15%).
+
+The reasoning: the exact bitmap spends one bit in every summary on each listed gram, whether or not the partition contains it. The Bloom filter mainly spends bits on the grams the partition actually contains. So the bitmap pays off only for grams present in a large share of partitions. Grams near 15% frequency are cheaper to leave in the Bloom filter.
+
+The earlier runs point the same way: 30,000 grams at an 8% cutoff scored 0.870, and 20,000 grams at 15% scored 0.879. Raising the cutoff to 30% should shrink both the bitmap and the shared summary. That frees bits for the Bloom filter and lowers its false positives.
+
+This is a guess, untested. The task note says retuning the original Bloom settings will not beat the start. This change tunes a different setting, the cutoff for the bitmap section, so it may still help.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+FREQ_FRAC = 0.15
+=======
+FREQ_FRAC = 0.30
+>>>>>>> REPLACE
+</DIFF>

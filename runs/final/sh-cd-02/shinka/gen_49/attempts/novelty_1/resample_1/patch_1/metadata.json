@@ -1,0 +1,14 @@
+{
+  "generation": 49,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "more_exact_frequent_grams",
+  "patch_description": "This is a guess at a retuning; it was not tested before submitting.\n\nThe frequent 4-grams get exact per-partition bits. Each costs 1 bit in every summary, but it no longer lands in the overloaded single-hash Bloom filter. Gathering more of the mid-frequency grams this way (those in at least 8% of partitions, up to 30,000 of them) should cut collisions in the Bloom part. That should help most for the medium and common queries, which carry such grams.\n\nSoundness is unchanged:\n- The stop-list grams are skipped, as before.\n- Every other 4-gram of the partition is recorded, either as an exact bit or in the Bloom filter, so may_contain still returns True whenever the query occurs.\n\nThe shared summary grows by about 40 KB, which costs only about 4 bytes per summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:36:03.797604",
+  "llm_cost": 0.058412,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,34 @@
+<NAME>
+optimal_k_bigger_dict</NAME>
+
+<DESCRIPTION>
+Two small changes to the current program:
+
+1. **Choose the hash count by minimising the expected false-positive rate.** For each partition, `build` tries k = 1..6 and keeps the k that minimises (1 - e^(-kn/m))^k, where n is the number of 4-grams going into the Bloom filter and m is its size in bits. The current rounding of (m/n)·ln 2 can pick a worse k when the filter is overloaded. This matches the variant that scored 0.8788 against the current 0.8784.
+
+2. **Grow the exact-bitmap dictionary from 20,000 to 24,000 frequent 4-grams.** Each dictionary gram costs exactly one bit and has no false positives. These grams also leave the overloaded Bloom filter. The bitmap grows by 500 bytes, and so does the shared summary, which is charged about 2 more bytes per partition. The Bloom filter loses that space, which is the trade-off this setting tests.
+
+Soundness is unchanged:
+- Grams in the shared stop-list are skipped at query time.
+- Grams in the dictionary are checked against their exact bit.
+- All other grams go through the Bloom filter, which has no false negatives.
+- Queries shorter than 4 bytes always return True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_M = 20000
+=======
+DICT_M = 24000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = int(round(size / n * math.log(2)))
+    k = max(1, min(len(CONSTANTS), k))
+=======
+    best, k = 2.0, 1
+    for kk in range(1, len(CONSTANTS) + 1):
+        fp = (1 - math.exp(-kk * n / size)) ** kk
+        if fp < best:
+            best, k = fp, kk
+>>>>>>> REPLACE
+</DIFF>

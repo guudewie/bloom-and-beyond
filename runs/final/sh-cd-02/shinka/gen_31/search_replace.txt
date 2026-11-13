@@ -1,0 +1,37 @@
+<NAME>
+dict_by_frequency_cutoff</NAME>
+
+<DESCRIPTION>
+This changes how 4-grams are chosen for the exact bitmap ("dictionary") part of the summary. The choice now depends on how many partitions contain each 4-gram, instead of always taking the top 24,000. I have not run it; the 0.5 cutoff is reasoned, not tuned.
+
+**Cost argument.**
+- A dictionary entry costs 1 bit in every summary.
+- A 4-gram left in the Bloom part costs bits only in the partitions that contain it, roughly p × (Bloom bits per element), where p is the share of partitions containing it.
+- The Bloom part has about 1.5–2 bits per element, so a 4-gram earns its dictionary bit only when p is above roughly 0.5–0.6.
+
+**Change.**
+- Dictionary: 4-grams with p between 0.5 and 0.99 (the existing stop-list threshold), capped at 60,000 entries.
+- Rarer 4-grams go to the Bloom part. The Bloom part gets more space when the dictionary shrinks, and less unused dictionary space is spent on rare 4-grams.
+
+**Soundness.** It is unchanged: every non-stop 4-gram is still recorded either in the dictionary or in the Bloom part.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    order = np.argsort(-rc, kind="stable")[:DICT_M]
+    dic = np.sort(rest[order])
+=======
+    keep = rc >= math.ceil(DICT_FRAC * len(sampled))
+    rest, rc = rest[keep], rc[keep]
+    order = np.argsort(-rc, kind="stable")[:DICT_M]
+    dic = np.sort(rest[order])
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+DICT_M = 24000
+=======
+DICT_M = 60000
+DICT_FRAC = 0.5
+>>>>>>> REPLACE
+</DIFF>

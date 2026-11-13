@@ -1,0 +1,14 @@
+{
+  "generation": 63,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_plus_bloom_tuned",
+  "patch_description": "I keep the proven hybrid design and make two changes to it.\n\n**The design being kept**\n- A stop-list of 4-grams that appear in at least 99% of partitions; these are never recorded.\n- A shared list of frequent 4-grams, each given one exact presence bit per partition.\n- A Bloom filter over the remaining 4-grams.\n\n**Change 1: an exact bitmap for frequent 5-grams.**\n- Order information matters most for common and medium queries.\n- train() also selects frequent 5-grams that appear in 15-60% of sampled partitions.\n- Each partition records which of them it contains as exact bits.\n- may_contain checks every 5-gram of the query against this bitmap.\n- This captures some adjacency information at a modest bit cost.\n- Five-gram codes are 40-bit values, stored as 8 bytes each.\n- 5-grams not in the shared list fall through to the 4-gram checks only, so answers stay sound.\n\n**Change 2: smaller lists.**\n- To make room, the 4-gram frequent list is reduced to 16,000 entries.\n- At most 8,000 5-grams are kept.\n- Shared size is about 8 + 4\u00b7S + 4\u00b716000 + 8\u00b78000, roughly 140 KB, which costs about 15 bytes per partition.\n- The bitmaps take about 3 KB, leaving about 3.2 KB for the Bloom filter. This is a tradeoff: absent queries may lose a little of their pruning, while common and medium queries should gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:41:50.752713",
+  "llm_cost": 0.096916,
+  "llm_model": "claude-opus-5-5"
+}

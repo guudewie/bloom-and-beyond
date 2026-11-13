@@ -1,0 +1,14 @@
+{
+  "generation": 26,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_exact_frequent_bitmap",
+  "patch_description": "Grams present in many partitions crowd the Bloom filter. This change widens the exact per-partition bitmap of frequent grams so it covers more of them. The cutoff drops from 30% to 20% of partitions, and the cap rises from 12,000 to 16,000 grams. Each frequent gram then costs exactly 1 bit and gives no false positives. Taking these grams out lowers the load on the Bloom filter for the rarer grams.\n\nThe added cost is about 500 more bytes per summary for the bitmap and about 16 KB more shared summary, which charges 2 more bytes per partition. Soundness is unchanged: every gram is still either recorded exactly or inserted into the Bloom filter. This is a tuning guess, not a measured gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:27:43.635229",
+  "llm_cost": 0.057496,
+  "llm_model": "claude-opus-5-5"
+}

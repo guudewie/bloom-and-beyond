@@ -1,0 +1,60 @@
+<NAME>
+stop_pair_5grams_exact_k</NAME>
+
+<DESCRIPTION>
+This adds two things to the current program. Both have shown small gains before, so I expect roughly +0.001 to +0.002, not a large jump.
+
+1. **Stop-pair 5-grams.** The stop-list currently makes queries built only from very common 4-grams (indentation, runs of spaces, common keywords) unprunable. These cells score lowest: 6/common at 0.735 and 6/medium at 0.772. When two consecutive 4-grams in the text are both stop-grams, `build` now records the 5-gram they form, tagged so it cannot collide with a 4-gram code, in the residual Bloom filter.
+   - In `may_contain`, a query 5-gram whose two 4-grams are both stop-grams is checked against the filter.
+   - This is sound: if the query occurs in the partition, that 5-gram occurs there too, and both of its 4-grams are stop-grams. So `build` will have recorded it.
+
+2. **Exact choice of k.** The number of hash functions is now picked per partition by minimising the expected false-positive rate, instead of the rounded `size/n·ln2` formula.
+   - Dense partitions get k=1, which avoids rounding errors near the boundary.
+   - The chosen k is stored in the first summary byte, as before, so `may_contain` reads it back.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    if len(stop) and len(codes):
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    six = np.zeros(0, dtype=np.uint64)
+    if len(stop) and len(allc) >= 2:
+        at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+        ins = stop[at] == allc
+        idx = np.nonzero(ins[:-1] & ins[1:])[0]
+        if len(idx):
+            six = np.unique(allc[idx] | (allc[idx + 1] << np.uint64(8)) | np.uint64(1 << 62))
+    if len(stop) and len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    n = max(len(codes), 1)
+    k = int(round(size / n * math.log(2)))
+    k = max(1, min(len(CONSTANTS), k))
+=======
+    codes = np.concatenate([codes, six])
+    n = max(len(codes), 1)
+    best, k = 2.0, 1
+    for kk in range(1, len(CONSTANTS) + 1):
+        fp = (1 - math.exp(-kk * n / size)) ** kk
+        if fp < best:
+            best, k = fp, kk
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    off = 1 + dbytes
+    for i in range(len(query) - N + 1):
+=======
+    off = 1 + dbytes
+    for i in range(len(query) - 4):
+        if (int.from_bytes(query[i:i + 4], "little") in stop
+                and int.from_bytes(query[i + 1:i + 5], "little") in stop):
+            code = int.from_bytes(query[i:i + 5], "little") | (1 << 62)
+            for constant in CONSTANTS[:k]:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

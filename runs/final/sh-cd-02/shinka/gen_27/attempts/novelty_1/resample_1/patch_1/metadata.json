@@ -1,0 +1,14 @@
+{
+  "generation": 27,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_bloom_tuned",
+  "patch_description": "This keeps the stronger of the two programs, the hybrid summary, which scored 0.873 against 0.826 for the plain Bloom filter. Its parts:\n- **Stop-list:** a shared list of near-universal 4-grams that are never stored.\n- **Exact bitmap:** a shared dictionary of frequent 4-grams. Each partition marks which of them it has with one exact bit each, so these 4-grams have no false positives.\n- **Bloom filter:** holds the remaining rare 4-grams, with the number of hash functions chosen per partition.\n\nThe changes are an untested parameter tweak plus one speed fix:\n- **Wider exact bitmap.** It now covers 4-grams found in at least 25% of partitions, up to 16,000 of them; before it was 30% and 12,000.\n  - Cost of an exact bit: one bit in every summary.\n  - Cost in the Bloom filter: roughly 1.44\u00b7log2(1/fpr) bits per partition that contains the 4-gram. At the filter's high fill that is about 3\u20134\u00b7p bits for a 4-gram in a fraction p of partitions.\n  - So the break-even frequency is about 0.25. Moving such 4-grams out of the Bloom filter should lower its false-positive rate.\n- **Less shared cost.** The extra dictionary entries cost only about 2 bytes more per partition through the shared-summary charge.\n- **Faster answering.** may_contain now skips repeated 4-grams within a query.\n\nSoundness is unchanged:\n- Every 4-gram of a partition is either on the stop-list, marked in the exact bitmap, or inserted into the Bloom filter.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:28:04.067049",
+  "llm_cost": 0.096944,
+  "llm_model": "claude-opus-5-5"
+}

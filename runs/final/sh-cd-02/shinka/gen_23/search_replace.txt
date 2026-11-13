@@ -1,0 +1,20 @@
+<NAME>
+dict_size_midpoint</NAME>
+
+<DESCRIPTION>
+This is a small parameter retune, not a new structure: it sets the dictionary bitmap (exact bits for frequent non-stop 4-grams) to 20480 entries.
+
+The two runs above point in opposite directions:
+- DICT=24576 with 4-byte codes helped the medium and common query groups.
+- It hurt 6-byte absent queries, because the hashed Bloom filter lost space and filled up further.
+
+20480 sits between 16384 and 24576, aiming to keep most of the medium/common gain while giving the Bloom part back about 512 bytes. Soundness is unchanged, since only the split between the two filters moves. The expected gain is small, a fraction of a point at best.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 24576
+=======
+DICT = 20480
+>>>>>>> REPLACE
+</DIFF>

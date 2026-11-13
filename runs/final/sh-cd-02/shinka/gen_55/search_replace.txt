@@ -1,0 +1,24 @@
+<NAME>
+dict_size_14000
+</NAME>
+
+<DESCRIPTION>
+This is a guess at one tuning parameter, not a new design. It lowers the exact-bit dictionary of frequent 4-grams from 20,000 to 14,000 entries, which moves about 750 bytes of each summary to the hashed Bloom filter.
+
+Evidence on direction:
+- The 28,672-entry variant scored lower (0.872) than 20,000 (0.879).
+- That variant also differs in other details, so the trend is suggestive, not clean.
+- The direction is a coin flip, and the score will show whether it helps.
+
+Why it could help: the dictionary entries ranked roughly 14,000 to 20,000 are rarer 4-grams. Giving each one its own exact bit may waste space. The freed bytes go to the Bloom part, which lowers the false-positive rate for the long tail of 4-grams.
+
+Soundness is unchanged: only the split point between the two structures moves.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_M = 20000
+=======
+DICT_M = 14000
+>>>>>>> REPLACE
+</DIFF>

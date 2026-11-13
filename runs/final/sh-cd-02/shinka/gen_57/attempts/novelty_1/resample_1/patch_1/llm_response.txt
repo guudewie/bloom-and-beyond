@@ -1,0 +1,29 @@
+<NAME>
+raise_freq_fraction</NAME>
+
+<DESCRIPTION>
+This is a parameter change, not a new design. It only moves the cutoff between the two parts of the summary: the exact per-gram bitmap and the Bloom filter.
+
+Why it should help:
+- **Cost in the bitmap.** Every 4-gram in the frequent list costs one bitmap bit in every summary, whether or not the partition contains it.
+- **Cost in the Bloom filter.** The same gram set only sets about p bits on average, where p is the share of partitions that contain it.
+- **The middle band.** For grams found in 15-30% of partitions, a fixed bit wastes space. Moving them into the Bloom filter costs about 0.2 occupied bits each instead of 1.
+- **Net effect.** The freed bitmap bytes become Bloom bits, which should lower the false-positive rate for the selective grams that do most of the pruning.
+
+What changes:
+- Raise `FREQ_FRAC` from 0.15 to 0.30.
+- Bitmap and filter sizes still adapt automatically to the shorter frequent list.
+
+Risk:
+- I have not measured this; it rests on the cost argument above. The grams moved into the filter answer with some false positives instead of exactly, which could cost a little on common queries.
+
+Soundness is unaffected: every non-stop gram is still recorded either in the bitmap or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+FREQ_FRAC = 0.15
+=======
+FREQ_FRAC = 0.30
+>>>>>>> REPLACE
+</DIFF>

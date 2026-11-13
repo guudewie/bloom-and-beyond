@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_frequent_bitmap",
+  "patch_description": "This keeps the current design: a stop-list, an exact bitmap for frequent 4-grams, and a Bloom filter for the rest. Two changes:\n\n1. **Which grams go in the bitmap.** Instead of a fixed top-4096 list, train() picks every non-stop 4-gram that occurs in at least 30% of the sampled partitions, capped at 12,000. The reasoning is a cost comparison:\n   - In the bitmap, a gram costs exactly 1 bit in every summary and never gives a false positive.\n   - In the Bloom filter, a gram costs several bits, but only in the partitions that contain it.\n   - So the bitmap is cheaper for grams present in roughly a quarter or more of partitions. Moving those grams out also frees Bloom space and lowers false positives for the rare grams, which are the ones that prune.\n2. **Smaller shared summary.** 4-grams fit in 32 bits, so the stop-list and frequent list are stored as uint32. This halves the shared summary and so its per-partition charge.\n\nSoundness is unchanged:\n- Stop grams are skipped.\n- Frequent grams are checked exactly against the bitmap.\n- All other grams are checked against the Bloom filter.\n- Queries shorter than 4 bytes have no 4-grams, so they return True.\n\nI have not run this version; the 30% threshold and 12,000 cap are my estimates, not tuned values.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:24:47.288123",
+  "llm_cost": 0.090608,
+  "llm_model": "claude-opus-5-5"
+}

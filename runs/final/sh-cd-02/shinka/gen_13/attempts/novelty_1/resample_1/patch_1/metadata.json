@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "smaller_dict_8192",
+  "patch_description": "This shrinks the exact-bit dictionary from 16,384 to 8,192 4-grams. This is an untested guess about the size trade-off, not a new design.\n\nEach dictionary entry costs one bit in every summary, whether or not the partition contains it. Moving a gram out of the Bloom filter and into the dictionary only pays off if the gram is present in a large share of partitions. With k=1 at about half fill, the rough break-even is a gram found in around half of all partitions.\n\nThe grams ranked roughly 8k to 16k are probably below that frequency. If so, they waste dictionary bits that would serve better as Bloom filter space. Halving the dictionary frees about 1 KB per summary for the filter and also shrinks the shared summary.\n\nThe change is low-risk:\n- It is a single constant, and the split and size functions follow from it automatically.\n- Soundness is unaffected, because every gram still goes either to the dictionary or to the filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:23:19.181214",
+  "llm_cost": 0.059292,
+  "llm_model": "claude-opus-5-5"
+}

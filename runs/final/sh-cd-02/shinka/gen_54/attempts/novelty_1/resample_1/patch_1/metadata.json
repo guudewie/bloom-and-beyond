@@ -1,0 +1,14 @@
+{
+  "generation": 54,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "fp_optimal_k_dict22k",
+  "patch_description": "A small tuning change, not a new design. It does not address the order or common-query limits.\n\n1. **Choice of k.** `build` now picks the number of hash functions k that minimises the estimated false-positive rate (1 - e^(-kn/m))^k. The current rule rounds m/n\u00b7ln2 instead. This matters for partitions whose element count makes the rounded value land on a worse integer, or go above the 6 available hash functions.\n2. **Dictionary size.** The dictionary of frequent 4-grams, kept as a plain bitmap, shrinks from 24,576 to 22,000 entries. A bitmap entry costs 1 bit in every summary. A gram in the Bloom filter costs about 9 bits, but only in the partitions that contain it. So the bitmap pays off only for grams found in more than roughly 10% of partitions. 22,000 sits between the two earlier settings, which scored best at 20k and slightly lower at 24.5k. The bytes saved go to the Bloom filter, which should help absent and rare queries.\n\nThe answering logic is unchanged, so the program stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:38:00.844313",
+  "llm_cost": 0.06826,
+  "llm_model": "claude-opus-5-5"
+}

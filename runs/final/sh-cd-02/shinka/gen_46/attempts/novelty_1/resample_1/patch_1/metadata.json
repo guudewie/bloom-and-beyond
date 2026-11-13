@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_dictionary",
+  "patch_description": "The dictionary stores frequent 4-grams at one bit each. A frequent gram costs several Bloom bits when it is present, so a bitmap bit is cheaper for it. This change raises DICT from 20000 to 28000. More of the moderately frequent grams move out of the overloaded Bloom filter, which lowers its false-positive rate for the rare grams that do the actual pruning. The 28000 value is a guess, not a derived optimum, so the score will show whether it helps.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:34:59.111120",
+  "llm_cost": 0.049864,
+  "llm_model": "claude-opus-5-5"
+}

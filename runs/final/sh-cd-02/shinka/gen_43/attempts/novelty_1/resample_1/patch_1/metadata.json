@@ -1,0 +1,14 @@
+{
+  "generation": 43,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "dict20000_optk",
+  "patch_description": "This is a small tuning change, not a new design: it changes the dictionary size and how the number of hash functions is chosen.\n\n1. **Larger dictionary (16384 \u2192 20000 entries).** The dictionary holds the most frequent non-stop 4-grams, and each one gets its own exact bit in every summary. The prior program with 20,000 entries scored best on the absent and rare cells. A larger dictionary moves more of the frequent grams out of the Bloom filter, which lowers the filter's false-positive rate.\n2. **Choose k by computed false-positive rate.** Instead of rounding the textbook formula `size / n * ln 2`, build() evaluates the false-positive rate `(1 - e^(-k*n/size))^k` for each k from 1 to 6 and keeps the lowest. Rounding can pick a k that is off by one.\n\nThe summary layout is unchanged, so may_contain and soundness are unaffected.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:33:28.522300",
+  "llm_cost": 0.055652,
+  "llm_model": "claude-opus-5-5"
+}

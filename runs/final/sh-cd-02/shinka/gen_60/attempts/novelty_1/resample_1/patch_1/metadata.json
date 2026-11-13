@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "compact_shared_bigger_dict",
+  "patch_description": "Two targeted changes to the shared summary and the per-partition split.\n\n1. **Store the shared arrays as 4-byte integers instead of 8-byte.** Every 4-gram code fits in 32 bits, so this halves the shared summary. That reduces the per-partition charge and frees a few bytes in every summary for the Bloom filter.\n\n2. **Enlarge the exact dictionary from 16,384 to 24,576 grams.** Each dictionary gram costs exactly one bit per partition and never gives a false positive. Taking these frequent grams out of the overloaded Bloom filter lowers its fill and therefore its false-positive rate. I expect this to help most on medium and common queries, which are the weakest cells.\n\nSoundness is unaffected. The padding value 0xFFFFFFFF stands for four 0xFF bytes, which cannot occur in UTF-8 text. It is also excluded from the dictionary lookup map, so a query containing it is checked against the Bloom filter instead.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:40:57.697568",
+  "llm_cost": 0.067312,
+  "llm_model": "claude-opus-5-5"
+}

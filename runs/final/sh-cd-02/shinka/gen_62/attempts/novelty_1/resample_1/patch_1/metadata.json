@@ -1,0 +1,14 @@
+{
+  "generation": 62,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stop_pair_fivegrams",
+  "patch_description": "The stop-list leaves out 4-grams found in almost every partition, so queries made only of such 4-grams cannot be ruled out at all. This change records the 5-grams made of two overlapping stop-listed 4-grams in the Bloom filter. Queries built from very common grams then still have something to check, which gives back the order information for those runs.\n\nIt also picks the number of hash functions k by minimizing the estimated false-positive rate over the item count, which now includes the added 5-grams.\n\nSoundness: any such 5-gram in a query also occurs in every partition that contains the query. `build` inserts every stop-stop overlapping 5-gram of the text, so the check can never skip a partition that contains the query. The prior program that used this idea scored 0.8788, against 0.8782 for the current one, so expect a small gain rather than a large one.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:41:33.120712",
+  "llm_cost": 0.064656,
+  "llm_model": "claude-opus-5-5"
+}

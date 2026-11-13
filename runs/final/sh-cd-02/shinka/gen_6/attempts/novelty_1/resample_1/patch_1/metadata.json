@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "exact_bitmap_for_common_grams",
+  "patch_description": "The shared summary now also holds a dictionary of the 16,000 most frequent 4-grams below the 99% stop threshold. Each partition records exact presence of these grams in a 2,000-byte bitmap. The remaining, rarer 4-grams go into the Bloom filter, which has fewer entries and therefore fewer false positives.\n\nThe bitmap is exact, so it is sound and has no false positives. It targets the frequent grams that dominate both the filter load and the medium and common queries. The shared summary stores grams as uint32 and costs about 8 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:21:05.351657",
+  "llm_cost": 0.084732,
+  "llm_model": "claude-opus-5-5"
+}

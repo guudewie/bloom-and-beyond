@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "sampled_frequent_6grams",
+  "patch_description": "**Problem.** Common and medium queries are made almost entirely of frequent 4-grams: stop-listed ones, or ones in the dictionary. The 4-gram filter cannot record their order, so a partition that has those 4-grams in unrelated places cannot be skipped.\n\n**Change.** For every window where the 4-grams at offsets i and i+2 are both frequent (stop or dictionary), the program forms the 6-gram they span. It inserts that 6-gram, tagged so it cannot collide with a plain 4-gram code, into the Bloom part.\n\n**Controlling Bloom load.** Only a deterministic, hash-selected 1/8 sample of these 6-grams is inserted. The query side applies the same frequency test and the same hash test, and checks only the 6-grams that pass both.\n\n**Soundness.** A 6-gram the query checks must have been inserted if the partition contains the query:\n- every 6-gram of an occurrence appears in the text;\n- the frequency test depends only on the 4-gram content, so build and query decide it the same way;\n- the sampling hash is deterministic, so build and query select the same 6-grams.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:26:12.295598",
+  "llm_cost": 0.07902,
+  "llm_model": "claude-opus-5-5"
+}

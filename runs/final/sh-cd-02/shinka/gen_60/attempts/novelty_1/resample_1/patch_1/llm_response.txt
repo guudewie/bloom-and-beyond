@@ -1,0 +1,35 @@
+<NAME>
+compact_shared_bigger_dict</NAME>
+
+<DESCRIPTION>
+Two targeted changes to the shared summary and the per-partition split.
+
+1. **Store the shared arrays as 4-byte integers instead of 8-byte.** Every 4-gram code fits in 32 bits, so this halves the shared summary. That reduces the per-partition charge and frees a few bytes in every summary for the Bloom filter.
+
+2. **Enlarge the exact dictionary from 16,384 to 24,576 grams.** Each dictionary gram costs exactly one bit per partition and never gives a false positive. Taking these frequent grams out of the overloaded Bloom filter lowers its fill and therefore its false-positive rate. I expect this to help most on medium and common queries, which are the weakest cells.
+
+Soundness is unaffected. The padding value 0xFFFFFFFF stands for four 0xFF bytes, which cannot occur in UTF-8 text. It is also excluded from the dictionary lookup map, so a query containing it is checked against the Bloom filter instead.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 16384
+PAD = 0xFFFFFFFFFF
+=======
+DICT = 24576
+PAD = 0xFFFFFFFF
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return dic.astype("<u8").tobytes() + stop.astype("<u8").tobytes()
+
+
+def _split(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    return dic.astype("<u4").tobytes() + stop.astype("<u4").tobytes()
+
+
+def _split(shared):
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

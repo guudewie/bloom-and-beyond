@@ -1,0 +1,24 @@
+<NAME>
+raise_freq_fraction</NAME>
+
+<DESCRIPTION>
+This is an untested parameter change: it moves the cutoff between the exact bitmap and the Bloom filter. Only frequent 4-grams go in the exact bitmap (they also stay out of the Bloom filter).
+
+**Cost of each structure.**
+- The exact bitmap costs 1 bit per listed gram in every partition, whether or not the gram occurs there.
+- In the Bloom filter, a gram costs bits only in the partitions that contain it. Since the filter is heavily loaded, that is roughly one bit or less per gram it holds.
+
+**Where the cutoff should be.** A gram that occurs in a fraction p of partitions costs about p bits on average in the Bloom filter. So the bitmap is only worth its fixed 1 bit when p is high. With FREQ_FRAC = 0.15, grams found in 15–35% of partitions use bitmap bits that would be better spent lowering the Bloom filter's false-positive rate, which every rare and absent query depends on.
+
+**Change.** Raise FREQ_FRAC from 0.15 to 0.35. This shrinks the bitmap and gives those bits to the Bloom filter.
+
+**Soundness.** Soundness is unchanged: every non-stop gram is still recorded exactly once, either in the bitmap or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+FREQ_FRAC = 0.15
+=======
+FREQ_FRAC = 0.35
+>>>>>>> REPLACE
+</DIFF>

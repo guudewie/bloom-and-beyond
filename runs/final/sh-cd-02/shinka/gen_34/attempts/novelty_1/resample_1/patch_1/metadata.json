@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "compact_shared_u4",
+  "patch_description": "This keeps the current design and only stores the shared summary more compactly. The design is a stop-list, a 16,384-entry dictionary bitmap, and a Bloom filter with special 6-gram keys for runs of stop-list grams.\n\n**Change.** The shared summary is now written as 4-byte little-endian values instead of 8-byte ones.\n- Every dictionary and stop-list code is a 4-gram, so it fits in 32 bits and nothing is lost.\n- The padding value changes from 0xFFFFFFFFFF to 0xFFFFFFFF. Four 0xFF bytes are never valid UTF-8, so this pad cannot collide with a real 4-gram from the text.\n\n**Expected effect.**\n- The shared summary roughly halves, from 131,200 to about 65,600 bytes.\n- The per-partition charge drops from 14 to about 7 bytes, so each summary may grow from 6,236 to about 6,243 bytes.\n- The extra space goes to the Bloom filter, about 56 more bits per partition.\n- This is a small gain: it recovers the size penalty of the current version while keeping the 6-gram keys, which helped the 6-byte absent and rare cells.\n\n**Soundness.** Unchanged: the same keys are inserted in `build` and tested in `may_contain`.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:30:27.063219",
+  "llm_cost": 0.066964,
+  "llm_model": "claude-opus-5-5"
+}

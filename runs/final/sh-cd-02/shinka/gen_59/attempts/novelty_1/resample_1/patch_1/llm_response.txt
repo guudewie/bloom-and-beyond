@@ -1,0 +1,46 @@
+<NAME>
+stop_pair_fivegrams</NAME>
+
+<DESCRIPTION>
+Very common 4-grams (the stop-list) say nothing on their own. The current program partly makes up for this: it records 6-grams made of three overlapping stop 4-grams. Such runs seem rare in queries, because the score is unchanged with or without them.
+
+This edit records 5-grams instead: any two consecutive stop 4-grams. That is far more frequent in queries, so it keeps some order information in the region where the n-gram filter is blind.
+
+Soundness is unchanged. build inserts every 5-gram of the text whose two 4-grams are both stop-listed. may_contain only probes 5-grams of the query that meet the same condition, so a 5-gram present in the partition always finds its bits set.
+
+The cost is more entries competing for the same Bloom filter, so this may help or hurt depending on how many such 5-grams a partition has. I have not measured it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    if len(stop) and len(allc) >= 3:
+        at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+        ins = stop[at] == allc
+        ok = ins[:-2] & ins[1:-1] & ins[2:]
+        idx = np.nonzero(ok)[0]
+        if len(idx):
+            six = np.unique(allc[idx] | (allc[idx + 2] << np.uint64(16)) | np.uint64(1 << 62))
+=======
+    if len(stop) and len(allc) >= 2:
+        at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+        ins = stop[at] == allc
+        ok = ins[:-1] & ins[1:]
+        idx = np.nonzero(ok)[0]
+        if len(idx):
+            six = np.unique(allc[idx] | (allc[idx + 1] << np.uint64(8)) | np.uint64(1 << 62))
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    for i in range(len(query) - 5):
+        if (int.from_bytes(query[i:i + 4], "little") in stop
+                and int.from_bytes(query[i + 1:i + 5], "little") in stop
+                and int.from_bytes(query[i + 2:i + 6], "little") in stop):
+            code = int.from_bytes(query[i:i + 6], "little") | (1 << 62)
+=======
+    for i in range(len(query) - 4):
+        if (int.from_bytes(query[i:i + 4], "little") in stop
+                and int.from_bytes(query[i + 1:i + 5], "little") in stop):
+            code = int.from_bytes(query[i:i + 5], "little") | (1 << 62)
+>>>>>>> REPLACE
+</DIFF>

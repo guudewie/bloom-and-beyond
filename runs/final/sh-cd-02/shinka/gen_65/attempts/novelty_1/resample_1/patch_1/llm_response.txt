@@ -1,0 +1,30 @@
+<NAME>
+raise_freq_frac</NAME>
+
+<DESCRIPTION>
+This is a one-constant retune, not a new structure. It raises `FREQ_FRAC` from 0.15 to 0.4, so a 4-gram gets its own exact bit in the shared dictionary only if it occurs in at least 40% of partitions; less frequent ones go back into the Bloom filter. It is untested and could score lower.
+
+**Why the Bloom filter is the bottleneck.** This is an estimate, not a measurement.
+- A 250 KB partition probably has around 50k distinct 4-grams.
+- The Bloom part has only about 30k bits.
+- At that load, roughly 1.6 grams per bit, a single probe gives a false positive about 80% of the time.
+
+**Cost of giving a gram an exact bit.** With m Bloom bits, n inserted grams and false-positive rate f = 1 − e^(−n/m), consider a gram that occurs in a fraction p of partitions:
+- Moving it to the exact bitmap removes one bit from every summary's Bloom part (m falls by 1).
+- It removes the gram from the Bloom part only in the fraction p of partitions that contain it (n falls by p on average).
+- The net change in the Bloom false-positive rate is proportional to n/m − p.
+- With n/m around 1.6, this is positive for every p ≤ 1. So each exact bit makes every other Bloom probe slightly worse.
+- The gain is that queries containing that gram get an exact answer. That gain is only worth it for grams that are both frequent and often present in queries.
+
+**Expected effect.** About half of the dictionary bits should return to the Bloom filter, lowering its false-positive rate for the rare and absent query groups. Common queries should still keep exact bits for the most informative grams.
+
+**Soundness.** Unchanged: every non-stop gram is still recorded either in the exact bitmap or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+FREQ_FRAC = 0.15
+=======
+FREQ_FRAC = 0.4
+>>>>>>> REPLACE
+</DIFF>

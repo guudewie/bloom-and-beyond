@@ -1,0 +1,45 @@
+Moving to the better prior configuration: keep only 4-grams frequent across partitions (≥30%) in the exact-bit dictionary, up to 12000 entries, and store codes as u4 to shrink the shared summary. That prior scored 0.873. I'll apply that change.
+
+<NAME>
+bigger_freq_dict_u4</NAME>
+
+<DESCRIPTION>
+Expand the exact-bitmap dictionary of frequent 4-grams (in >=30% of partitions, up to 12000), and store shared codes as 4-byte ints to halve shared size. Frequent grams get exact membership bits instead of polluting the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M_FREQ = 4096
+=======
+M_FREQ = 12000
+FREQ_FRAC = 0.30
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    rest, rc = grams[~is_stop], counts[~is_stop]
+    order = np.argsort(-rc, kind="stable")[:M_FREQ]
+    freq = np.sort(rest[order])
+    head = np.array([len(stop), len(freq)], dtype="<u4").tobytes()
+    return head + stop.astype("<u8").tobytes() + freq.astype("<u8").tobytes()
+=======
+    rest, rc = grams[~is_stop], counts[~is_stop]
+    keep = rc >= FREQ_FRAC * len(sampled)
+    rest, rc = rest[keep], rc[keep]
+    order = np.argsort(-rc, kind="stable")[:M_FREQ]
+    freq = np.sort(rest[order])
+    head = np.array([len(stop), len(freq)], dtype="<u4").tobytes()
+    return head + stop.astype("<u4").tobytes() + freq.astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        return np.zeros(0, dtype="<u8"), np.zeros(0, dtype="<u8")
+    ns, nf = np.frombuffer(shared[:8], dtype="<u4")
+    ns, nf = int(ns), int(nf)
+    stop = np.frombuffer(shared[8:8 + 8 * ns], dtype="<u8")
+    freq = np.frombuffer(shared[8 + 8 * ns:8 + 8 * (ns + nf)], dtype="<u8")
+=======
+        return np.zeros(0, dtype=np.uint64), np.zeros(0, dtype=np.uint64)
+    ns, nf = np.frombuffer(shared[:8], dtype="<u4")
+    ns, nf = int(ns), int(nf)
+    stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+    freq = np.frombuffer(shared[8 + 4 * ns:8 + 4 * (ns + nf)], dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

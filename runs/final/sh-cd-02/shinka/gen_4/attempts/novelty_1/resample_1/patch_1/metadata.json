@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "adaptive_k_bloom",
+  "patch_description": "Each partition now picks its own number of hash functions. The single global K=1 is near-optimal only for typical partitions, where the filter is saturated. Partitions with fewer distinct non-stop 4-grams get a higher false-positive rate than they need.\n\n- **How k is chosen:** for each partition, compute the optimal k = (m/n)\u00b7ln2, round it, and clamp it to 1..6. Here m is the filter size in bits and n is the number of distinct non-stop 4-grams.\n- **How k is stored:** in a 1-byte header, which shrinks the filter by one byte. may_contain reads k from that header.\n- **Why it stays sound:** every recorded gram is set under all k hashes, and the query checks those same k hashes.\n\nI expect this to lower false positives on partitions that are small or repetitive, but I have not measured the gain. Typical partitions get k=1, so they should behave as before, apart from the one byte given up to the header.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:39.911730",
+  "llm_cost": 0.068256,
+  "llm_model": "claude-opus-5-5"
+}

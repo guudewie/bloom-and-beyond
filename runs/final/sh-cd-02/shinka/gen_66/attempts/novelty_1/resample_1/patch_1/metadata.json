@@ -1,0 +1,14 @@
+{
+  "generation": 66,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wider_exact_bitmap",
+  "patch_description": "This is a parameter retune of the existing design, not a new algorithm. It keeps the stop-list, the exact one-bit-per-gram bitmap for frequent 4-grams, and the residual Bloom filter.\n\nThe changes:\n- **Larger frequent set.** The shared list grows to 26,000 4-grams, and the cutoff drops from 15% to 10% of sampled partitions.\n- **Query dedup.** may_contain now skips repeated 4-grams in a query, which only saves time.\n\nWhy it might help:\n- A 4-gram that occurs in many partitions costs exactly 1 bit per partition in the bitmap and is never a false positive there.\n- In the Bloom filter the same gram costs several bits in every partition that has it, and it raises the false positives of the rarer, more selective grams.\n- So moving mid-frequency grams into the bitmap should shrink the Bloom's load and lower its false-positive rate.\n\nThe risk: the bitmap grows from about 2,500 to about 3,250 bytes, leaving roughly 3,000 bytes for the Bloom filter. If the moved grams do not take enough load off the Bloom, the score could fall.\n\nSoundness is unchanged. A query is rejected only when one of its non-stop 4-grams is provably missing. Queries shorter than 4 bytes are always accepted.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:43:09.497062",
+  "llm_cost": 0.099088,
+  "llm_model": "claude-opus-5-5"
+}

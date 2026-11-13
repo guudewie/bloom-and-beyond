@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Frequent but not universal 4-grams take bits in every Bloom filter and give weak answers through hash collisions. Train picks the 8,192 most frequent 4-grams below the 99% stop threshold as a shared dictionary. Each partition stores one exact presence bit per dictionary gram, which costs 1,024 bytes. It leaves those grams out of the Bloom filter, so the remaining 5.2 KB filter holds fewer entries and has a lower false-positive rate.\n\nThe change stays sound for two reasons. Dictionary grams are answered exactly from the presence bits. Every other gram either goes through the Bloom filter as before or is in the stop-list and skipped. The shared summary grows by about 64 KB, which charges about 7 bytes per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:19:40.525266",
+  "llm_cost": 0.073596,
+  "llm_model": "claude-opus-5-5"
+}

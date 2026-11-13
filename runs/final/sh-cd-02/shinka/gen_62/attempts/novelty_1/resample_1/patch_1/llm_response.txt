@@ -1,0 +1,56 @@
+<NAME>
+stop_pair_fivegrams</NAME>
+
+<DESCRIPTION>
+The stop-list leaves out 4-grams found in almost every partition, so queries made only of such 4-grams cannot be ruled out at all. This change records the 5-grams made of two overlapping stop-listed 4-grams in the Bloom filter. Queries built from very common grams then still have something to check, which gives back the order information for those runs.
+
+It also picks the number of hash functions k by minimizing the estimated false-positive rate over the item count, which now includes the added 5-grams.
+
+Soundness: any such 5-gram in a query also occurs in every partition that contains the query. `build` inserts every stop-stop overlapping 5-gram of the text, so the check can never skip a partition that contains the query. The prior program that used this idea scored 0.8788, against 0.8782 for the current one, so expect a small gain rather than a large one.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    dic, stop = _split(shared)
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    dic, stop = _split(shared)
+    six = np.zeros(0, dtype=np.uint64)
+    if len(stop) and len(allc) >= 2:
+        at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+        ins = stop[at] == allc
+        idx = np.nonzero(ins[:-1] & ins[1:])[0]
+        if len(idx):
+            six = np.unique(allc[idx] | (allc[idx + 1] << np.uint64(8)) | np.uint64(1 << 62))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    n = max(len(codes), 1)
+    k = int(round(size / n * math.log(2)))
+    k = max(1, min(len(CONSTANTS), k))
+=======
+    codes = np.concatenate([codes, six])
+    n = max(len(codes), 1)
+    best, k = 2.0, 1
+    for kk in range(1, len(CONSTANTS) + 1):
+        fp = (1 - math.exp(-kk * n / size)) ** kk
+        if fp < best:
+            best, k = fp, kk
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    off = 1 + DICT // 8
+    for i in range(len(query) - N + 1):
+=======
+    off = 1 + DICT // 8
+    for i in range(len(query) - 4):
+        if (int.from_bytes(query[i:i + 4], "little") in stop
+                and int.from_bytes(query[i + 1:i + 5], "little") in stop):
+            code = int.from_bytes(query[i:i + 5], "little") | (1 << 62)
+            for constant in CONSTANTS[:k]:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

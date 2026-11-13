@@ -1,0 +1,20 @@
+<NAME>
+larger_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter guess, not a new design. It enlarges the exact-bit dictionary of frequent, non-stop 4-grams from 20,480 to 28,672 entries.
+
+- **Why it might help:** each dictionary 4-gram gets its own bit in every summary, so it never collides with anything. Moving more mid-frequency 4-grams out of the Bloom part should lower false positives for the n-grams that remain there.
+- **Cost:** the Bloom part shrinks by about 1 KB per summary (8,192 more bits at one bit per entry). The shared list grows by 32 KB, which adds about 4 bytes to the per-partition charge. The 12 KB summary-size margin and the 0.99 stop threshold stay the same.
+- **Soundness:** the change does not affect soundness.
+- **Expected effect:** I have not tested this. The gain could be small or negative, but the feedback will show whether a larger dictionary helps.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 20480
+=======
+DICT = 28672
+>>>>>>> REPLACE
+
+</DIFF>

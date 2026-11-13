@@ -1,0 +1,20 @@
+<NAME>
+widen_frequent_bitmap</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. It lowers the frequency cutoff for the exact per-partition bitmap of frequent 4-grams and enlarges that bitmap.
+
+- **The trend.** Moving from 0.20 / 16,000 to 0.15 / 20,000 raised the score slightly (0.8779 to 0.8788). This edit continues in the same direction with 0.12 / 24,000.
+- **Why it might help.** A 4-gram in 12-20% of partitions gets its own exact bit, so it never collides in the Bloom filter. Moving it out of the Bloom filter also lowers that filter's load.
+- **Cost and expectation.** The shared summary grows by about 16 KB, costing about 2 bytes per summary. Any gain is likely small.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+FREQ_FRAC = 0.20
+M_FREQ = 16000
+=======
+FREQ_FRAC = 0.12
+M_FREQ = 24000
+>>>>>>> REPLACE
+</DIFF>

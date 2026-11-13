@@ -1,0 +1,53 @@
+<NAME>
+stop_chain_6grams</NAME>
+
+<DESCRIPTION>
+The 4-grams on the stop-list are skipped at query time, so they rule nothing out. Queries made mostly of very common text are exactly the common queries, which are pruned worst. This edit records, in the same Bloom filter, every 6-gram whose three overlapping 4-grams are all stop-listed. That catches combinations of common grams that never occur adjacently in a partition, which adds order information the plain 4-gram filter lacks.
+
+At query time, each 6-byte window whose three 4-grams are all stop grams is checked against the filter. This is sound, because build inserts every such 6-gram that occurs in the text. Queries shorter than 6 bytes never reach this check.
+
+The number of extra items is small, because only windows made entirely of stop grams qualify. The adaptive k accounts for them.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    dic, stop = _split(shared)
+=======
+    allc = codes_of(text)
+    codes = np.unique(allc)
+    dic, stop = _split(shared)
+    six = np.zeros(0, dtype=np.uint64)
+    if len(stop) and len(allc) >= 3:
+        at = np.minimum(np.searchsorted(stop, allc), len(stop) - 1)
+        ins = stop[at] == allc
+        ok = ins[:-2] & ins[1:-1] & ins[2:]
+        idx = np.nonzero(ok)[0]
+        if len(idx):
+            six = np.unique(allc[idx] | (allc[idx + 2] << np.uint64(16)) | np.uint64(1 << 62))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        codes = codes[~hit]
+    n = max(len(codes), 1)
+=======
+        codes = codes[~hit]
+    codes = np.concatenate([codes, six])
+    n = max(len(codes), 1)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    off = 1 + DICT // 8
+    for i in range(len(query) - N + 1):
+=======
+    off = 1 + DICT // 8
+    for i in range(len(query) - 5):
+        if (int.from_bytes(query[i:i + 4], "little") in stop
+                and int.from_bytes(query[i + 1:i + 5], "little") in stop
+                and int.from_bytes(query[i + 2:i + 6], "little") in stop):
+            code = int.from_bytes(query[i:i + 6], "little") | (1 << 62)
+            for constant in CONSTANTS[:k]:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

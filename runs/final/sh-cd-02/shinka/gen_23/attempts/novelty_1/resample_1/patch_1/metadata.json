@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_size_midpoint",
+  "patch_description": "This is a small parameter retune, not a new structure: it sets the dictionary bitmap (exact bits for frequent non-stop 4-grams) to 20480 entries.\n\nThe two runs above point in opposite directions:\n- DICT=24576 with 4-byte codes helped the medium and common query groups.\n- It hurt 6-byte absent queries, because the hashed Bloom filter lost space and filled up further.\n\n20480 sits between 16384 and 24576, aiming to keep most of the medium/common gain while giving the Bloom part back about 512 bytes. Soundness is unchanged, since only the split between the two filters moves. The expected gain is small, a fraction of a point at best.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:26:17.486040",
+  "llm_cost": 0.06168,
+  "llm_model": "claude-opus-5-5"
+}

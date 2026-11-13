@@ -1,0 +1,29 @@
+<NAME>
+dict20000_optk</NAME>
+
+<DESCRIPTION>
+This is a small tuning change, not a new design: it changes the dictionary size and how the number of hash functions is chosen.
+
+1. **Larger dictionary (16384 → 20000 entries).** The dictionary holds the most frequent non-stop 4-grams, and each one gets its own exact bit in every summary. The prior program with 20,000 entries scored best on the absent and rare cells. A larger dictionary moves more of the frequent grams out of the Bloom filter, which lowers the filter's false-positive rate.
+2. **Choose k by computed false-positive rate.** Instead of rounding the textbook formula `size / n * ln 2`, build() evaluates the false-positive rate `(1 - e^(-k*n/size))^k` for each k from 1 to 6 and keeps the lowest. Rounding can pick a k that is off by one.
+
+The summary layout is unchanged, so may_contain and soundness are unaffected.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 16384
+=======
+DICT = 20000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = int(round(size / n * math.log(2)))
+    k = max(1, min(len(CONSTANTS), k))
+=======
+    best, k = 2.0, 1
+    for kk in range(1, len(CONSTANTS) + 1):
+        fp = (1 - math.exp(-kk * n / size)) ** kk
+        if fp < best:
+            best, k = fp, kk
+>>>>>>> REPLACE
+</DIFF>

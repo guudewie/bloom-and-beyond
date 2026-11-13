@@ -1,0 +1,14 @@
+{
+  "generation": 59,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "stop_pair_fivegrams",
+  "patch_description": "Very common 4-grams (the stop-list) say nothing on their own. The current program partly makes up for this: it records 6-grams made of three overlapping stop 4-grams. Such runs seem rare in queries, because the score is unchanged with or without them.\n\nThis edit records 5-grams instead: any two consecutive stop 4-grams. That is far more frequent in queries, so it keeps some order information in the region where the n-gram filter is blind.\n\nSoundness is unchanged. build inserts every 5-gram of the text whose two 4-grams are both stop-listed. may_contain only probes 5-grams of the query that meet the same condition, so a 5-gram present in the partition always finds its bits set.\n\nThe cost is more entries competing for the same Bloom filter, so this may help or hurt depending on how many such 5-grams a partition has. I have not measured it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:40:10.172596",
+  "llm_cost": 0.071176,
+  "llm_model": "claude-opus-5-5"
+}

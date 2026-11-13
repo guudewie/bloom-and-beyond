@@ -1,0 +1,18 @@
+<NAME>
+widen_exact_frequent_bitmap</NAME>
+
+<DESCRIPTION>
+Grams present in many partitions crowd the Bloom filter. This change widens the exact per-partition bitmap of frequent grams so it covers more of them. The cutoff drops from 30% to 20% of partitions, and the cap rises from 12,000 to 16,000 grams. Each frequent gram then costs exactly 1 bit and gives no false positives. Taking these grams out lowers the load on the Bloom filter for the rarer grams.
+
+The added cost is about 500 more bytes per summary for the bitmap and about 16 KB more shared summary, which charges 2 more bytes per partition. Soundness is unchanged: every gram is still either recorded exactly or inserted into the Bloom filter. This is a tuning guess, not a measured gain.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M_FREQ = 12000
+FREQ_FRAC = 0.30
+=======
+M_FREQ = 16000
+FREQ_FRAC = 0.20
+>>>>>>> REPLACE
+</DIFF>

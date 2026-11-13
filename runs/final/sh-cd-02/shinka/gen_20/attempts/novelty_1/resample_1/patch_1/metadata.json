@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compact_dict20k",
+  "patch_description": "Keeps the compact u4 shared encoding of the current program. The exact per-partition dictionary bitmap grows to 20,000 frequent non-stop 4-grams, which moves more mid-frequency grams out of the Bloom filter into exact bits. The 6-gram addition from the inspiration is dropped because it showed no gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:25:50.810250",
+  "llm_cost": 0.095112,
+  "llm_model": "claude-opus-5-5"
+}

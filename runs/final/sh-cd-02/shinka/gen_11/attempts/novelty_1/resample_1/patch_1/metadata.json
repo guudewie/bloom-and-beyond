@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "stop_chain_6grams",
+  "patch_description": "The 4-grams on the stop-list are skipped at query time, so they rule nothing out. Queries made mostly of very common text are exactly the common queries, which are pruned worst. This edit records, in the same Bloom filter, every 6-gram whose three overlapping 4-grams are all stop-listed. That catches combinations of common grams that never occur adjacently in a partition, which adds order information the plain 4-gram filter lacks.\n\nAt query time, each 6-byte window whose three 4-grams are all stop grams is checked against the filter. This is sound, because build inserts every such 6-gram that occurs in the text. Queries shorter than 6 bytes never reach this check.\n\nThe number of extra items is small, because only windows made entirely of stop grams qualify. The adaptive k accounts for them.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:29.102980",
+  "llm_cost": 0.081512,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_dict_threshold",
+  "patch_description": "Same as the current best program, except the dictionary is chosen by a per-gram cost threshold instead of a fixed count. Grams present in at least 12% of sampled partitions go into the 1-bit-per-gram dictionary bitmap, capped at 30000 grams. All other non-stop grams go into the Bloom filter. Training is streamed in batches, as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:36:50.458960",
+  "llm_cost": 0.101496,
+  "llm_model": "claude-opus-5-5"
+}

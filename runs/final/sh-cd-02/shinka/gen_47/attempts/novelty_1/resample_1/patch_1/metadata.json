@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "optimal_k_bigger_dict",
+  "patch_description": "Two small changes to the current program:\n\n1. **Choose the hash count by minimising the expected false-positive rate.** For each partition, `build` tries k = 1..6 and keeps the k that minimises (1 - e^(-kn/m))^k, where n is the number of 4-grams going into the Bloom filter and m is its size in bits. The current rounding of (m/n)\u00b7ln 2 can pick a worse k when the filter is overloaded. This matches the variant that scored 0.8788 against the current 0.8784.\n\n2. **Grow the exact-bitmap dictionary from 20,000 to 24,000 frequent 4-grams.** Each dictionary gram costs exactly one bit and has no false positives. These grams also leave the overloaded Bloom filter. The bitmap grows by 500 bytes, and so does the shared summary, which is charged about 2 more bytes per partition. The Bloom filter loses that space, which is the trade-off this setting tests.\n\nSoundness is unchanged:\n- Grams in the shared stop-list are skipped at query time.\n- Grams in the dictionary are checked against their exact bit.\n- All other grams go through the Bloom filter, which has no false negatives.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:35:08.553461",
+  "llm_cost": 0.069684,
+  "llm_model": "claude-opus-5-5"
+}

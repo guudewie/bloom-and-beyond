@@ -1,0 +1,28 @@
+<NAME>
+larger_exact_dictionary</NAME>
+
+<DESCRIPTION>
+The summary has two parts. The exact dictionary bitmap spends 1 bit per frequent 4-gram and never gives a false positive. The Bloom filter holds all the other 4-grams; it is heavily loaded, so its false-positive rate is high.
+
+This edit grows the dictionary from 22,528 to 30,000 4-grams. The extra entries are mid-frequency grams, for which an exact bit is likely cheaper than their share of the overloaded Bloom filter. This is an expected gain I have not measured: the earlier 16k, 20k and 22.5k dictionaries all scored about the same (0.878-0.879), so the effect may be small.
+
+It also samples every 5th training partition instead of every 10th, so the frequency ranking that picks the dictionary is more accurate. The cost is roughly double the training time, which is currently 20 of the 600 seconds allowed.
+
+Soundness and budget:
+- Every 4-gram of the partition is still recorded exactly in the dictionary or inserted into the Bloom filter, unless it is a stop gram that may_contain also skips, so no containing partition can be skipped.
+- The Bloom size is recomputed from what is left of the budget, so every summary stays within its byte limit.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+DICT = 22528
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.99
+DICT = 30000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,29 @@
+<NAME>
+dict_m_30000</NAME>
+
+<DESCRIPTION>
+This enlarges the exact-bit dictionary of frequent 4-grams from 20,000 to 30,000 entries. It is a guess at a better split of the summary space, not a new design. The change keeps the summary sound, because a dictionary bit is set exactly when its 4-gram occurs in the partition.
+
+**Why it might help.** The Bloom part of each summary looks overloaded:
+- About 30,000 bits must hold the tens of thousands of non-stop 4-grams in a 250 KB partition. That load is an estimate, since I cannot see the data.
+- It already settles on one hash function, which is what happens when there are more items than bits.
+- In that state, each item stored in the Bloom filter effectively uses less than one bit and pays for it in false positives.
+
+A dictionary entry always costs exactly one bit but answers exactly. Moving a gram from the Bloom filter to the dictionary should pay off when it occurs in a high share of partitions, roughly above the ratio of Bloom bits to stored items. Moving the next 10,000 most frequent grams there:
+- takes out many items that are each present in a large share of partitions;
+- lowers the fill rate of the Bloom filter, which is what limits the rarer, more selective grams.
+
+**Cost.**
+- The shared summary grows by 40 KB, which charges about 4 more bytes per partition.
+- Each per-partition dictionary bitmap grows by 1,250 bytes, taken from the Bloom filter.
+
+**Uncertainty.** The earlier program with 60,000 entries scored lower (0.86). It also changed how entries were chosen, keeping only grams found in at least half the partitions, so it does not show where the best size lies. This is a parameter change, so the gain may be small or negative.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_M = 20000
+=======
+DICT_M = 30000
+>>>>>>> REPLACE
+</DIFF>

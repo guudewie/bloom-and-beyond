@@ -1,0 +1,30 @@
+<NAME>
+widen_frequent_bitmap</NAME>
+
+<DESCRIPTION>
+This widens the exact frequent-gram bitmap: more 4-grams get a fixed bit in every summary instead of going into the Bloom filter.
+
+**What changes.** I lower the frequency cutoff from 15% to 10% of sampled partitions and raise the list cap from 20,000 to 26,000 grams.
+
+**Why it should help.**
+- A 4-gram present in roughly 10-15% of partitions is held almost as cheaply in a shared-index bitmap: one bit per summary, with no false positives.
+- In the Bloom filter, each such gram that a partition contains is one more inserted item. That raises the Bloom false-positive rate for the rare grams, which are the ones that let us rule a partition out.
+- Moving these grams out of the Bloom filter should mostly lift the medium and common groups, where the queries are made of such grams.
+
+**Cost.** The bitmap grows to about 3,250 bytes, so the Bloom filter shrinks to about 2,980 bytes. It will also hold fewer items.
+
+**Soundness.** Unchanged. The bitmap is exact, and the Bloom filter only produces false positives, so no partition containing the query can be skipped.
+
+This is a guess at the trade-off; the next score will show whether moving the cutoff was worth the smaller Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+M_FREQ = 20000
+FREQ_FRAC = 0.15
+=======
+M_FREQ = 26000
+FREQ_FRAC = 0.10
+>>>>>>> REPLACE
+
+</DIFF>

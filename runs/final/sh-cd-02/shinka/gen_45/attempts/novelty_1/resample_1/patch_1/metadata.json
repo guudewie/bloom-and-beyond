@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "smaller_freq_tier",
+  "patch_description": "Shrink the per-partition bitmap of frequent 4-grams and give the freed bits to the Bloom filter.\n\nThe bitmap gives one exact bit to each 4-gram that is frequent but below the stop-list threshold. The 4-grams outside the list go into the Bloom filter.\n\nComparing the two runs, growing this tier from 20,000 grams (15% cutoff) to 26,000 grams (8% cutoff) lowered the score. Most of the loss was on absent and rare queries. Those queries rely on the Bloom filter, which lost bits both to the larger bitmap and to the higher shared-summary charge.\n\nThis edit moves the other way: at most 16,000 grams, each present in at least 20% of sampled partitions. The intended effect:\n- More Bloom bits per partition, so fewer false positives for rare grams.\n- A smaller shared summary, so a lower per-partition charge.\n- The grams with the most uncertain presence (around 20-80% of partitions) still get exact bits.\n\nSoundness is unchanged, since only the split between the two structures moves.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:34:31.317251",
+  "llm_cost": 0.058212,
+  "llm_model": "claude-opus-5-5"
+}

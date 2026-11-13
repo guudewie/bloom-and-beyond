@@ -1,0 +1,32 @@
+Let me make one focused change: use the best prior settings (STEP=5, FREQ_FRAC=0.20, M_FREQ=16000), which scored 0.878. I also add a cheap improvement on top of that.
+
+The improvement targets the frequent-gram bitmap. A bit check there is exact, so it costs nothing in false positives. The remaining false positives come from the Bloom part. Moving more mid-frequency grams into the exact bitmap shrinks the Bloom load, but each bitmap entry costs 1 bit in every partition. That trade only pays off when a gram's frequency is at least about the Bloom bits per element divided by the number of Bloom elements. Here that works out to a frequency of roughly 0.15–0.2.
+
+So I lower FREQ_FRAC to 0.15 and raise M_FREQ to 20000. The shared summary grows by about 16 KB, which costs only about 2 more bytes per summary.
+
+<NAME>
+more_exact_freq_grams</NAME>
+
+<DESCRIPTION>
+Move more of the common 4-grams into the exact per-partition bitmap:
+- FREQ_FRAC goes to 0.15 and M_FREQ to 20000.
+- STEP goes to 5, so the frequency estimates are better.
+
+This extends the trend of the best prior program (0.878), which showed that a bigger exact bitmap lowers the load on the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+M_FREQ = 12000
+FREQ_FRAC = 0.30
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.99
+M_FREQ = 20000
+FREQ_FRAC = 0.15
+>>>>>>> REPLACE
+</DIFF>

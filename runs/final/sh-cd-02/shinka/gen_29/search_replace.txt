@@ -1,0 +1,18 @@
+<NAME>
+larger_dictionary</NAME>
+
+<DESCRIPTION>
+This is a parameter tweak, not a new structure. It moves more mid-frequency 4-grams from the Bloom filter into the per-partition dictionary bitmap.
+
+A dictionary 4-gram costs exactly 1 bit in every summary. A Bloom-filter 4-gram costs roughly 6 bits in each partition that contains it, and 4-grams found in more than about 1/6 of partitions are cheaper in the dictionary. Moving them also leaves the Bloom filter less full, which lowers its false positives for the rare, informative 4-grams.
+
+The change raises DICT_M from 20,000 to 28,000. The shared summary grows by about 32 KB, which costs only about 4 more bytes per partition. Soundness is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT_M = 20000
+=======
+DICT_M = 28000
+>>>>>>> REPLACE
+</DIFF>

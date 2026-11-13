@@ -1,0 +1,14 @@
+<NAME>
+larger_dictionary</NAME>
+
+<DESCRIPTION>
+The dictionary stores frequent 4-grams at one bit each. A frequent gram costs several Bloom bits when it is present, so a bitmap bit is cheaper for it. This change raises DICT from 20000 to 28000. More of the moderately frequent grams move out of the overloaded Bloom filter, which lowers its false-positive rate for the rare grams that do the actual pruning. The 28000 value is a guess, not a derived optimum, so the score will show whether it helps.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 20000
+=======
+DICT = 28000
+>>>>>>> REPLACE
+</DIFF>

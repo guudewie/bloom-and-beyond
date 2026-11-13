@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freq_bitmap_wider_tier",
+  "patch_description": "This program keeps the current two-tier design and only widens the exact tier. The 4-grams found in at least 99% of partitions form a stop-list and are skipped. The 4-grams that are frequent but below that level each get one fixed bit in a per-partition bitmap. All other 4-grams go into a Bloom filter. The reasoning is that a gram present in a fair share of partitions costs about one bit in a direct bitmap with no false positives. In the hashed filter the same gram would add collisions for the rare grams that do the pruning.\n\nThe changes:\n- The bitmap tier now covers grams present in at least 20% of partitions (was 30%), with a cap of 16,000 grams (was 12,000).\n- Training samples every 5th partition instead of every 10th, for steadier frequency estimates.\n\nThese settings are not tested; they rest on the trend that widening this tier (4,096 grams scored 0.849, 12,000 scored 0.873) improved the medium and common groups most.\n\nSoundness is unchanged. A query is rejected only when one of its 4-grams is provably absent: either its exact bitmap bit is clear or one of its Bloom bits is clear. Queries shorter than 4 bytes always get True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:27:03.096156",
+  "llm_cost": 0.095164,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "raise_freq_threshold",
+  "patch_description": "This is a parameter retune, not a new structure. It narrows the exact-bitmap section to 4-grams found in at least 30% of the sampled partitions (up from 15%).\n\nThe reasoning: the exact bitmap spends one bit in every summary on each listed gram, whether or not the partition contains it. The Bloom filter mainly spends bits on the grams the partition actually contains. So the bitmap pays off only for grams present in a large share of partitions. Grams near 15% frequency are cheaper to leave in the Bloom filter.\n\nThe earlier runs point the same way: 30,000 grams at an 8% cutoff scored 0.870, and 20,000 grams at 15% scored 0.879. Raising the cutoff to 30% should shrink both the bitmap and the shared summary. That frees bits for the Bloom filter and lowers its false positives.\n\nThis is a guess, untested. The task note says retuning the original Bloom settings will not beat the start. This change tunes a different setting, the cutoff for the bitmap section, so it may still help.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:39:19.622571",
+  "llm_cost": 0.060388,
+  "llm_model": "claude-opus-5-5"
+}

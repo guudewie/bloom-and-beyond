@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bloom_adaptive_5gram",
+  "patch_description": "Starts from the dictionary bitmap for the most common 4-grams, a 4-gram stop-list, and a Bloom filter whose number of hash functions is chosen per partition. Adds one thing: in partitions with spare Bloom capacity, every 5-gram is also inserted, using separate hash constants and marked by a flag. This records some order information, since two adjacent 4-grams must actually occur together. The 5-grams are added only when the combined fill keeps the false-positive rate low.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:32:51.367331",
+  "llm_cost": 0.1003,
+  "llm_model": "claude-opus-5-5"
+}

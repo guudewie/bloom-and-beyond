@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "larger_dict_u32",
+  "patch_description": "This is a parameter change, not a new design. It enlarges the dictionary from 16,384 to 24,576 n-grams. The dictionary holds the most frequent n-grams that are not on the stop-list, and each partition records them in an exact bitmap with no false positives. Fewer mid-frequency n-grams then fall into the Bloom filter, which lowers its load and its false-positive rate for the rare n-grams that do the most pruning.\n\nTo keep the shared summary small, the stop-list and dictionary are stored as 4-byte codes instead of 8-byte ones. This makes the shared summary about 115 KB, charging about 13 bytes per partition instead of 14. A 4-gram fits in 32 bits, and the padding value 0xFFFFFFFF can never be a real 4-gram, because 0xFF never occurs in UTF-8.\n\nI have not measured the effect. Moving 1 KB from the Bloom filter to the exact bitmap may or may not help; the next evaluation will show.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:24.182578",
+  "llm_cost": 0.058832,
+  "llm_model": "claude-opus-5-5"
+}

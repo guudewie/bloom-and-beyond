@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "dict_by_frequency_cutoff",
+  "patch_description": "This changes how 4-grams are chosen for the exact bitmap (\"dictionary\") part of the summary. The choice now depends on how many partitions contain each 4-gram, instead of always taking the top 24,000. I have not run it; the 0.5 cutoff is reasoned, not tuned.\n\n**Cost argument.**\n- A dictionary entry costs 1 bit in every summary.\n- A 4-gram left in the Bloom part costs bits only in the partitions that contain it, roughly p \u00d7 (Bloom bits per element), where p is the share of partitions containing it.\n- The Bloom part has about 1.5\u20132 bits per element, so a 4-gram earns its dictionary bit only when p is above roughly 0.5\u20130.6.\n\n**Change.**\n- Dictionary: 4-grams with p between 0.5 and 0.99 (the existing stop-list threshold), capped at 60,000 entries.\n- Rarer 4-grams go to the Bloom part. The Bloom part gets more space when the dictionary shrinks, and less unused dictionary space is spent on rare 4-grams.\n\n**Soundness.** It is unchanged: every non-stop 4-gram is still recorded either in the dictionary or in the Bloom part.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:29:21.018454",
+  "llm_cost": 0.06842,
+  "llm_model": "claude-opus-5-5"
+}

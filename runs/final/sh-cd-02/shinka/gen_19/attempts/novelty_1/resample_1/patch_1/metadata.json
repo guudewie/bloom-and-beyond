@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_bloom_rarest_first",
+  "patch_description": "This keeps the two-tier design: an exact bitmap over a learned dictionary of frequent 4-grams, plus a Bloom filter for the rest. The stop-list, dictionary and sizes are now parsed once into a cached context object, so `build` and `may_contain` share one data flow.\n\nChanges:\n- **Larger dictionary.** It grows to 24,000 frequent non-stop 4-grams, stored as 4-byte codes. The shared summary costs about 11 bytes per partition. More of the moderately frequent grams get exact bits, so fewer of them load the hashed Bloom.\n- **Two-phase query check.** `may_contain` collects the query's distinct informative grams first. It tests all the exact dictionary bits before any Bloom probe, so it rejects early on the cheap lookups.\n- **Soundness.** Every n-gram of the partition goes either into the stop-list, which is ignored, or into the dictionary bitmap or the Bloom filter. Every query gram is checked against the same structure. Queries shorter than 4 bytes always return True.\n\nExpected effect: the original note says retuning settings will not beat the baseline, and an earlier 16,384-entry version scored the same as the current 16,000. So any gain from the larger dictionary is likely small and is not shown here.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:25:01.279517",
+  "llm_cost": 0.097644,
+  "llm_model": "claude-opus-5-5"
+}

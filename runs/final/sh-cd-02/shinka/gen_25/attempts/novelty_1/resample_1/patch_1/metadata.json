@@ -1,0 +1,14 @@
+{
+  "generation": 25,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_bloom_hybrid",
+  "patch_description": "This is a two-tier summary that treats 4-grams by how often they occur, not a fundamentally new algorithm.\n\n- **Exact bitmap tier.** train() counts document frequency on every third partition, which is a denser sample than before. It drops the near-universal 4-grams into a stop-list. It then puts the next 20,000 most frequent 4-grams into a shared dictionary. Each partition stores one exact bit per dictionary entry, so these frequent grams cause no false positives.\n- **Bloom tier.** Only the rare, discriminative 4-grams go into the remaining Bloom space. Removing the dense frequent grams from the Bloom filter lowers its fill and false-positive rate. Absent and rare queries are skipped mostly through this tier.\n- **Soundness.** Every gram of the partition is recorded in one of the two tiers or skipped via the stop-list. Queries shorter than 4 bytes always return True, so no partition containing a query is ever skipped.\n\nI expect at most a small gain over the current 0.878. The dictionary size and stop threshold are the same as in the best prior program, which scored 0.8787, and only the training sample is denser.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:27:17.521421",
+  "llm_cost": 0.097748,
+  "llm_model": "claude-opus-5-5"
+}

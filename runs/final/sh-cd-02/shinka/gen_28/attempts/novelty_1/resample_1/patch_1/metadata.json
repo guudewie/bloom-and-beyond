@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_kopt",
+  "patch_description": "Stop-list, plus a dictionary of 20,000 frequent 4-grams stored as an exact bitmap, plus a Bloom filter for the remaining 4-grams. The Bloom filter's number of hash functions k is chosen by minimizing the actual expected false-positive rate over the integer neighbours of the optimum, given the count of distinct 4-grams. Queries shorter than 4 bytes always return True, which keeps them sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:28:32.565525",
+  "llm_cost": 0.082632,
+  "llm_model": "claude-opus-5-5"
+}

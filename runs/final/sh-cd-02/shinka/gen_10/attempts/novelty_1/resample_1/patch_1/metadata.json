@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "freqbitmap_adaptive_k_bloom",
+  "patch_description": "The exact bitmap gives the most frequent non-stop 4-grams a bit each, so they no longer cause false positives in the Bloom filter. The leftover grams go into a Bloom filter whose number of hash functions k is set per partition, from its count of distinct leftover grams (k \u2248 0.693 \u00d7 filter bits / grams, capped at 6).",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:22:18.341587",
+  "llm_cost": 0.078544,
+  "llm_model": "claude-opus-5-5"
+}

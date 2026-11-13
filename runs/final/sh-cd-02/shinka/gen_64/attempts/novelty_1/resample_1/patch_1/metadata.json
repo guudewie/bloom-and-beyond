@@ -1,0 +1,14 @@
+{
+  "generation": 64,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "add_stop_pair_5grams",
+  "patch_description": "The stop-list 4-grams carry no information about the partition. The current program adds 6-grams built from three consecutive stop 4-grams, which restores some order information for them. An earlier variant instead used 5-grams built from two consecutive stop 4-grams, and it scored about the same overall.\n\nThis change records both kinds in the Bloom filter, each tagged with its own marker bit so the two kinds hash apart. More queries made up of stop grams then get an order-aware check:\n- the 5-grams cover queries where only two stop 4-grams are adjacent;\n- the 6-grams give the stronger check where three are adjacent.\n\nThe edit stays sound because build inserts exactly the patterns that may_contain later tests. Both are derived from consecutive windows of the text, and the query checks only windows that lie entirely inside the query.\n\nThe cost is extra entries in a filter that is already heavily loaded, so false positives for the other n-grams may rise. I have not measured whether the gain outweighs that.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:42:27.663825",
+  "llm_cost": 0.068756,
+  "llm_model": "claude-opus-5-5"
+}

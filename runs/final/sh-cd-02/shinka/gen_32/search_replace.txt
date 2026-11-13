@@ -1,0 +1,25 @@
+<NAME>
+expand_exact_frequent_bitmap</NAME>
+<DESCRIPTION>
+This is a parameter tweak, not a new design. It extends the trend from the earlier versions, where covering more frequent 4-grams with an exact bitmap gained a little.
+
+- **What changes:** the exact bitmap now covers up to 20,000 frequent 4-grams, those found in at least 15% of partitions. Training samples every 5th partition instead of every 10th, so the frequency estimates are steadier.
+- **Why it might help:** a 4-gram present in many partitions is cheaper as one exact bit per partition than as Bloom insertions. Moving these grams out also leaves fewer entries in the Bloom filter, which lowers its false-positive rate. Common and medium queries, the weakest cells, should gain most.
+- **Cost:** the shared summary grows to about 80 KB, which costs about 9 bytes per partition of budget.
+- **Risk:** the bitmap takes 2,500 bytes, leaving less room for the Bloom filter. I have not measured whether this nets out positive.
+</DESCRIPTION>
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+M_FREQ = 16000
+FREQ_FRAC = 0.25
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.99
+M_FREQ = 20000
+FREQ_FRAC = 0.15
+>>>>>>> REPLACE
+</DIFF>

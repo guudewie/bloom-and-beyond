@@ -1,0 +1,22 @@
+<NAME>
+smaller_dict_8192</NAME>
+
+<DESCRIPTION>
+This shrinks the exact-bit dictionary from 16,384 to 8,192 4-grams. This is an untested guess about the size trade-off, not a new design.
+
+Each dictionary entry costs one bit in every summary, whether or not the partition contains it. Moving a gram out of the Bloom filter and into the dictionary only pays off if the gram is present in a large share of partitions. With k=1 at about half fill, the rough break-even is a gram found in around half of all partitions.
+
+The grams ranked roughly 8k to 16k are probably below that frequency. If so, they waste dictionary bits that would serve better as Bloom filter space. Halving the dictionary frees about 1 KB per summary for the filter and also shrinks the shared summary.
+
+The change is low-risk:
+- It is a single constant, and the split and size functions follow from it automatically.
+- Soundness is unaffected, because every gram still goes either to the dictionary or to the filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 16384
+=======
+DICT = 8192
+>>>>>>> REPLACE
+</DIFF>

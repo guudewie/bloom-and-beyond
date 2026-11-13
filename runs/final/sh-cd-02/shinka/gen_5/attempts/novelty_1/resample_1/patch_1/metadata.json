@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "parity_positional_grams",
+  "patch_description": "The filter is nearly saturated: about half its bits are set, so each 4-gram lookup rules a partition out only about half the time. To lower that fill, each partition indexes only the 4-grams that start at even byte offsets, which halves the number of inserted elements.\n\nSoundness: a query that occurs at offset s has every gram with (s + j) even indexed. So either all of its grams at even j or all at odd j are in the filter. may_contain returns False only if both of those sets fail. Queries shorter than 5 bytes have only one parity class populated, so they always return True (still sound). Stop-list grams count as present, as before.\n\nExpected effect: with half the elements, the per-gram false-positive rate drops from about 0.48 to about 0.35. Estimated per-length effect, from that rate (not measured):\n- 16-byte queries should prune more.\n- 10-byte queries may come out worse: estimated false positives rise from about 0.041 to about 0.058.\n- 6-byte queries should get worse.\n\nThe net change is uncertain, but the program is complete and sound, and the feedback will show whether trading checks for a lower fill pays off.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:21:13.957003",
+  "llm_cost": 0.087704,
+  "llm_model": "claude-opus-5-5"
+}

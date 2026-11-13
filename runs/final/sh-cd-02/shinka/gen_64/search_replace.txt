@@ -1,0 +1,42 @@
+<NAME>
+add_stop_pair_5grams</NAME>
+
+<DESCRIPTION>
+The stop-list 4-grams carry no information about the partition. The current program adds 6-grams built from three consecutive stop 4-grams, which restores some order information for them. An earlier variant instead used 5-grams built from two consecutive stop 4-grams, and it scored about the same overall.
+
+This change records both kinds in the Bloom filter, each tagged with its own marker bit so the two kinds hash apart. More queries made up of stop grams then get an order-aware check:
+- the 5-grams cover queries where only two stop 4-grams are adjacent;
+- the 6-grams give the stronger check where three are adjacent.
+
+The edit stays sound because build inserts exactly the patterns that may_contain later tests. Both are derived from consecutive windows of the text, and the query checks only windows that lie entirely inside the query.
+
+The cost is extra entries in a filter that is already heavily loaded, so false positives for the other n-grams may rise. I have not measured whether the gain outweighs that.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+            six = np.unique(allc[idx] | (allc[idx + 2] << np.uint64(16)) | np.uint64(1 << 62))
+=======
+            six = np.unique(allc[idx] | (allc[idx + 2] << np.uint64(16)) | np.uint64(1 << 62))
+        ok2 = ins[:-1] & ins[1:]
+        idx2 = np.nonzero(ok2)[0]
+        if len(idx2):
+            five = np.unique(allc[idx2] | (allc[idx2 + 1] << np.uint64(8)) | np.uint64(1 << 61))
+            six = np.concatenate([six, five])
+>>>>>>> REPLACE
+</DIFF>
+<DIFF>
+<<<<<<< SEARCH
+    for i in range(len(query) - 5):
+=======
+    for i in range(len(query) - 4):
+        if (int.from_bytes(query[i:i + 4], "little") in stop
+                and int.from_bytes(query[i + 1:i + 5], "little") in stop):
+            code = int.from_bytes(query[i:i + 5], "little") | (1 << 61)
+            for constant in CONSTANTS[:k]:
+                position = (((code * constant) % (1 << 64)) >> 32) % size
+                if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                    return False
+    for i in range(len(query) - 5):
+>>>>>>> REPLACE
+</DIFF>

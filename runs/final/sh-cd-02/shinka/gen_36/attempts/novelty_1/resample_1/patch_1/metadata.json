@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_dict_bloom",
+  "patch_description": "The summary is reorganised around a shared context object. Each partition summary has two parts.\n\n- **Exact bitmap for frequent grams.** train() learns a dictionary of frequent 4-grams. In each summary these get one exact bit each.\n- **Bloom filter for the rest.** All remaining 4-grams go into a Bloom filter. Its hash count k is chosen per partition to minimise the estimated false-positive rate.\n\nWhat is new is how the dictionary size is set. It is no longer a fixed count. It now follows a cost rule: a 4-gram enters the dictionary only if it occurs in at least 35% of sampled partitions. Below roughly that frequency, an exact bit in every summary is assumed to cost more space than the gram's expected share of the Bloom filter (about 2.5 bits per present gram). The dictionary is capped at 24,000 entries.\n\nmay_contain makes two passes, cheapest proof first:\n1. It skips repeated query grams and stop-list grams, then checks the dictionary bits.\n2. Only then does it probe the Bloom filter.\n\nQueries shorter than 4 bytes always answer True, so they stay sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:31:18.496386",
+  "llm_cost": 0.095104,
+  "llm_model": "claude-opus-5-5"
+}

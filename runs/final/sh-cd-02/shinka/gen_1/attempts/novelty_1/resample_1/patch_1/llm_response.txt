@@ -1,0 +1,67 @@
+<NAME>
+adaptive_k_per_partition</NAME>
+
+<DESCRIPTION>
+Each partition chooses its own number of hash functions, round(ln2 · m/n), clamped to 1–6, where m is the number of filter bits and n is the number of distinct non-stop 4-grams. The chosen count is stored in a one-byte header.
+
+The global grid search had to pick one k for every partition. Partitions with fewer distinct 4-grams (repetitive code) leave the filter sparse at k=1, and a larger k cuts their false-positive rate a lot. Dense partitions keep k=1, so they lose nothing beyond the one header byte.
+
+The change stays sound: every hash position of every recorded gram is set, and may_contain checks only the k positions stored in the header.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9)[:K]
+=======
+CONSTANTS = (0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F, 0x165667B19E3779F9,
+             0xD6E8FEB86659FD93, 0xFF51AFD7ED558CCD, 0xA0761D6478BD642F)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    codes = np.unique(codes)
+    n = max(len(codes), 1)
+    k = int(max(1, min(len(CONSTANTS), round(0.693 * size / n))))
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS[:k]:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    return bytes([k]) + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+=======
+    size = (BUDGET_BYTES - 1 - math.ceil(len(shared) / PARTITIONS)) * 8
+    k = summary[0]
+    consts = CONSTANTS[:k]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in consts:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[1 + (position >> 3)] >> (position & 7)) & 1:
+>>>>>>> REPLACE
+</DIFF>

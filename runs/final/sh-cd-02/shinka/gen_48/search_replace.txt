@@ -1,0 +1,26 @@
+<NAME>
+larger_dict_finer_sample</NAME>
+
+<DESCRIPTION>
+This is a small tuning change, not a new design. The 4-grams in the shared dictionary are recorded exactly, one bit each, with no false positives. I enlarge that dictionary to 28,000 entries. I also sample every 5th partition instead of every 10th, which gives more accurate frequency estimates.
+
+Expected effect: the moved 4-grams are among the most frequent non-stop ones. Leaving the Bloom filter makes its remaining set sparser, which should cut false positives for common and medium queries. Its bit count shrinks by about 8,000 bits to make room for the bitmap.
+
+Cost: the shared summary grows by about 32 KB, roughly 3 more bytes charged per partition. Training reads more sample partitions, but it took 17 of 600 seconds, so there is ample room.
+
+Soundness is unchanged: every 4-gram of the text is either in the stop-list, set in the dictionary bitmap, or inserted into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+THRESHOLD = 0.99
+DICT_M = 20000
+=======
+STEP = 5
+N = 4
+THRESHOLD = 0.99
+DICT_M = 28000
+>>>>>>> REPLACE
+</DIFF>

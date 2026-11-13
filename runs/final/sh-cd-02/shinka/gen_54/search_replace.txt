@@ -1,0 +1,29 @@
+<NAME>
+fp_optimal_k_dict22k</NAME>
+
+<DESCRIPTION>
+A small tuning change, not a new design. It does not address the order or common-query limits.
+
+1. **Choice of k.** `build` now picks the number of hash functions k that minimises the estimated false-positive rate (1 - e^(-kn/m))^k. The current rule rounds m/n·ln2 instead. This matters for partitions whose element count makes the rounded value land on a worse integer, or go above the 6 available hash functions.
+2. **Dictionary size.** The dictionary of frequent 4-grams, kept as a plain bitmap, shrinks from 24,576 to 22,000 entries. A bitmap entry costs 1 bit in every summary. A gram in the Bloom filter costs about 9 bits, but only in the partitions that contain it. So the bitmap pays off only for grams found in more than roughly 10% of partitions. 22,000 sits between the two earlier settings, which scored best at 20k and slightly lower at 24.5k. The bytes saved go to the Bloom filter, which should help absent and rare queries.
+
+The answering logic is unchanged, so the program stays sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+DICT = 24576
+=======
+DICT = 22000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    k = int(round(size / n * math.log(2)))
+    k = max(1, min(len(CONSTANTS), k))
+=======
+    best, k = 2.0, 1
+    for kk in range(1, len(CONSTANTS) + 1):
+        fp = (1 - math.exp(-kk * n / size)) ** kk
+        if fp < best:
+            best, k = fp, kk
+>>>>>>> REPLACE
+</DIFF>

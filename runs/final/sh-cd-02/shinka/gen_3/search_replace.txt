@@ -1,0 +1,100 @@
+<NAME>
+exact_bitmap_for_frequent_grams</NAME>
+
+<DESCRIPTION>
+Frequent but not universal 4-grams take bits in every Bloom filter and give weak answers through hash collisions. Train picks the 8,192 most frequent 4-grams below the 99% stop threshold as a shared dictionary. Each partition stores one exact presence bit per dictionary gram, which costs 1,024 bytes. It leaves those grams out of the Bloom filter, so the remaining 5.2 KB filter holds fewer entries and has a lower false-positive rate.
+
+The change stays sound for two reasons. Dictionary grams are answered exactly from the presence bits. Every other gram either goes through the Bloom filter as before or is in the stop-list and skipped. The shared summary grows by about 64 KB, which charges about 7 bytes per partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+=======
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    isstop = counts >= math.ceil(THRESHOLD * len(sampled))
+    stop = np.sort(grams[isstop])
+    rest, rc = grams[~isstop], counts[~isstop]
+    order = np.argsort(-rc, kind="stable")[:DICT]
+    dic = np.sort(rest[order])
+    if len(dic) < DICT:
+        dic = np.concatenate([dic, np.full(DICT - len(dic), np.uint64(0xFFFFFFFFFF), dtype=np.uint64)])
+    return dic.astype("<u8").tobytes() + stop.astype("<u8").tobytes()
+
+
+DICT = 8192
+
+
+def _split(shared):
+    arr = np.frombuffer(shared, dtype="<u8")
+    return arr[:DICT], arr[DICT:]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - DICT // 8) * 8
+    codes = np.unique(codes_of(text))
+    dic, stop = _split(shared)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    dbits = np.zeros(DICT, dtype=bool)
+    if len(codes):
+        at = np.minimum(np.searchsorted(dic, codes), DICT - 1)
+        hit = dic[at] == codes
+        dbits[at[hit]] = True
+        codes = codes[~hit]
+    head = np.packbits(dbits, bitorder="little").tobytes()
+    bits = np.zeros(size, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    return head + np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+=======
+    if shared not in _STOP_SETS:
+        dic, stop = _split(shared)
+        _STOP_SETS[shared] = (frozenset(stop.tolist()),
+                              {g: i for i, g in enumerate(dic.tolist())})
+    stop, dmap = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - DICT // 8) * 8
+    off = DICT // 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        j = dmap.get(code)
+        if j is not None:
+            if not (summary[j >> 3] >> (j & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[off + (position >> 3)] >> (position & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

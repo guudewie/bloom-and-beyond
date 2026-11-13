@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "The summary has two parts. The exact dictionary bitmap spends 1 bit per frequent 4-gram and never gives a false positive. The Bloom filter holds all the other 4-grams; it is heavily loaded, so its false-positive rate is high.\n\nThis edit grows the dictionary from 22,528 to 30,000 4-grams. The extra entries are mid-frequency grams, for which an exact bit is likely cheaper than their share of the overloaded Bloom filter. This is an expected gain I have not measured: the earlier 16k, 20k and 22.5k dictionaries all scored about the same (0.878-0.879), so the effect may be small.\n\nIt also samples every 5th training partition instead of every 10th, so the frequency ranking that picks the dictionary is more accurate. The cost is roughly double the training time, which is currently 20 of the 600 seconds allowed.\n\nSoundness and budget:\n- Every 4-gram of the partition is still recorded exactly in the dictionary or inserted into the Bloom filter, unless it is a stop gram that may_contain also skips, so no containing partition can be skipped.\n- The Bloom size is recomputed from what is left of the budget, so every summary stays within its byte limit.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T18:34:31.845043",
+  "llm_cost": 0.065972,
+  "llm_model": "claude-opus-5-5"
+}
