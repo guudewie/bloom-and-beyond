@@ -1,0 +1,14 @@
+{
+  "generation": 12,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_list",
+  "patch_description": "Extend the exact-bit list of frequent 4-grams (MAXF 20000, THRESHOLD 0.12), continuing the trend that improved score. The remainder stays in a Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:18:18.794802",
+  "llm_cost": 0.065736,
+  "llm_model": "claude-opus-5-5"
+}

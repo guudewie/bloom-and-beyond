@@ -1,0 +1,30 @@
+<NAME>
+retune_mid_tier</NAME>
+
+<DESCRIPTION>
+This is only a parameter retune, not a new structure; it is untested and I expect at most a small gain. It changes three settings:
+- **Stop-list threshold:** 0.9 → 0.95.
+- **Exact bitmap size (`MID_CAP`):** 22,000 → 26,000 4-grams.
+- **Bitmap lower frequency bound (`MID_LOW`):** 0.25 → 0.2.
+
+The reasoning:
+- **Exact bitmap is cheaper for frequent grams.** A 4-gram that occurs in a fraction p of partitions costs exactly 1 bit per partition in the exact bitmap. In the Bloom filter it adds about p entries, which raises the false positives of the rare grams.
+- **Fewer stopped grams.** Grams found in 90-95% of partitions still identify the 5-10% of partitions that lack them. Moving them into the bitmap lets a query rule those partitions out instead of ignoring the gram.
+- **Larger bitmap.** It takes in more of the 20-25% frequency grams. That should help the medium and common groups, where pruning is lowest.
+
+The Bloom filter loses about 500 bytes, but it also loses many entries, so its fill rate stays roughly the same.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+C = 0x9E3779B97F4A7C15
+MID_CAP = 22000
+MID_LOW = 0.25
+=======
+THRESHOLD = 0.95
+C = 0x9E3779B97F4A7C15
+MID_CAP = 26000
+MID_LOW = 0.2
+>>>>>>> REPLACE
+</DIFF>

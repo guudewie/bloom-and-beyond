@@ -1,0 +1,14 @@
+{
+  "generation": 13,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "stopgrams_into_bitmap",
+  "patch_description": "Grams found in at least 90% of partitions are currently ignored at query time. This change records them exactly in the partition's per-gram presence bitmap instead. That costs only one bit per gram per partition. The earlier top-16384 bitmap program shows these grams are where common queries get pruned: it scored 0.22\u20130.33 on common queries, against 0.19 now.\n\nChanges:\n- **Stop-list:** the cutoff becomes 1.01, so it is empty.\n- **Bitmap list:** it now covers every gram found in at least 30% of the sampled partitions, raised to 18,000 entries. This keeps the medium-frequency grams.\n- **Bloom filter:** it only holds the rarer grams, as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:18:58.024701",
+  "llm_cost": 0.054164,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tuned_mid_big_caps",
+  "patch_description": "Same three-part design as the best program: a stop-list of 4-grams, an exact bitmap for mid-frequency 4-grams, an exact bitmap for frequent 8-grams, and a Bloom filter for the rest. MID_LOW rises to 0.30 and CAP8 falls to 6000. This shrinks the shared section, so the per-partition charge drops, and it leaves more bits for the Bloom filter, which should help absent and rare queries. Soundness is unchanged because every component is exact or a one-sided filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:34:31.448838",
+  "llm_cost": 0.109592,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Frequent 4-grams in the 30-90% band take Bloom space in most partitions while pruning little. This edit moves up to 16,000 of the most frequent ones in that band into a shared ranked list, and each partition marks them in an exact bitmap with one bit per listed gram and no false positives.\n\n- The Bloom filter then holds only the rarer 4-grams in the remaining bytes. With fewer grams it fills less, so it gives fewer false positives.\n- The exact bits add pruning for common and medium queries.\n\nSoundness is kept in three ways:\n- Stop-list grams are never used to rule a partition out.\n- A listed gram returns False only if its exact bit is 0.\n- Every other gram is checked in the Bloom filter as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:39.141711",
+  "llm_cost": 0.09664,
+  "llm_model": "claude-opus-5-5"
+}

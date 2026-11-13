@@ -1,0 +1,14 @@
+{
+  "generation": 43,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_bloom_tuned",
+  "patch_description": "This keeps the design that scored best so far: a stop-list, an exact bitmap for frequent 4-grams, and a 1-hash Bloom filter for the rest. The changes are to the parameters:\n- **Stop-list threshold:** raised to 0.97, so fewer 4-grams are ignored and more are tracked in the exact bitmap.\n- **Exact-list size and threshold:** a moderate exact list (threshold 0.13, cap 22000).\n- **Sampling:** every 10th partition, which keeps training cheap.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:32:21.591073",
+  "llm_cost": 0.074248,
+  "llm_model": "claude-opus-5-5"
+}

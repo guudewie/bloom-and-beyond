@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "stoplist_plus_exact_band",
+  "patch_description": "The grams found in at least 92% of partitions now go on a pure stop-list. They are skipped and cost no bits in any summary, because an exact bit for a near-always-present gram almost never rules a partition out. The 20,000 exact-bit slots then go to the next most frequent band of grams, which sits closer to 50% frequency and therefore carries more information per bit. The shared summary is laid out as a stop-list count, then the stop-list, then the exact list. The Bloom filter for the remaining grams keeps the rest of the budget.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:22:19.248580",
+  "llm_cost": 0.074568,
+  "llm_model": "claude-opus-5-5"
+}

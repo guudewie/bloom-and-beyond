@@ -1,0 +1,14 @@
+{
+  "generation": 38,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_mid_big_v2",
+  "patch_description": "This version returns to the best-scoring layout, which uses three structures:\n- a stop-list of 4-grams that appear in nearly every partition, which are skipped;\n- exact bitmaps for \"mid\" 4-grams and \"big\" 8-grams, the common grams at known indices in the shared summary;\n- a hashed Bloom filter with one hash for the remaining rare 4-grams.\n\nIt drops the trigram bitmap, which cost Bloom space and lowered the scores for absent and rare queries.\n\nOne structural change: the Bloom filter now uses two hash functions in separate halves of the bitmap (a partitioned Bloom filter). Only rare grams go into it, so it is relatively sparse and should gain from k=2. The MID cap is also reduced slightly to free bits for the Bloom filter.\n\nSoundness does not change. Every gram that is present gets marked, and queries shorter than 4 bytes make no checks.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:29:39.363785",
+  "llm_cost": 0.110748,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,56 @@
+<NAME>dual_bloom_5gram_combo</NAME>
+
+<DESCRIPTION>
+The Bloom part of the summary uses one hash function. I keep the exact bitmap for frequent 4-grams and the stop-list. The remaining Bloom space now holds two kinds of keys:
+
+- the rare 4-grams, as before;
+- hashed 6-grams that consist only of non-stop 4-grams' successors.
+
+That would be complex. A simpler step that still captures order: for each position, the 8-gram formed by two adjacent 4-grams is added only when both 4-grams are in the stop-list or exact set. These frequent-frequent pairs are what currently gives no pruning for common queries.
+
+A query checks such pairs at offsets i and i+4. This is sound because if the query occurs, every pair it contains occurs in the text and was inserted.
+
+Cost: it adds keys to the Bloom filter. Frequent-gram pairs number maybe about 100k distinct per partition, which is too many for about 48k bits. So I subsample deterministically by hash, keeping only the pairs whose hash mod 8 == 0. A query checks only the pairs that meet the same condition, so soundness holds.
+
+Each partition then has about 12k sampled pairs plus its rare 4-grams in about 48k bits, which raises the fill rate. The ratio is a gamble, so I use mod 16.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+=======
+    bits = np.zeros(size, dtype=bool)
+    allc = codes_of(text)
+    if len(allc) > 4:
+        pk = np.unique((allc[:-4] << np.uint64(32)) | allc[4:])
+        h = pk * np.uint64(0xD6E8FEB86659FD93)
+        pk = h[(h >> np.uint64(59)) == np.uint64(0)]
+        pos = ((pk * np.uint64(C2)) >> np.uint64(32)) % np.uint64(size)
+        bits[pos.astype(np.int64)] = True
+    for constant in CONSTANTS:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in sls:
+=======
+    M = 1 << 64
+    for i in range(len(query) - 7):
+        pk = (int.from_bytes(query[i + 4:i + 8], "little") << 32) | int.from_bytes(query[i:i + 4], "little")
+        h = (pk * 0xD6E8FEB86659FD93) % M
+        if (h >> 59) == 0:
+            position = (((h * C2) % M) >> 32) % size
+            if not (summary[eb + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in sls:
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CONSTANTS = (
+=======
+C2 = 0xA0761D6478BD642F
+CONSTANTS = (
+>>>>>>> REPLACE
+</DIFF>

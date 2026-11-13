@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "layered_exact_bitmaps_8gram",
+  "patch_description": "This keeps the best design so far, a layered summary with three tiers, and makes three changes:\n\n- **Modular code.** Training, layout parsing, the build tiers and the query tiers are now separate helper functions.\n- **Higher stop-list threshold.** It rises from 0.9 to 0.95, so more frequent 4-grams keep an exact bit in the \"mid\" tier instead of being ignored. The intent is to help 6-byte common queries, which scored better at 0.97 in the current program. The 8-gram tier should still help the long queries.\n\nThe tiers are:\n- **Exact 8-gram tier.** Train learns the frequent 8-grams. Each partition stores one bit per learned 8-gram. This captures order information that 4-grams alone miss.\n- **Exact mid 4-gram tier.** Each 4-gram in the frequency band [0.22, 0.95) gets a dedicated bit, so it has no hash collisions.\n- **Bloom filter.** All remaining rare 4-grams go into a hashed Bloom filter that fills the rest of the budget.\n\nSoundness is preserved:\n- Every tier records every gram of its kind that occurs in the text, so a recorded absence is real.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:30:19.898185",
+  "llm_cost": 0.111928,
+  "llm_model": "claude-opus-5-5"
+}

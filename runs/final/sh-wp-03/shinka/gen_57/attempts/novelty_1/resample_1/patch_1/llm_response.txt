@@ -1,0 +1,22 @@
+<NAME>
+revert_to_best_params</NAME>
+
+<DESCRIPTION>
+This edit goes back to the parameters of the best prior run, which scored 0.578. The current run uses a larger set of exact 8-gram bits (CAP8=12000, LOW8=0.12) and a wider mid band of 4-grams. That set costs 1,500 bytes of every summary plus a larger per-partition charge for the shared summary. Both come out of the space left for the hashed 4-gram Bloom filter.
+
+The per-cell feedback shows the cost. Absent and rare queries lost 4 to 9 points, more than the gains on common queries. Restoring MID_CAP=18000, MID_LOW=0.30, CAP8=8000 and LOW8=0.15 gives that space back to the Bloom filter. This is a parameter change only and adds no new idea.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID_CAP = 20000
+MID_LOW = 0.25
+CAP8 = 12000
+LOW8 = 0.12
+=======
+MID_CAP = 18000
+MID_LOW = 0.30
+CAP8 = 8000
+LOW8 = 0.15
+>>>>>>> REPLACE
+</DIFF>

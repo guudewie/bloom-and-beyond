@@ -1,0 +1,27 @@
+<NAME>
+retune_mid_threshold</NAME>
+
+<DESCRIPTION>
+This is a parameter retune of the current design, not a new structural idea. It moves the settings back towards the best prior run (0.5764: stop-list 0.9, MID_CAP 20000, MID_LOW 0.28, CAP8 8000) and goes slightly past it in the direction that helped.
+
+- **Why go further.** Raising MID_LOW from 0.25 to 0.28 gained about 0.004 in the prior runs.
+- **New values.** MID_LOW goes up to 0.30 and MID_CAP down to 18000.
+- **Expected effect.** Fewer exact bits go to mid-frequency 4-grams, which leaves more bits for the overloaded hashed filter of rare 4-grams. That should help the absent and rare cells most.
+- **Soundness.** It is unchanged, because only the selection parameters move.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.95
+C = 0x9E3779B97F4A7C15
+MID_CAP = 24000
+MID_LOW = 0.22
+CAP8 = 7000
+=======
+THRESHOLD = 0.9
+C = 0x9E3779B97F4A7C15
+MID_CAP = 18000
+MID_LOW = 0.30
+CAP8 = 8000
+>>>>>>> REPLACE
+</DIFF>

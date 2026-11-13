@@ -1,0 +1,14 @@
+{
+  "generation": 58,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact5_wider",
+  "patch_description": "This builds on the best prior program: a 4-gram Bloom filter, plus exact bits for frequent 4-grams, plus exact bits for selected 5-grams. Those exact 5-gram bits record some order information. They helped the common and medium queries, where the 4-gram filter fails because each partition contains the query's 4-grams at unrelated places.\n\nThe parameter changes:\n- **More 5-grams:** M5 goes from 4000 to 6000.\n- **Frequency window:** a 5-gram is eligible if it occurs in 18-88% of sampled partitions, instead of 15-90%. Grams in that band can each still rule out a meaningful share of partitions.\n- **Larger training sample:** STEP5 drops from 50 to 30, so the 5-gram frequencies are estimated from more partitions.\n\nThe cost is about 250 more bytes taken from the Bloom filter, which may lower absent-query pruning slightly. The aim is to gain more on the common and medium cells than it loses there.\n\nSoundness is unchanged:\n- Exact bits are set for every listed gram the partition contains.\n- Stop-listed 4-grams are skipped rather than tested.\n- A query shorter than 4 bytes has no grams to test, so it always returns True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:40:39.230642",
+  "llm_cost": 0.099756,
+  "llm_model": "claude-opus-5-5"
+}

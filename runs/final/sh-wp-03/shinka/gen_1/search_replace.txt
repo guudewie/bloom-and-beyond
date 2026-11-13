@@ -1,0 +1,92 @@
+<NAME>
+exact_bits_for_frequent_grams</NAME>
+
+<DESCRIPTION>
+Frequent 4-grams are no longer just dropped. They now get an exact presence bitmap. train() picks up to 12,000 4-grams that appear in at least 25% of sampled partitions, the most frequent first. For these, each partition stores one exact bit per gram, with no false positives. The less frequent 4-grams still go into the Bloom filter, which uses the remaining bytes.
+
+Two gains are expected:
+- Common and medium queries made of frequent grams can now be ruled out precisely when one of those grams is missing.
+- The Bloom filter holds fewer items, so its false-positive rate drops for rare and absent queries.
+
+Soundness is unchanged: every gram of the partition is recorded, either exactly or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return grams[counts >= math.ceil(THRESHOLD * len(sampled))].astype("<u8").tobytes()
+=======
+    keep = counts >= math.ceil(THRESHOLD * len(sampled))
+    g, c = grams[keep], counts[keep]
+    if len(g) > MAXF:
+        g = g[np.argsort(-c, kind="stable")[:MAXF]]
+    return np.sort(g).astype("<u8").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    stop = np.frombuffer(shared, dtype="<u8")
+    m = len(stop)
+    eb = (m + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb) * 8
+    codes = codes_of(text)
+    exact = np.zeros(eb * 8, dtype=bool)
+    if m:
+        at = np.minimum(np.searchsorted(stop, codes), m - 1)
+        hit = stop[at] == codes
+        exact[at[hit]] = True
+        codes = codes[~hit]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return (np.packbits(exact, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+    stop = _STOP_SETS[shared]
+    eb = (len(stop) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[eb + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.25
+MAXF = 12000
+>>>>>>> REPLACE
+</DIFF>

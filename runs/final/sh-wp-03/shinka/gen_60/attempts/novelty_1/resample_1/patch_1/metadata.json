@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact45_rebalanced",
+  "patch_description": "Exact 4-gram bits for frequent grams, exact bits for 2,000 frequent 5-grams, and a Bloom filter for the rest. This rebalances the space split of the best prior program.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:41:53.338590",
+  "llm_cost": 0.096336,
+  "llm_model": "claude-opus-5-5"
+}

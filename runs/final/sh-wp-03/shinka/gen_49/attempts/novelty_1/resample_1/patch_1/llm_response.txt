@@ -1,0 +1,26 @@
+<NAME>
+restore_best_params_more_8grams
+</NAME>
+
+<DESCRIPTION>
+This changes three settings and leaves the design as it is.
+
+- **Mid-frequency 4-gram list:** go back to the settings of the best prior run, `MID_CAP=20000` and `MID_LOW=0.28`. That run scored 0.5764, against 0.5702 for the current program.
+- **8-gram list:** raise `CAP8` from 6,000 to 10,000. The prior runs suggest that more 8-grams help the 10- and 16-byte medium and common cells. 6,000 entries scored 0.437 and 0.558 on 10- and 16-byte common. 8,000 entries scored 0.477 and 0.600.
+
+Cost: the extra 4,000 8-grams add 32 KB to the shared summary. That takes about 5 bytes per partition from the budget. The 8-gram bitmap also grows by 500 bytes, which shrinks the Bloom bitmap that the rarer 4-grams share.
+
+This is an untested extrapolation. It risks raising false positives for absent queries.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID_CAP = 24000
+MID_LOW = 0.22
+CAP8 = 6000
+=======
+MID_CAP = 20000
+MID_LOW = 0.28
+CAP8 = 10000
+>>>>>>> REPLACE
+</DIFF>

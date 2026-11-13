@@ -1,0 +1,14 @@
+{
+  "generation": 61,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "more_exact_8grams",
+  "patch_description": "This is a parameter retune, not a new structural idea. It enlarges the shared list of frequent 8-grams that each partition records with one exact bit.\n\n- **Change:** `CAP8` rises from 8,000 to 12,000 and `LOW8` falls from 0.15 to 0.12.\n- **Where it could help:** these 8-grams record order between two adjacent 4-grams, which the 4-gram filter cannot. Many 10- and 16-byte queries in the medium and common groups consist only of frequent 4-grams; an absent frequent 8-gram lets such a partition be skipped.\n- **Cost:** about 500 more bytes per partition for the bits, plus about 1.6 more bytes of shared-summary charge per partition. That space comes out of the 4-gram Bloom filter, so its false-positive rate rises.\n- **Risk:** the 6-byte cells and the absent groups depend mostly on that filter, so they may lose. I have not measured the net effect; this is a guess to be checked against the per-cell feedback.\n- **Soundness:** unchanged, because an 8-gram's bit is cleared only if the partition does not contain that 8-gram.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:42:32.428175",
+  "llm_cost": 0.07276,
+  "llm_model": "claude-opus-5-5"
+}

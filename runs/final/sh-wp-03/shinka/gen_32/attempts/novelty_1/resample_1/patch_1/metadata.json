@@ -1,0 +1,14 @@
+{
+  "generation": 32,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigram8_bitmap_tuned",
+  "patch_description": "The inspiration program's exact bitmap of frequent 8-grams (pairs of 4-grams), plus the current program's stop list, mid-frequency 4-gram bitmap and Bloom filter. The 8-gram dictionary is widened (CAP8 = 12000, LOW8 = 0.1) to improve pruning of common and medium queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:26:11.349653",
+  "llm_cost": 0.114444,
+  "llm_model": "claude-opus-5-5"
+}

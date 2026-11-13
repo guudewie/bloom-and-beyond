@@ -1,0 +1,20 @@
+<NAME>
+drop_trigrams_more_8grams
+</NAME>
+
+<DESCRIPTION>
+The trigram bitmap lowered the score (0.572 to 0.547). Its bytes come out of the main Bloom filter, and that costs more on absent and rare queries than the trigrams gain. This edit disables the trigrams by setting CAP3 = 0, which leaves the trigram list empty so may_contain skips that loop. The program then behaves like the best prior version (0.572), whose 8-gram bitmap mainly helped the medium and common groups. This edit also enlarges that 8-gram bitmap (CAP8 from 8000 to 10000) to push those groups further. It costs about 250 bytes of the main Bloom filter per partition, so absent and rare queries may lose a little.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+CAP8 = 8000
+=======
+CAP8 = 10000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+CAP3 = 4000
+=======
+CAP3 = 0
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 56,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "best_config_resubmit",
+  "patch_description": "Re-submits the best-scoring prior configuration, which scored 0.578 with MID_CAP 18000 and MID_LOW 0.30. It keeps:\n- an exact bit map for frequent 4-grams,\n- an exact bit map for frequent 8-grams,\n- a single-hash Bloom filter for the remaining 4-grams.\n\nI considered a second hash function in the Bloom part and rejected it, because the filter is already about half full and k=1 is near-optimal at that load.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:39:06.610453",
+  "llm_cost": 0.110672,
+  "llm_model": "claude-opus-5-5"
+}

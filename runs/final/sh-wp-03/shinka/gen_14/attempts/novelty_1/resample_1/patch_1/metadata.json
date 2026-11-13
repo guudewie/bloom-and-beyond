@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_frequent_u32_bloom",
+  "patch_description": "This keeps the current program's design and changes how the shared list is stored.\n\n**Design kept from the current program.**\n- The roughly 20k most frequent 4-grams get exact presence bits, one bit each. They are not simply skipped as stop-words, so they still rule partitions out for common queries.\n- The remaining 4-grams go into a Bloom filter with one hash function.\n\n**Change 1: store the shared list as uint32 instead of uint64.**\n- A 4-gram code fits in 32 bits, so this halves the shared summary.\n- A smaller shared summary means a smaller per-partition charge, which leaves more bits for the summaries.\n\n**Change 2: widen the exact list.**\n- The space saved goes into more exact entries: MAXF rises to 20000 and the threshold drops to 0.15.\n- This keeps the total budget about the same while covering more medium-frequency grams exactly.\n\n**Soundness is unchanged.**\n- Every 4-gram in the text sets either its exact bit or its Bloom bit.\n- Queries shorter than 4 bytes always answer True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:19:09.281790",
+  "llm_cost": 0.079796,
+  "llm_model": "claude-opus-5-5"
+}

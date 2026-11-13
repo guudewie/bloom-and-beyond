@@ -1,0 +1,61 @@
+<NAME>
+u4_shared_tuned_stop_mid</NAME>
+
+<DESCRIPTION>
+This is a parameter and encoding change, not a new structure. It applies the best prior settings with small further tweaks; expect a modest gain at best.
+
+1. **Real stop-list.** The current code sets `hi = len(sampled) + 1`, so no 4-gram ever reaches the threshold and the stop-list is empty. I restore a real stop-list at 93% of sampled partitions. Those 4-grams then stop taking Bloom space, which lowers false positives for the 4-grams that can rule a partition out.
+2. **4-byte shared entries.** 4-grams fit in 32 bits, so the shared summary stores them as 4 bytes instead of 8. This roughly halves the shared size and returns about 10 bytes per partition to the Bloom filter.
+3. **Slightly more mid-frequency grams.** I raise MID_CAP to 28000 and lower MID_LOW to 0.15. These grams get exact bits instead of competing in the Bloom filter.
+
+The query logic is unchanged and stays sound:
+- A query is skipped only when one of its non-stop 4-grams is proven absent.
+- Stop-listed 4-grams are never used to rule a partition out.
+- Queries shorter than 4 bytes always return True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.93
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID_CAP = 18000
+MID_LOW = 0.3
+=======
+MID_CAP = 28000
+MID_LOW = 0.15
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    hi = len(sampled) + 1
+=======
+    hi = math.ceil(THRESHOLD * len(sampled))
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return head + stop.astype("<u8").tobytes() + mid.astype("<u8").tobytes()
+
+
+def _parse(shared):
+    ns, nm = np.frombuffer(shared[:8], dtype="<u4")
+    stop = np.frombuffer(shared[8:8 + 8 * int(ns)], dtype="<u8")
+    mid = np.frombuffer(shared[8 + 8 * int(ns):8 + 8 * int(ns) + 8 * int(nm)], dtype="<u8")
+    return stop, mid
+=======
+    return head + stop.astype("<u4").tobytes() + mid.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    ns, nm = (int(x) for x in np.frombuffer(shared[:8], dtype="<u4"))
+    stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+    mid = np.frombuffer(shared[8 + 4 * ns:8 + 4 * ns + 4 * nm], dtype="<u4").astype(np.uint64)
+    return stop, mid
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if len(stop):
+        at = np.minimum
+=======
+    if len(stop) and len(codes):
+        at = np.minimum
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "rebalance_caps",
+  "patch_description": "The 6-gram exact bitmap clearly helps 6-byte common queries (score 0.19 \u2192 0.35). But it costs Bloom-filter space, and that hurts the absent and rare queries.\n\nThis edit keeps a smaller 6-gram set (2,500 entries instead of 6,000). The space it frees goes to the Bloom filter, along with a little of the mid-frequency 4-gram list (`MID_CAP` 20,000 \u2192 18,000, `MID_LOW` 0.25 \u2192 0.30). The 8-gram cap rises slightly (6,000 \u2192 7,000).\n\nThe 6-grams are picked most-frequent-first, so the ones kept should still carry most of the gain on common queries. The aim is to recover the absent-query scores of the 0.578 program while keeping most of the common-query gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:38:13.397620",
+  "llm_cost": 0.063624,
+  "llm_model": "claude-opus-5-5"
+}

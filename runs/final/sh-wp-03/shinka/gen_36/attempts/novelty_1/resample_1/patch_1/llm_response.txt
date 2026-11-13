@@ -1,0 +1,25 @@
+<NAME>
+wider_exact_frequent_set</NAME>
+
+<DESCRIPTION>
+This edit is a parameter change, not a new design, and the expected gain is small. The task notes that retuning alone is unlikely to go far.
+
+The idea is to give more 4-grams an exact, collision-free bit each, so fewer go into the hashed Bloom filter:
+- 4-grams in at least 95% of partitions stay on the stop-list and are ignored.
+- 4-grams in 11-95% of partitions, up to 26,000 of them, get one exact bit each. The current program uses 25% and a cap of 12,000.
+- Only the rarer 4-grams go into the Bloom filter. With fewer entries there, it has fewer false positives.
+
+Evidence: the prior program with threshold 0.12 and cap 24,000 scored 0.546, against 0.524 for this program at 0.25 and 12,000. This edit pushes slightly further in the same direction, so a score near 0.55 is my estimate, not a measured result. It is still sound, because the shared stop-list costs about 19 bytes per partition and the code already subtracts that from each summary's budget.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.25
+STOPT = 0.95
+MAXF = 12000
+=======
+THRESHOLD = 0.11
+STOPT = 0.95
+MAXF = 26000
+>>>>>>> REPLACE
+</DIFF>

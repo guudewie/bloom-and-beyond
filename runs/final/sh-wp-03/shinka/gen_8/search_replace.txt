@@ -1,0 +1,16 @@
+<NAME>
+larger_exact_bitmap</NAME>
+
+<DESCRIPTION>
+Raise the number of frequent 4-grams kept in the exact per-partition bitmap from 12,288 to 16,384. These grams are frequent but not universal, so a single exact bit can still rule a partition out, which helps common and medium queries. The grams moved out of the Bloom filter also lower its fill rate. The cost is a smaller Bloom filter.
+
+This is an untested guess at a better split between the exact bitmap and the Bloom filter, not a measured improvement.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+TOP = 12288
+=======
+TOP = 16384
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 51,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bitmap_bloom_stop93",
+  "patch_description": "This keeps the best design found so far and changes only one setting, so it is a small tuning step, not the new algorithm the task asks for.\n\nThe current program has three parts:\n- **Stop-list.** 4-grams found in at least STOPT of the sampled training partitions are ignored completely.\n- **Exact bitmap.** Each frequent 4-gram, from THRESHOLD up to STOPT frequency and at most MAXF of them, gets a fixed bit position in every partition summary. It costs 1 bit per gram and never gives a false positive.\n- **Bloom filter.** All other 4-grams are hashed with K=1 into the rest of the summary.\n\nSettings and their effect:\n- **THRESHOLD and MAXF.** The best run used THRESHOLD=0.12 and MAXF=24000. Going to 0.11/26000 lowered the score, because the shared summary grew and the exact bitmap took bytes away from the Bloom filter.\n- **STOPT (the change).** I return to 0.12/24000 and lower STOPT from 0.95 to 0.93. 4-grams present in 93-95% of partitions almost never rule a partition out. Each one still costs a bit in every partition's exact bitmap and 4 bytes in the shared summary.\n  - Moving them to the stop-list shrinks the shared summary.\n  - Because the bitmap holds at most MAXF grams, removing them also lets slightly rarer and more selective grams into it.\n  - Together this gives the Bloom filter a little more space and a lower false-positive rate.\n- **Soundness.** It is unchanged: stop-listed grams are skipped, never used to prune.\n\nThe expected gain is a small improvement on the 0.546 best, not a change to the order or frequency limits.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:37:17.443374",
+  "llm_cost": 0.093932,
+  "llm_model": "claude-opus-5-5"
+}

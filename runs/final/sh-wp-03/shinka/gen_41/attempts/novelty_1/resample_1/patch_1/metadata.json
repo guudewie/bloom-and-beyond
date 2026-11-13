@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_mid_big8_big6",
+  "patch_description": "Adds exact presence bits for frequent 6-grams (each built from two 4-grams overlapping by two bytes) alongside the existing frequent 8-gram bits, mid-frequency 4-gram bits and the Bloom filter. The aim is to prune 6-byte common and medium queries, whose 4-grams are mostly stop-listed. Space for the new bits comes from smaller 8-gram and mid lists.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:31:47.619952",
+  "llm_cost": 0.117964,
+  "llm_model": "claude-opus-5-5"
+}

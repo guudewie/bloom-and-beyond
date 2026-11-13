@@ -1,0 +1,130 @@
+<NAME>
+compressed_rank_bitmap</NAME>
+
+<DESCRIPTION>
+Grow the exact bitmap from 16,384 to 65,536 frequent 4-grams and compress it, so many more 4-grams are recorded with no false positives. The shared summary lists these 4-grams ordered by how many partitions contain them. Each partition stores which of them it lacks, as an inverted bitmap in rank order. That bitmap is mostly zeros, especially at the frequent end, so zlib shrinks it well. The rest of the 4-grams go into a Bloom filter that uses whatever space is left. The Bloom filter now holds only the rarer 4-grams, so it is less saturated.
+
+Soundness: if the compressed bitmap would leave less than 1,500 bytes for the Bloom filter, it is dropped. Its 4-grams are then treated as present, never as absent. In may_contain, each summary is decoded once and cached.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+TOP = 16384
+MAPBYTES = TOP // 8
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")[:TOP]
+    top = np.sort(grams[order]).astype("<u4")
+    return top.tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - MAPBYTES) * 8
+    codes = np.unique(codes_of(text))
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    bm = np.zeros(TOP, dtype=bool)
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        hit = stop[at] == codes
+        bm[at[hit]] = True
+        codes = codes[~hit]
+    head = np.packbits(bm, bitorder="little").tobytes()
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return head + np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - MAPBYTES) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        if idx is not None:
+            if not (summary[idx >> 3] >> (idx & 7)) & 1:
+                return False
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[MAPBYTES + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+import zlib
+
+TOP = 65536
+MIN_BLOOM = 1500
+
+
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+    order = np.argsort(-counts, kind="stable")[:TOP]
+    return grams[order].astype("<u4").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    limit = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    codes = np.unique(codes_of(text))
+    ranked = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    present = np.zeros(len(ranked), dtype=bool)
+    comp = b""
+    if len(ranked) and len(codes):
+        srt = np.argsort(ranked, kind="stable")
+        sv = ranked[srt]
+        at = np.minimum(np.searchsorted(sv, codes), len(sv) - 1)
+        hit = sv[at] == codes
+        present[srt[at[hit]]] = True
+        comp = zlib.compress(np.packbits(~present, bitorder="little").tobytes(), 9)
+        if limit - 2 - len(comp) >= MIN_BLOOM:
+            codes = codes[~hit]
+        else:
+            comp = b""
+    nbytes = limit - 2 - len(comp)
+    size = nbytes * 8
+    bits = np.zeros(size, dtype=bool)
+    positions = ((codes * np.uint64(CONSTANTS[0])) >> np.uint64(32)) % np.uint64(size)
+    bits[positions.astype(np.int64)] = True
+    return len(comp).to_bytes(2, "little") + comp + np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}
+_DEC = {}
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+    stop = _STOP_SETS[shared]
+    dec = _DEC.get(summary)
+    if dec is None:
+        clen = int.from_bytes(summary[:2], "little")
+        miss = zlib.decompress(summary[2:2 + clen]) if clen else None
+        bloom = summary[2 + clen:]
+        dec = (miss, bloom, len(bloom) * 8)
+        _DEC[summary] = dec
+    miss, bloom, size = dec
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+        if idx is not None:
+            if miss is not None:
+                if (miss[idx >> 3] >> (idx & 7)) & 1:
+                    return False
+                continue
+        position = (((code * CONSTANTS[0]) % (1 << 64)) >> 32) % size
+        if not (bloom[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

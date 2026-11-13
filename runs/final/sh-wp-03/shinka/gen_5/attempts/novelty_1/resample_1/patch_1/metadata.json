@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compressed_bloom_rice",
+  "patch_description": "The one-hash Bloom filter is saturated: tens of thousands of distinct 4-grams go into about 50k bits, so roughly 75% of the bits are set. This edit applies Mitzenmacher's compressed Bloom filter. Each partition hashes its non-stop 4-grams into a larger, sparser bitmap. It then stores the sorted set-bit positions as Rice-coded gaps.\n\n- **Layout:** the unary quotients and the fixed-width remainders go in separate streams, so numpy can decode them with no Python loop.\n- **Bitmap size:** each partition chooses its own bitmap size m\u2032. Starting from a large m\u2032, it shrinks m\u2032 by 4% per step until the coded form fits the budget. It tries a few Rice parameters at each size.\n- **Why it helps:** the same bytes carry more information than a raw bitmap, so the fill ratio, and with it the false-positive rate, drops.\n\nmay_contain decodes each summary once per process, keyed by the summary bytes, and caches the result as a packed bitmap.\n\nSoundness is unchanged: every non-stop gram's hash bit is set, and lookups use the same hash and the same m\u2032 that build used.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:45.331274",
+  "llm_cost": 0.12228,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_bitmap",
+  "patch_description": "Raise the number of frequent 4-grams kept in the exact per-partition bitmap from 12,288 to 16,384. These grams are frequent but not universal, so a single exact bit can still rule a partition out, which helps common and medium queries. The grams moved out of the Bloom filter also lower its fill rate. The cost is a smaller Bloom filter.\n\nThis is an untested guess at a better split between the exact bitmap and the Bloom filter, not a measured improvement.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:23.871820",
+  "llm_cost": 0.03826,
+  "llm_model": "claude-opus-5-5"
+}

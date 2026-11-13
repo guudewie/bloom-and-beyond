@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "frequent_8gram_exact_bitmap",
+  "patch_description": "Common queries score only about 0.19. They are built from frequent 4-grams, and the 4-gram filter keeps no order, so it cannot rule them out. This edit adds a shared list of up to 8,000 frequent 8-grams, those found in at least 15% of the sampled partitions. Each summary stores one exact bit per listed 8-gram, saying whether it occurs in the partition. A query of 8 bytes or more that contains a listed 8-gram whose bit is 0 is proven absent.\n\nCounting all 8-grams in train would need too much memory, so candidates are pruned first:\n- An 8-gram's partition frequency can be no higher than that of either of its two 4-gram halves.\n- train buffers the first 100 sampled partitions and estimates the frequent 4-grams from them.\n- It then counts only 8-grams whose two halves both appear in that estimated set.\n\nSoundness: the exact bits are set in build directly from the partition text, so a 0 bit always means the 8-gram is absent. Which 8-grams are on the list affects only how much is skipped, never correctness.\n\nThe 4-gram settings return to the better earlier values (MID_CAP 22000, MID_LOW 0.25). The 8-gram bitmap takes about 1,000 bytes of each summary, and the 64 KB larger shared summary costs about 10 more bytes of budget per partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:21:48.682577",
+  "llm_cost": 0.12738,
+  "llm_model": "claude-opus-5-5"
+}

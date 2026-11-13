@@ -1,0 +1,91 @@
+<NAME>
+stoplist_plus_exact_mid</NAME>
+
+<DESCRIPTION>
+This adopts the structure of the best prior program (0.546) and changes its split points.
+
+- **Stop-list:** 4-grams found in at least 95% of sampled partitions are dropped entirely. Recording them costs space and rules out almost nothing.
+- **Exact bitmap:** 4-grams of middle frequency get one exact bit each in a per-partition bitmap, so they cause no hash collisions.
+- **Bloom filter:** all remaining 4-grams go into a one-hash Bloom filter. Its size is whatever budget is left after the bitmap.
+
+The change from 0.546 is a narrower exact bitmap: the threshold for it rises from 12% to 25%, and its cap falls from 24,000 to 12,000 grams.
+
+The reasoning is that the bitmap costs one bit per listed gram in every summary. A gram present in only 12% of partitions is better left to the Bloom filter. Moving these grams there frees about 1.5 KB for the Bloom filter and lowers its fill rate. That should help the rare-gram queries, which carry most of the score.
+
+Shared grams are stored as 4-byte values (`<u4`), which also lowers the per-partition charge for the shared summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.12
+MAXF = 20000
+=======
+THRESHOLD = 0.25
+STOPT = 0.95
+MAXF = 12000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    keep = counts >= math.ceil(THRESHOLD * len(sampled))
+    g, c = grams[keep], counts[keep]
+    if len(g) > MAXF:
+        g = g[np.argsort(-c, kind="stable")[:MAXF]]
+    return np.sort(g).astype("<u8").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop = np.frombuffer(shared, dtype="<u8")
+    m = len(stop)
+    eb = (m + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb) * 8
+    codes = codes_of(text)
+    exact = np.zeros(eb * 8, dtype=bool)
+    if m:
+=======
+    hi = counts >= math.ceil(STOPT * len(sampled))
+    sl = np.sort(grams[hi])
+    keep = (counts >= math.ceil(THRESHOLD * len(sampled))) & ~hi
+    g, c = grams[keep], counts[keep]
+    if len(g) > MAXF:
+        g = g[np.argsort(-c, kind="stable")[:MAXF]]
+    return (np.array([len(sl)], dtype="<u4").tobytes() + sl.astype("<u4").tobytes()
+            + np.sort(g).astype("<u4").tobytes())
+
+
+def _split(shared):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    a = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    k = int(a[0])
+    return a[1:1 + k], a[1 + k:]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    sl, stop = _split(shared)
+    m = len(stop)
+    eb = (m + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb) * 8
+    codes = np.unique(codes_of(text))
+    if len(sl) and len(codes):
+        at = np.minimum(np.searchsorted(sl, codes), len(sl) - 1)
+        codes = codes[sl[at] != codes]
+    exact = np.zeros(eb * 8, dtype=bool)
+    if m and len(codes):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+    stop = _STOP_SETS[shared]
+=======
+        sl, ex = _split(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(ex.tolist())}, frozenset(sl.tolist()))
+    stop, sls = _STOP_SETS[shared]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+=======
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in sls:
+            continue
+        idx = stop.get(code)
+>>>>>>> REPLACE
+</DIFF>

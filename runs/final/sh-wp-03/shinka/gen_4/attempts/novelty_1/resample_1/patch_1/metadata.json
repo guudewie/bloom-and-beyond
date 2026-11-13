@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "winnowing_4gram_bloom",
+  "patch_description": "This replaces the \"store every 4-gram\" Bloom filter with winnowing (minimizer sampling). It is an untested trade-off, not a guaranteed gain.\n\n**Change.** Each non-stop 4-gram gets a rank, its hash; stop-list 4-grams get rank infinity. For every window of W=2 consecutive 4-grams in the text, the gram(s) with the minimum rank are stored, including all tied minima.\n\n**Why it is sound.** Every query of at least 5 bytes contains a whole window. That window's minimum-rank gram was stored whenever the query occurs in the partition. Gram ranks do not depend on context, so the query's window minimum is the same gram the text's window chose. Probing only those minima therefore never skips a partition that contains the query. Shorter queries keep the old behaviour: a 4-byte query has one gram, so may_contain probes it directly, and with W=2 every non-stop gram of the text is stored, since each is the minimum of some window or is the text's only gram. Queries under 4 bytes always return True.\n\n**Expected effect.** About 2/3 as many grams are stored, so fewer bits are set and each probe has a lower false-positive rate.\n\n**Risk.** 6-byte queries probe fewer grams (about 1.7 instead of 3), so they may do worse unless the lower bit density outweighs that. The scheme's effect on absent queries is unclear, because many of the query's grams genuinely occur in the partition.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:13.994789",
+  "llm_cost": 0.08028,
+  "llm_model": "claude-opus-5-5"
+}

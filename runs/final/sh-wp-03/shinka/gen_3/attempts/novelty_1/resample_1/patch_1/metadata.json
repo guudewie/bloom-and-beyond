@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_retune",
+  "patch_description": "A lower stop-list threshold leaves more globally frequent 4-grams out of the Bloom filters, which lowers their fill. Sampling every 5th partition instead of every 10th gives more reliable counts. Soundness is unchanged: stop-listed grams are simply never used to rule a partition out. The task notes that retuning these settings will not beat the starting program, so expect little or no gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:00.663635",
+  "llm_cost": 0.04962,
+  "llm_model": "claude-opus-5-5"
+}

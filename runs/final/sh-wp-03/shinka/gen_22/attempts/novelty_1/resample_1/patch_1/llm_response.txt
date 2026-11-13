@@ -1,0 +1,68 @@
+<NAME>
+stoplist_plus_exact_band</NAME>
+
+<DESCRIPTION>
+The grams found in at least 92% of partitions now go on a pure stop-list. They are skipped and cost no bits in any summary, because an exact bit for a near-always-present gram almost never rules a partition out. The 20,000 exact-bit slots then go to the next most frequent band of grams, which sits closer to 50% frequency and therefore carries more information per bit. The shared summary is laid out as a stop-list count, then the stop-list, then the exact list. The Bloom filter for the remaining grams keeps the rest of the budget.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    keep = counts >= math.ceil(THRESHOLD * len(sampled))
+    g, c = grams[keep], counts[keep]
+    if len(g) > MAXF:
+        g = g[np.argsort(-c, kind="stable")[:MAXF]]
+    return np.sort(g).astype("<u4").tobytes()
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+=======
+    hi = counts >= math.ceil(0.92 * len(sampled))
+    sl = np.sort(grams[hi])
+    keep = (counts >= math.ceil(THRESHOLD * len(sampled))) & ~hi
+    g, c = grams[keep], counts[keep]
+    if len(g) > MAXF:
+        g = g[np.argsort(-c, kind="stable")[:MAXF]]
+    return (np.array([len(sl)], dtype="<u4").tobytes() + sl.astype("<u4").tobytes()
+            + np.sort(g).astype("<u4").tobytes())
+
+
+def _split(shared):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    a = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    k = int(a[0])
+    return a[1:1 + k], a[1 + k:]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    sl, stop = _split(shared)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    codes = codes_of(text)
+    exact = np.zeros(eb * 8, dtype=bool)
+=======
+    codes = codes_of(text)
+    if len(sl) and len(codes):
+        at = np.minimum(np.searchsorted(sl, codes), len(sl) - 1)
+        codes = codes[sl[at] != codes]
+    exact = np.zeros(eb * 8, dtype=bool)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+    stop = _STOP_SETS[shared]
+=======
+        sl, ex = _split(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(ex.tolist())}, frozenset(sl.tolist()))
+    stop, sls = _STOP_SETS[shared]
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        code = int.from_bytes(query[i:i + N], "little")
+        idx = stop.get(code)
+=======
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in sls:
+            continue
+        idx = stop.get(code)
+>>>>>>> REPLACE
+</DIFF>

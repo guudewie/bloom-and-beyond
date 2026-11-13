@@ -1,0 +1,14 @@
+{
+  "generation": 15,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wider_mid_bitmap",
+  "patch_description": "This is a parameter retune of the current program, not a new design. It extends the exact per-partition presence bitmap to more mid-frequency 4-grams.\n\n**Why.**\n- Each gram in the shared mid list costs exactly 1 bit in every summary.\n- The rest of a partition's distinct 4-grams go into a single-hash Bloom filter. From the current settings I estimate it is roughly three-quarters full (not measured).\n- A gram present in at least about 15% of partitions is therefore cheaper and more exact as a bitmap bit than as a Bloom entry. Moving it out also lowers the fill, and so the false positives, for the remaining rare grams.\n\n**Change.** `MID_CAP` rises from 22,000 to 30,000 and `MID_LOW` falls from 0.25 to 0.15.\n\n**Cost.** The shared summary grows by about 32 KB, which charges about 5 more bytes per partition.\n\n**Soundness.** This is unchanged. Every 4-gram is still either a stop gram (skipped by the check), exactly recorded in the bitmap, or hashed into the Bloom filter. Queries shorter than 4 bytes always return True.\n\n**Risk.** I chose the new thresholds by reasoning, not by testing. The prior grid search found that retuning the base settings did not help, so this may give little or no gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:19:28.990813",
+  "llm_cost": 0.085596,
+  "llm_model": "claude-opus-5-5"
+}

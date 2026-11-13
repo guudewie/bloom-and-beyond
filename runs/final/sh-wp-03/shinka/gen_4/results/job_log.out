@@ -1,0 +1,17 @@
+UNSOUND, scores 0: 315 partition/query pairs were skipped although the partition contains the query
+budget: shared summary 78,952 bytes, charging 12 bytes per partition, so each summary may be 6,238 bytes; largest summary 6,238 bytes
+time: answering 60.5 of 150 core-seconds; training 20.4 of 600 seconds
+score per query length (bytes) and selectivity group:
+length/group    score  pruned%  potential%
+6/absent        0.658     65.8       100.0
+6/rare          0.587     58.5        99.7
+6/medium        0.381     35.4        92.4
+6/common        0.114      6.4        34.2
+10/absent       0.801     80.1       100.0
+10/rare         0.562     56.1        99.8
+10/medium       0.328     31.2        93.8
+10/common       0.139      8.1        45.1
+16/absent       0.874     87.4       100.0
+16/rare         0.602     60.2        99.9
+16/medium       0.283     26.9        94.6
+16/common       0.126      7.6        46.3

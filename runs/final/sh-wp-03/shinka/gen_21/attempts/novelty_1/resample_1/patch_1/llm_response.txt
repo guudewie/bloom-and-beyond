@@ -1,0 +1,35 @@
+<NAME>
+u32_stoplist_more_exact</NAME>
+
+<DESCRIPTION>
+Two changes. First, store the shared list of frequent 4-grams as 32-bit integers instead of 64-bit ones. A 4-gram always fits in 32 bits, so this halves the shared summary and with it the bytes charged against every partition's budget.
+
+Second, spend part of the saving on a larger exactly-indexed list. Each frequent 4-gram costs only one bit per partition and adds no false positives. Moving it out of the saturated Bloom filter also lowers that filter's fill rate. The trend in the prior runs supports this: raising the cap on the list from 16,000 to 20,000 grams improved the score slightly. I am pushing further, to 26,000 grams with the frequency threshold lowered to 10%. This is a judgement call, not a measured optimum. At 4 bytes per gram the shared summary is at most 104 KB, about 16 bytes per partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.12
+MAXF = 20000
+=======
+THRESHOLD = 0.10
+MAXF = 26000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return np.sort(g).astype("<u8").tobytes()
+=======
+    return np.sort(g).astype("<u4").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = np.frombuffer(shared, dtype="<u8")
+    m = len(stop)
+=======
+    stop = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    m = len(stop)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u8").tolist())}
+=======
+        _STOP_SETS[shared] = {c: i for i, c in enumerate(np.frombuffer(shared, dtype="<u4").tolist())}
+>>>>>>> REPLACE
+</DIFF>

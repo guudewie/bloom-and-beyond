@@ -1,0 +1,140 @@
+<NAME>
+compressed_bloom_rice</NAME>
+
+<DESCRIPTION>
+The one-hash Bloom filter is saturated: tens of thousands of distinct 4-grams go into about 50k bits, so roughly 75% of the bits are set. This edit applies Mitzenmacher's compressed Bloom filter. Each partition hashes its non-stop 4-grams into a larger, sparser bitmap. It then stores the sorted set-bit positions as Rice-coded gaps.
+
+- **Layout:** the unary quotients and the fixed-width remainders go in separate streams, so numpy can decode them with no Python loop.
+- **Bitmap size:** each partition chooses its own bitmap size m′. Starting from a large m′, it shrinks m′ by 4% per step until the coded form fits the budget. It tries a few Rice parameters at each size.
+- **Why it helps:** the same bytes carry more information than a raw bitmap, so the fill ratio, and with it the false-positive rate, drops.
+
+may_contain decodes each summary once per process, keyed by the summary bytes, and caches the result as a packed bitmap.
+
+Soundness is unchanged: every non-stop gram's hash bit is set, and lookups use the same hash and the same m′ that build used.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+def _encode(pos, m, k):
+    n = len(pos)
+    gaps = np.diff(np.concatenate([np.zeros(1, np.int64), pos]))
+    q = gaps >> k
+    r = gaps & ((1 << k) - 1)
+    U = int(n + q.sum())
+    ub = np.ones(U, dtype=np.uint8)
+    zero_at = np.cumsum(q + 1) - 1
+    ub[zero_at] = 0
+    ubytes = np.packbits(ub, bitorder="little").tobytes()
+    if k > 0:
+        rb = ((r[:, None] >> np.arange(k)) & 1).astype(np.uint8).ravel()
+        rbytes = np.packbits(rb, bitorder="little").tobytes()
+    else:
+        rbytes = b""
+    head = int(m).to_bytes(4, "little") + bytes([k]) + int(n).to_bytes(4, "little") + len(ubytes).to_bytes(4, "little")
+    return head + ubytes + rbytes
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    budget = BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop) and len(codes):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    codes = np.unique(codes)
+    hashed = (codes * np.uint64(CONSTANTS[0])) >> np.uint64(32)
+    ne = max(len(codes), 1)
+    m = max(int(ne * 6), 64)
+    while True:
+        pos = np.unique((hashed % np.uint64(m)).astype(np.int64))
+        n = max(len(pos), 1)
+        k0 = max(0, int(math.log2(max(m / n, 1.0) * 0.69)))
+        best = None
+        for k in (max(k0 - 1, 0), k0, k0 + 1):
+            enc = _encode(pos, m, k)
+            if best is None or len(enc) < len(best):
+                best = enc
+        if len(best) <= budget or m <= 64:
+            if len(best) <= budget:
+                return best
+            # fallback: tiny m, all bits set
+            m = 8
+            return _encode(np.arange(m, dtype=np.int64), m, 0)
+        m = int(m * 0.96)
+
+
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+_DEC = {}
+
+
+def _decode(summary):
+    m = int.from_bytes(summary[0:4], "little")
+    k = summary[4]
+    n = int.from_bytes(summary[5:9], "little")
+    ul = int.from_bytes(summary[9:13], "little")
+    ub = np.unpackbits(np.frombuffer(summary[13:13 + ul], dtype=np.uint8), bitorder="little")
+    z = np.flatnonzero(ub == 0)[:n].astype(np.int64)
+    q = np.diff(np.concatenate([np.array([-1], np.int64), z])) - 1
+    if k > 0:
+        rb = np.unpackbits(np.frombuffer(summary[13 + ul:], dtype=np.uint8), bitorder="little")[:n * k]
+        r = (rb.reshape(n, k).astype(np.int64) << np.arange(k)).sum(axis=1)
+    else:
+        r = np.zeros(n, np.int64)
+    pos = np.cumsum((q << k) | r)
+    bits = np.zeros(m, dtype=bool)
+    bits[pos] = True
+    return m, np.packbits(bits, bitorder="little").tobytes()
+
+
+def may_contain(summary: bytes, query: bytes, shared: bytes) -> bool:
+    if shared not in _STOP_SETS:
+        _STOP_SETS[shared] = frozenset(np.frombuffer(shared, dtype="<u8").tolist())
+    stop = _STOP_SETS[shared]
+    d = _DEC.get(summary)
+    if d is None:
+        d = _decode(summary)
+        _DEC[summary] = d
+    size, bm = d
+    constant = CONSTANTS[0]
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        position = (((code * constant) % (1 << 64)) >> 32) % size
+        if not (bm[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

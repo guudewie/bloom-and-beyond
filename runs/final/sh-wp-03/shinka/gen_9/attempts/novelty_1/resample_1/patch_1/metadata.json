@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_top_bitmap",
+  "patch_description": "Enlarge the exact presence bitmap from 12,288 to 16,384 frequent 4-grams.\n\n**What changes.** The 16,384 most frequent 4-grams each get their own bit in every summary. Two things pay for it:\n- The shared summary grows to 64 KB, which costs about 2 bytes more per partition.\n- The Bloom filter shrinks by 512 bytes.\n\n**Why this should help.** The Bloom filter is heavily saturated, because tens of thousands of distinct grams go into about 37K bits. The improved scores on common queries came from the exact bitmap. Mid-frequency grams moved into the bitmap get answered exactly instead of adding to Bloom saturation. That should help medium and common queries more than the smaller Bloom filter hurts absent ones.\n\n**Soundness.** It is unchanged. Every gram either has its exact bit set or is inserted into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:17:05.343744",
+  "llm_cost": 0.04254,
+  "llm_model": "claude-opus-5-5"
+}

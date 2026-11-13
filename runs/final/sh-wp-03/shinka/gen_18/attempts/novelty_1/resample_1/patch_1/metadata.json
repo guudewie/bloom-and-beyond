@@ -1,0 +1,14 @@
+{
+  "generation": 18,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_4gram_plus_5gram_mixed",
+  "patch_description": "I keep the proven exact-bitmap encoding for mid-frequency 4-grams and the stop-list. The remaining Bloom space is split into two parts so the filter can use order information:\n- 4-grams that are not common go into one Bloom filter.\n- 5-grams built from those same rare 4-grams go into a second Bloom filter.\n\nAt query time a query fails if any filter bit it needs is missing. That is:\n- for a rare 4-gram, a missing bit in the 4-gram filter;\n- for a 5-gram, a missing bit in the 5-gram filter, but only when both of its 4-grams are rare.\n\nThis is sound because:\n- every 5-gram of a partition whose two 4-grams are both non-stop and non-mid is inserted;\n- the query side checks exactly that condition, computed from the shared lists, which are identical at build and query time.\n\nThe 5-gram filter adds some order information: two rare 4-grams that sit side by side in the query must also sit side by side somewhere in the partition. For 4-byte queries and shorter, the rules are unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:20:43.663385",
+  "llm_cost": 0.08248,
+  "llm_model": "claude-opus-5-5"
+}

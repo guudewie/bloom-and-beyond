@@ -1,0 +1,131 @@
+<NAME>
+add_frequent_5gram_bitmap</NAME>
+
+<DESCRIPTION>
+Adds an exact one-bit-per-gram bitmap for 4,000 frequent 5-grams, chosen in train() from those found in 15-90% of partitions. A 5-gram fixes the order of five bytes, so it can rule out partitions that hold all the query's 4-grams at unrelated places. This targets the weak medium and common query groups.
+
+Soundness: a bit is set whenever the 5-gram occurs in the partition, so a query can only be rejected on a 5-gram the partition lacks. Queries shorter than 5 bytes make no 5-gram check.
+
+Costs, not yet measured: the 4,000 5-grams add about 32 KB to the shared summary (about 5 bytes per partition). The bitmap takes 500 bytes of each summary. The Bloom filter shrinks by roughly 505 bytes in total, which may cost some pruning on absent queries.
+
+Train samples every 50th partition for 5-grams to bound memory.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(text)) for i, text in enumerate(partitions) if i % STEP == 0]
+=======
+M5 = 4000
+STEP5 = 50
+
+
+def codes5_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+    windows = max(len(buf) - 4, 0)
+    codes = np.zeros(windows, dtype=np.uint64)
+    for j in range(5):
+        codes |= buf[j:j + windows].astype(np.uint64) << np.uint64(8 * j)
+    return codes
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    s5 = []
+    for i, text in enumerate(partitions):
+        if i % STEP == 0:
+            sampled.append(np.unique(codes_of(text)))
+        if i % STEP5 == 0:
+            s5.append(np.unique(codes5_of(text)))
+    g5, c5 = np.unique(np.concatenate(s5), return_counts=True)
+    ok = (c5 >= math.ceil(0.15 * len(s5))) & (c5 < math.ceil(0.9 * len(s5)))
+    g5, c5 = g5[ok], c5[ok]
+    g5 = np.sort(g5[np.argsort(-c5, kind="stable")[:M5]])
+    del s5
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.array([len(sl)], dtype="<u4").tobytes() + sl.astype("<u4").tobytes()
+            + np.sort(g).astype("<u4").tobytes())
+
+
+def _split(shared):
+    if not shared:
+        return np.zeros(0, np.uint64), np.zeros(0, np.uint64)
+    a = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    k = int(a[0])
+    return a[1:1 + k], a[1 + k:]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    sl, stop = _split(shared)
+    m = len(stop)
+    eb = (m + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb) * 8
+=======
+    return (np.array([len(sl), len(g), len(g5)], dtype="<u4").tobytes()
+            + sl.astype("<u4").tobytes() + np.sort(g).astype("<u4").tobytes()
+            + g5.astype("<u8").tobytes())
+
+
+def _split3(shared):
+    if not shared:
+        z = np.zeros(0, np.uint64)
+        return z, z, z
+    h = np.frombuffer(shared[:12], dtype="<u4")
+    a, b, c = int(h[0]), int(h[1]), int(h[2])
+    p = 12
+    sl = np.frombuffer(shared[p:p + 4 * a], dtype="<u4").astype(np.uint64); p += 4 * a
+    g = np.frombuffer(shared[p:p + 4 * b], dtype="<u4").astype(np.uint64); p += 4 * b
+    g5 = np.frombuffer(shared[p:p + 8 * c], dtype="<u8").astype(np.uint64)
+    return sl, g, g5
+
+
+def _split(shared):
+    sl, g, _ = _split3(shared)
+    return sl, g
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    sl, stop, g5 = _split3(shared)
+    m = len(stop)
+    eb = (m + 7) // 8
+    e5 = (len(g5) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb - e5) * 8
+    ex5 = np.zeros(e5 * 8, dtype=bool)
+    if len(g5):
+        c5 = np.unique(codes5_of(text))
+        if len(c5):
+            at = np.minimum(np.searchsorted(g5, c5), len(g5) - 1)
+            hit = g5[at] == c5
+            ex5[at[hit]] = True
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.packbits(exact, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    return (np.packbits(exact, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes()
+            + np.packbits(ex5, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        sl, ex = _split(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(ex.tolist())}, frozenset(sl.tolist()))
+    stop, sls = _STOP_SETS[shared]
+    eb = (len(stop) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb) * 8
+=======
+        sl, ex, g5 = _split3(shared)
+        _STOP_SETS[shared] = ({c: i for i, c in enumerate(ex.tolist())}, frozenset(sl.tolist()),
+                              {c: i for i, c in enumerate(g5.tolist())})
+    stop, sls, d5 = _STOP_SETS[shared]
+    eb = (len(stop) + 7) // 8
+    e5 = (len(d5) + 7) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - eb - e5) * 8
+    if d5:
+        off = eb + size // 8
+        for i in range(len(query) - 4):
+            idx = d5.get(int.from_bytes(query[i:i + 5], "little"))
+            if idx is not None and not (summary[off + (idx >> 3)] >> (idx & 7)) & 1:
+                return False
+>>>>>>> REPLACE
+</DIFF>

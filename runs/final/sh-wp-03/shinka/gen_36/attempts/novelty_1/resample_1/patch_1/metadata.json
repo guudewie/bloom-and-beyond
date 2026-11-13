@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "wider_exact_frequent_set",
+  "patch_description": "This edit is a parameter change, not a new design, and the expected gain is small. The task notes that retuning alone is unlikely to go far.\n\nThe idea is to give more 4-grams an exact, collision-free bit each, so fewer go into the hashed Bloom filter:\n- 4-grams in at least 95% of partitions stay on the stop-list and are ignored.\n- 4-grams in 11-95% of partitions, up to 26,000 of them, get one exact bit each. The current program uses 25% and a cap of 12,000.\n- Only the rarer 4-grams go into the Bloom filter. With fewer entries there, it has fewer false positives.\n\nEvidence: the prior program with threshold 0.12 and cap 24,000 scored 0.546, against 0.524 for this program at 0.25 and 12,000. This edit pushes slightly further in the same direction, so a score near 0.55 is my estimate, not a measured result. It is still sound, because the shared stop-list costs about 19 bytes per partition and the code already subtracts that from each summary's budget.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:28:50.848627",
+  "llm_cost": 0.052528,
+  "llm_model": "claude-opus-5-5"
+}

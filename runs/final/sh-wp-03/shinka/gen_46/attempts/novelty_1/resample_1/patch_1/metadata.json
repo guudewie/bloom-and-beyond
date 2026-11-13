@@ -1,0 +1,14 @@
+{
+  "generation": 46,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 6,
+  "patch_name": "add_8gram_bitmap",
+  "patch_description": "Add an exact bitmap over the frequent 8-grams (made of two frequent 4-grams) to the current 0.97-threshold design. Each partition stores one bit per listed 8-gram, which captures order information for the longer queries. The answer stays sound because a bit is cleared only if that exact 8-gram is absent from the partition. CAP8 is 8000 and the mid cap is reduced slightly to 22000 to keep the budget balanced.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:34:04.441640",
+  "llm_cost": 0.10016,
+  "llm_model": "claude-opus-5-5"
+}

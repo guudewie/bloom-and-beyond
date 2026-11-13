@@ -1,0 +1,22 @@
+Going back to the 0.55 configuration (THRESHOLD 0.12, stop-list at 95%, MAXF 24000, unique codes) is the safe move. It gave 0.546 versus 0.527 now.
+
+One extra idea is to use more of the budget for exact bits: 24000 exact bits cost 3000 bytes. Raising MAXF to 30000 (3750 bytes) would leave about 2480 bytes, roughly 19,800 bits, for the Bloom part. Rare 4-grams per partition number maybe 30-40k, so the Bloom part is already saturated, and growing the exact part would hurt the absent queries. I'll stay close to the 0.55 setting but cut the stop-list threshold slightly to 0.93.
+
+<NAME>
+revert_to_best_params_tweak</NAME>
+
+<DESCRIPTION>
+Restore the parameters of the 0.55 program (THRESHOLD 0.12, MAXF 24000) and keep only unique codes. Set the stop-list threshold to 0.93, between that program's 0.95 and the current 0.90.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.20
+HI = 0.90
+MAXF = 16000
+=======
+THRESHOLD = 0.12
+HI = 0.93
+MAXF = 24000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 24,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_bitmap",
+  "patch_description": "Scores rose steadily as the shared list grew: 12k grams gave 0.493, 20k gave 0.500 and 26k gave 0.526. The shared list is a list of frequent 4-grams. Each partition stores one exact bit per listed gram, and those grams stay out of the hashed filter. The exact bits never collide, and moving the grams out leaves the filter less full. This edit pushes the same direction further: 36,000 grams, at a 5% document-frequency threshold.\n\nCost:\n- Shared summary: 144 KB, which charges 21 bytes per partition.\n- Exact bitmap: 4,500 bytes of each summary, leaving about 1.7 KB for the Bloom filter over the remaining rare grams.\n\nSoundness is unchanged.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:22:53.832132",
+  "llm_cost": 0.043556,
+  "llm_model": "claude-opus-5-5"
+}

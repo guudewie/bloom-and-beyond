@@ -1,0 +1,22 @@
+<NAME>
+larger_exact_bitmap</NAME>
+
+<DESCRIPTION>
+Scores rose steadily as the shared list grew: 12k grams gave 0.493, 20k gave 0.500 and 26k gave 0.526. The shared list is a list of frequent 4-grams. Each partition stores one exact bit per listed gram, and those grams stay out of the hashed filter. The exact bits never collide, and moving the grams out leaves the filter less full. This edit pushes the same direction further: 36,000 grams, at a 5% document-frequency threshold.
+
+Cost:
+- Shared summary: 144 KB, which charges 21 bytes per partition.
+- Exact bitmap: 4,500 bytes of each summary, leaving about 1.7 KB for the Bloom filter over the remaining rare grams.
+
+Soundness is unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.15
+MAXF = 20000
+=======
+THRESHOLD = 0.05
+MAXF = 36000
+>>>>>>> REPLACE
+</DIFF>

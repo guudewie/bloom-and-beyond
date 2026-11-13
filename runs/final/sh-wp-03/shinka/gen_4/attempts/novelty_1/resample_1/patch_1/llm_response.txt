@@ -1,0 +1,75 @@
+<NAME>
+winnowing_4gram_bloom</NAME>
+
+<DESCRIPTION>
+This replaces the "store every 4-gram" Bloom filter with winnowing (minimizer sampling). It is an untested trade-off, not a guaranteed gain.
+
+**Change.** Each non-stop 4-gram gets a rank, its hash; stop-list 4-grams get rank infinity. For every window of W=2 consecutive 4-grams in the text, the gram(s) with the minimum rank are stored, including all tied minima.
+
+**Why it is sound.** Every query of at least 5 bytes contains a whole window. That window's minimum-rank gram was stored whenever the query occurs in the partition. Gram ranks do not depend on context, so the query's window minimum is the same gram the text's window chose. Probing only those minima therefore never skips a partition that contains the query. Shorter queries keep the old behaviour: a 4-byte query has one gram, so may_contain probes it directly, and with W=2 every non-stop gram of the text is stored, since each is the minimum of some window or is the text's only gram. Queries under 4 bytes always return True.
+
+**Expected effect.** About 2/3 as many grams are stored, so fewer bits are set and each probe has a lower false-positive rate.
+
+**Risk.** 6-byte queries probe fewer grams (about 1.7 instead of 3), so they may do worse unless the lower bit density outweighs that. The scheme's effect on absent queries is unclear, because many of the query's grams genuinely occur in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+    allcodes = codes_of(text)
+    bits = np.zeros(size, dtype=bool)
+    if len(allcodes) == 0:
+        return np.packbits(bits, bitorder="little").tobytes()
+    MAXR = np.uint64(0xFFFFFFFFFFFFFFFF)
+    rank = (allcodes * np.uint64(0xD6E8FEB86659FD93)) >> np.uint64(1)
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, allcodes), len(stop) - 1)
+        isstop = stop[at] == allcodes
+        rank = np.where(isstop, MAXR, rank)
+    else:
+        isstop = np.zeros(len(allcodes), dtype=bool)
+    if len(allcodes) == 1:
+        sel = np.ones(1, dtype=bool)
+    else:
+        m = np.minimum(rank[:-1], rank[1:])
+        sel = np.zeros(len(allcodes), dtype=bool)
+        sel[:-1] |= rank[:-1] == m
+        sel[1:] |= rank[1:] == m
+    codes = allcodes[sel & ~isstop]
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+=======
+    codes = [int.from_bytes(query[i:i + N], "little") for i in range(len(query) - N + 1)]
+    if not codes:
+        return True
+    MASK = (1 << 64) - 1
+    ranks = [(MASK if c in stop else ((c * 0xD6E8FEB86659FD93) & MASK) >> 1) for c in codes]
+    probe = set()
+    if len(codes) == 1:
+        probe.add(codes[0])
+    else:
+        for i in range(len(codes) - 1):
+            if ranks[i] <= ranks[i + 1]:
+                probe.add(codes[i])
+            else:
+                probe.add(codes[i + 1])
+    for code in probe:
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+>>>>>>> REPLACE
+</DIFF>

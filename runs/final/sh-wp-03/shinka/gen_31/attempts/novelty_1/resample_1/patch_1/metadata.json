@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "dual_bloom_5gram_combo",
+  "patch_description": "The Bloom part of the summary uses one hash function. I keep the exact bitmap for frequent 4-grams and the stop-list. The remaining Bloom space now holds two kinds of keys:\n\n- the rare 4-grams, as before;\n- hashed 6-grams that consist only of non-stop 4-grams' successors.\n\nThat would be complex. A simpler step that still captures order: for each position, the 8-gram formed by two adjacent 4-grams is added only when both 4-grams are in the stop-list or exact set. These frequent-frequent pairs are what currently gives no pruning for common queries.\n\nA query checks such pairs at offsets i and i+4. This is sound because if the query occurs, every pair it contains occurs in the text and was inserted.\n\nCost: it adds keys to the Bloom filter. Frequent-gram pairs number maybe about 100k distinct per partition, which is too many for about 48k bits. So I subsample deterministically by hash, keeping only the pairs whose hash mod 8 == 0. A query checks only the pairs that meet the same condition, so soundness holds.\n\nEach partition then has about 12k sampled pairs plus its rare 4-grams in about 48k bits, which raises the fill rate. The ratio is a gamble, so I use mod 16.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:25:04.869189",
+  "llm_cost": 0.054528,
+  "llm_model": "claude-opus-5-5"
+}

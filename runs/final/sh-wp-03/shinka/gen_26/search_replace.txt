@@ -1,0 +1,52 @@
+<NAME>
+compact_shared_u4_retune</NAME>
+
+<DESCRIPTION>
+The shared summary stores the stop-list and the mid-frequency list as 8-byte integers, but a 4-gram fits in 4 bytes. Storing them as `<u4` halves the shared summary. That lowers the per-partition charge, which leaves more bytes for each partition's Bloom filter.
+
+I also move the parameters to the best measured setting from the prior runs: stop-list threshold 0.97, mid-list cap 24,000 and mid-list lower bound 0.22. With these the prior program scored 0.542, against 0.527 for the current one.
+
+Soundness does not change:
+- Stop-list grams are skipped only because they carry no information, and the test never skips a partition on them.
+- Each mid-list gram has its own exact bit, set when the gram occurs in the partition.
+- All other grams use the same hashed Bloom filter as before, with the same hash in `build` and in `may_contain`.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID_CAP = 16000
+MID_LOW = 0.3
+=======
+MID_CAP = 24000
+MID_LOW = 0.22
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return head + stop.astype("<u8").tobytes() + mid.astype("<u8").tobytes()
+
+
+def _parse(shared):
+    ns, nm = np.frombuffer(shared[:8], dtype="<u4")
+    stop = np.frombuffer(shared[8:8 + 8 * int(ns)], dtype="<u8")
+    mid = np.frombuffer(shared[8 + 8 * int(ns):8 + 8 * int(ns) + 8 * int(nm)], dtype="<u8")
+    return stop, mid
+=======
+    return head + stop.astype("<u4").tobytes() + mid.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    ns, nm = (int(x) for x in np.frombuffer(shared[:8], dtype="<u4"))
+    stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+    mid = np.frombuffer(shared[8 + 4 * ns:8 + 4 * ns + 4 * nm], dtype="<u4").astype(np.uint64)
+    return stop, mid
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    if len(stop):
+=======
+    if len(stop) and len(codes):
+>>>>>>> REPLACE
+</DIFF>

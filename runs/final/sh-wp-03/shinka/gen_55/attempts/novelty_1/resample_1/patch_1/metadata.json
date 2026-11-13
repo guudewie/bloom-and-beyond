@@ -1,0 +1,14 @@
+{
+  "generation": 55,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact45_tuned",
+  "patch_description": "Keeps the 4-gram stop-list, exact bitmap and Bloom filter, and adds a larger 5-gram exact-bit dictionary (6,000 entries, sampled every 25th partition, frequency 10\u201385%) to capture order information for common and medium queries. The 4-gram exact list is capped at 22,000 so the Bloom filter keeps enough room.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:38:42.130293",
+  "llm_cost": 0.093428,
+  "llm_model": "claude-opus-5-5"
+}

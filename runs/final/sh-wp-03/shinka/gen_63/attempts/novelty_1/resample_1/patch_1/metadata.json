@@ -1,0 +1,14 @@
+{
+  "generation": 63,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "retune_exact_lists",
+  "patch_description": "This is a parameter retune, not a new structure. It moves back towards the best prior program (score 0.550) and keeps some of the gain the current program made on common queries.\n\nThe current program uses 6,000 exact 5-gram bits. Those bits help common queries, but they cost a lot elsewhere:\n- The 5-gram list is 48 KB of extra shared summary, so the per-partition charge rose from 19 to 26 bytes.\n- The 750 bytes of 5-gram bits are taken out of the Bloom filter.\n- The smaller, fuller Bloom filter costs about 6 points on absent queries, the largest groups of skippable partitions.\n\nThe new settings are:\n- M5 = 3,000 5-grams, kept between 20% and 90% document frequency.\n- The stop-list threshold goes back to 94%.\n- MAXF = 22,000 exact 4-gram bits.\n\nThe aim is a middle point between the two prior programs, giving a bigger Bloom filter and a smaller shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:43:33.675505",
+  "llm_cost": 0.063868,
+  "llm_model": "claude-opus-5-5"
+}

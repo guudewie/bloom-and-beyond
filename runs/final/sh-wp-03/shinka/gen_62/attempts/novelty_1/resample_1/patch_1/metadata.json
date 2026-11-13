@@ -1,0 +1,14 @@
+{
+  "generation": 62,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "modular_tiered_gram_index",
+  "patch_description": "This is mainly a reorganization. The parameters are the best-scoring prior configuration (0.5486): M5=4000, STEP5=50, 5-gram band 15-90%, MAXF=24000.\n\nThe summary is built as one tiered index with a single parsed layout. The layout is computed once and shared by build and may_contain, so the two cannot disagree about offsets.\n\nThe summary has three tiers:\n1. **Exact bitmap for frequent 4-grams.** Each 4-gram that is frequent across partitions, but below the stop-list threshold, gets its own exact bit. This removes the heaviest items from the Bloom filter.\n2. **Single-hash Bloom filter for the remaining 4-grams.** Stop-listed 4-grams (in at least 95% of partitions) are left out entirely.\n3. **Exact bitmap for mid-frequency 5-grams.** This tier carries some order information that the 4-grams lose.\n\nQuery checking runs the cheap exact tiers first, and the parsed layout is cached by the shared bytes. Every check only returns False when a recorded 4-gram or 5-gram of the query is provably missing, so the program stays sound. Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:43:01.440512",
+  "llm_cost": 0.098576,
+  "llm_model": "claude-opus-5-5"
+}

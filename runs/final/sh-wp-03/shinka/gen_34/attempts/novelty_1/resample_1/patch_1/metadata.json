@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "stoplist_plus_exact_mid",
+  "patch_description": "This adopts the structure of the best prior program (0.546) and changes its split points.\n\n- **Stop-list:** 4-grams found in at least 95% of sampled partitions are dropped entirely. Recording them costs space and rules out almost nothing.\n- **Exact bitmap:** 4-grams of middle frequency get one exact bit each in a per-partition bitmap, so they cause no hash collisions.\n- **Bloom filter:** all remaining 4-grams go into a one-hash Bloom filter. Its size is whatever budget is left after the bitmap.\n\nThe change from 0.546 is a narrower exact bitmap: the threshold for it rises from 12% to 25%, and its cap falls from 24,000 to 12,000 grams.\n\nThe reasoning is that the bitmap costs one bit per listed gram in every summary. A gram present in only 12% of partitions is better left to the Bloom filter. Moving these grams there frees about 1.5 KB for the Bloom filter and lowers its fill rate. That should help the rare-gram queries, which carry most of the score.\n\nShared grams are stored as 4-byte values (`<u4`), which also lowers the per-partition charge for the shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:27:39.716432",
+  "llm_cost": 0.0788,
+  "llm_model": "claude-opus-5-5"
+}

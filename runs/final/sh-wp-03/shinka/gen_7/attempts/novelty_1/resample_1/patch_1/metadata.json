@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_bitmap",
+  "patch_description": "This is a parameter change, not a new design. It enlarges the exact bitmap of frequent 4-grams in the current two-part summary. The rest of each summary stays a one-hash Bloom filter for the remaining 4-grams.\n\nWhy it might help:\n- **Bloom filter saturation.** A partition has tens of thousands of distinct 4-grams, so the Bloom part has most of its bits set and rules out little.\n- **Cost of the bitmap.** Each frequent 4-gram costs one bit per partition in the bitmap, with no false positives. The shared list costs about 8 bytes per gram, spread across all partitions.\n- **Effect on the Bloom part.** Moving more mid-frequency grams into the bitmap takes them out of the Bloom filter, which lowers its fill.\n\nThe changes:\n- Lower the frequency threshold from 0.25 to 0.18.\n- Raise the cap on bitmap grams from 12,000 to 16,000.\n\nThis is untested. The extra shared list and bitmap bits shrink the Bloom part, and that could cost more than they gain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:15.079061",
+  "llm_cost": 0.049392,
+  "llm_model": "claude-opus-5-5"
+}

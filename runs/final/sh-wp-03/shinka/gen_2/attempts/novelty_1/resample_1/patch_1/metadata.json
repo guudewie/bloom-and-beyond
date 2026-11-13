@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "Replace the stop-list with a learned list of the 12,288 most frequent 4-grams. These are stored as uint32 values in the shared summary, which costs about 48 KB.\n\n**What each summary holds:**\n- An exact presence bitmap for those frequent grams: 1 bit each, 1,536 bytes. There are no false positives here, so a frequent gram that is missing from a partition always proves the query absent. That is the main lever for common and medium queries, which the old stop-list simply ignored.\n- A Bloom filter over the remaining, rarer grams. Removing the frequent grams from the Bloom lowers its load, so its false positive rate drops.\n\n**Soundness:**\n- Every gram of the text is recorded either in the bitmap or in the Bloom filter.\n- A query shorter than 4 bytes has no grams to check, so it returns True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:00.806253",
+  "llm_cost": 0.06392,
+  "llm_model": "claude-opus-5-5"
+}

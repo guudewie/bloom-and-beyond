@@ -1,0 +1,18 @@
+<NAME>
+raise_stop_threshold_extend_mid</NAME>
+
+<DESCRIPTION>
+Raise the stop-list threshold from 90% to 98% of partitions and enlarge the exact-bit table of frequent ("mid") 4-grams from 22,000 to 30,000 entries. A 4-gram found in 90-98% of partitions is still missing from up to one partition in ten. Common and medium queries consist almost entirely of such frequent 4-grams, so an exact bit for each one can rule out partitions without false positives, at one bit per partition per gram. The cost is space in the Bloom part of each summary, which shrinks as the bit table grows. Whether the trade gains overall has not been measured.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+C = 0x9E3779B97F4A7C15
+MID_CAP = 22000
+=======
+THRESHOLD = 0.98
+C = 0x9E3779B97F4A7C15
+MID_CAP = 30000
+>>>>>>> REPLACE
+</DIFF>

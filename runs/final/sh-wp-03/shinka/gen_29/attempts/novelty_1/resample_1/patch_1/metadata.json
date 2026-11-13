@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "gapped_pair_dictionary",
+  "patch_description": "This keeps the n-gram filter but adds two order-aware layers learned in train(). The goal is to prune common queries, where plain 4-gram filters skip only 10-13% of skippable partitions.\n\n1. **Shared pair dictionaries.** train() learns which pairs of frequent 4-grams commonly occur at fixed offsets: offset 2 covers 6 contiguous bytes and offset 4 covers 8. A pair is learned when it appears in roughly 12-95% of the sampled partitions.\n2. **Exact pair bits.** Each partition stores one exact bit per dictionary pair: whether that pair occurs in the partition.\n3. **Order is captured.** These pairs record the relative order of grams that are individually ubiquitous. That attacks the \"order\" limitation directly.\n4. **Same budget split for the rest.** Mid-frequency 4-grams keep exact bits. All remaining rare 4-grams go into the Bloom bitmap, and stop-listed grams are still dropped.\n\nSoundness is preserved. Exact bits have no false negatives, and every pair or gram checked in a query is a real substring of that query. Queries shorter than 6 bytes check no pairs; queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:24:57.335062",
+  "llm_cost": 0.118128,
+  "llm_model": "claude-opus-5-5"
+}

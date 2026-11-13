@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compressed_rank_bitmap",
+  "patch_description": "Grow the exact bitmap from 16,384 to 65,536 frequent 4-grams and compress it, so many more 4-grams are recorded with no false positives. The shared summary lists these 4-grams ordered by how many partitions contain them. Each partition stores which of them it lacks, as an inverted bitmap in rank order. That bitmap is mostly zeros, especially at the frequent end, so zlib shrinks it well. The rest of the 4-grams go into a Bloom filter that uses whatever space is left. The Bloom filter now holds only the rarer 4-grams, so it is less saturated.\n\nSoundness: if the compressed bitmap would leave less than 1,500 bytes for the Bloom filter, it is dropped. Its 4-grams are then treated as present, never as absent. In may_contain, each summary is decoded once and cached.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:17:42.684490",
+  "llm_cost": 0.09876,
+  "llm_model": "claude-opus-5-5"
+}

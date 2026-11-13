@@ -1,0 +1,30 @@
+<NAME>
+retune_exact_list</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. It moves the settings back towards the best prior program (STEP 10, THRESHOLD 0.12, MAXF 24000), which scored 0.546 against the current 0.534, and goes slightly further:
+
+- **Smaller exact-bit list.** The list of mid-frequency 4-grams that get one exact bit each is smaller: threshold 0.15 and at most 20,000 entries. This should be a net gain, though it is untested:
+  - It shrinks the shared summary, which lowers the per-partition charge on the budget.
+  - It shrinks the exact bitmap inside each summary.
+  - The freed bytes go to the hashed Bloom section, so it has more bits, collides less and gives fewer false positives.
+- **Coarser sampling.** Training samples every 10th partition instead of every 5th, as the best prior program did. This only affects how the gram frequencies are estimated.
+
+The streaming training code is kept unchanged.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 5
+N = 4
+THRESHOLD = 0.08
+STOPT = 0.95
+MAXF = 30000
+=======
+STEP = 10
+N = 4
+THRESHOLD = 0.15
+STOPT = 0.95
+MAXF = 20000
+>>>>>>> REPLACE
+</DIFF>

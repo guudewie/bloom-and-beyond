@@ -1,0 +1,27 @@
+<NAME>
+retune_stop_mid_split</NAME>
+
+<DESCRIPTION>
+This is only a parameter retune, not a new idea. The program keeps its structure: a learned stop-list, an exact bitmap for the mid-frequency 4-grams, and a hashed Bloom area for the rest. In the three prior runs, the stricter stop-list with a smaller mid list (0.95 / 0.2 / 26000) scored best. That setting let more partitions be skipped for common queries and left more Bloom bits for absent queries.
+
+This edit moves a little further in that direction:
+- Stop-list threshold goes from 0.9 to 0.97.
+- The mid-list lower bound goes from 0.15 to 0.22.
+- The mid-list cap goes from 30000 to 24000.
+
+Fewer 4-grams are dropped by the stop-list, and the hashed area gets more bits. The expected gain is small and not tested.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+C = 0x9E3779B97F4A7C15
+MID_CAP = 30000
+MID_LOW = 0.15
+=======
+THRESHOLD = 0.97
+C = 0x9E3779B97F4A7C15
+MID_CAP = 24000
+MID_LOW = 0.22
+>>>>>>> REPLACE
+</DIFF>

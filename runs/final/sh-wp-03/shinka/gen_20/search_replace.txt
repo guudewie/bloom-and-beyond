@@ -1,0 +1,158 @@
+<NAME>
+frequent_8gram_exact_bitmap</NAME>
+
+<DESCRIPTION>
+Common queries score only about 0.19. They are built from frequent 4-grams, and the 4-gram filter keeps no order, so it cannot rule them out. This edit adds a shared list of up to 8,000 frequent 8-grams, those found in at least 15% of the sampled partitions. Each summary stores one exact bit per listed 8-gram, saying whether it occurs in the partition. A query of 8 bytes or more that contains a listed 8-gram whose bit is 0 is proven absent.
+
+Counting all 8-grams in train would need too much memory, so candidates are pruned first:
+- An 8-gram's partition frequency can be no higher than that of either of its two 4-gram halves.
+- train buffers the first 100 sampled partitions and estimates the frequent 4-grams from them.
+- It then counts only 8-grams whose two halves both appear in that estimated set.
+
+Soundness: the exact bits are set in build directly from the partition text, so a 0 bit always means the 8-gram is absent. Which 8-grams are on the list affects only how much is skipped, never correctness.
+
+The 4-gram settings return to the better earlier values (MID_CAP 22000, MID_LOW 0.25). The 8-gram bitmap takes about 1,000 bytes of each summary, and the 64 KB larger shared summary costs about 10 more bytes of budget per partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID_CAP = 30000
+MID_LOW = 0.15
+=======
+MID_CAP = 22000
+MID_LOW = 0.25
+CAP8 = 8000
+LOW8 = 0.15
+PRE = 100
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+def train(partitions) -> bytes:
+    sampled = [np.unique(codes_of(t)) for i, t in enumerate(partitions) if i % STEP == 0]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+=======
+def _codes8(c4, freq):
+    if len(c4) < 5:
+        return np.zeros(0, dtype=np.uint64)
+    f = np.isin(c4, freq)
+    v = f[:-4] & f[4:]
+    c8 = c4[:-4] | (c4[4:] << np.uint64(32))
+    return np.unique(c8[v])
+
+
+def train(partitions) -> bytes:
+    sampled = []
+    pre_texts = []
+    s8 = []
+    freq = None
+    for i, t in enumerate(partitions):
+        if i % STEP:
+            continue
+        c4 = codes_of(t)
+        sampled.append(np.unique(c4))
+        if freq is None:
+            pre_texts.append(c4)
+            if len(pre_texts) >= PRE:
+                g, c = np.unique(np.concatenate(sampled), return_counts=True)
+                freq = np.sort(g[c >= 0.6 * LOW8 * len(sampled)])
+                for x in pre_texts:
+                    s8.append(_codes8(x, freq))
+                pre_texts = []
+        else:
+            s8.append(_codes8(c4, freq))
+    if freq is None:
+        g, c = np.unique(np.concatenate(sampled), return_counts=True)
+        freq = np.sort(g[c >= 0.6 * LOW8 * len(sampled)])
+        for x in pre_texts:
+            s8.append(_codes8(x, freq))
+    g8, cnt8 = np.unique(np.concatenate(s8), return_counts=True)
+    sel8 = (cnt8 >= LOW8 * len(sampled)) & (cnt8 < 0.95 * len(sampled))
+    g8, cnt8 = g8[sel8], cnt8[sel8]
+    o8 = np.argsort(-cnt8, kind="stable")[:CAP8]
+    big = np.sort(g8[o8])
+    big = big[:(len(big) // 8) * 8]
+    grams, counts = np.unique(np.concatenate(sampled), return_counts=True)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    head = np.array([len(stop), len(mid)], dtype="<u4").tobytes()
+    return head + stop.astype("<u4").tobytes() + mid.astype("<u4").tobytes()
+
+
+def _parse(shared):
+    ns, nm = (int(x) for x in np.frombuffer(shared[:8], dtype="<u4"))
+    stop = np.frombuffer(shared[8:8 + 4 * ns], dtype="<u4").astype(np.uint64)
+    mid = np.frombuffer(shared[8 + 4 * ns:8 + 4 * ns + 4 * nm], dtype="<u4").astype(np.uint64)
+    return stop, mid
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, mid = _parse(shared)
+    midbytes = len(mid) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - midbytes) * 8
+    codes = np.unique(codes_of(text))
+=======
+    head = np.array([len(stop), len(mid), len(big)], dtype="<u4").tobytes()
+    return (head + stop.astype("<u4").tobytes() + mid.astype("<u4").tobytes()
+            + big.astype("<u8").tobytes())
+
+
+def _parse(shared):
+    ns, nm, nb = (int(x) for x in np.frombuffer(shared[:12], dtype="<u4"))
+    o = 12
+    stop = np.frombuffer(shared[o:o + 4 * ns], dtype="<u4").astype(np.uint64)
+    o += 4 * ns
+    mid = np.frombuffer(shared[o:o + 4 * nm], dtype="<u4").astype(np.uint64)
+    o += 4 * nm
+    big = np.frombuffer(shared[o:o + 8 * nb], dtype="<u8").astype(np.uint64)
+    return stop, mid, big
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    stop, mid, big = _parse(shared)
+    midbytes = len(mid) // 8
+    bigbytes = len(big) // 8
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - midbytes - bigbytes) * 8
+    c4 = codes_of(text)
+    bigbits = np.zeros(len(big), dtype=bool)
+    if len(big) and len(c4) >= 5:
+        c8 = np.unique(c4[:-4] | (c4[4:] << np.uint64(32)))
+        at = np.minimum(np.searchsorted(big, c8), len(big) - 1)
+        hit = big[at] == c8
+        bigbits[at[hit]] = True
+    codes = np.unique(c4)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.packbits(midbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+=======
+    return (np.packbits(midbits, bitorder="little").tobytes()
+            + np.packbits(bigbits, bitorder="little").tobytes()
+            + np.packbits(bits, bitorder="little").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        stop, mid = _parse(shared)
+        _CACHE[shared] = (frozenset(stop.tolist()),
+                          {c: i for i, c in enumerate(mid.tolist())}, len(mid) // 8)
+    stop, mid, midbytes = _CACHE[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - midbytes) * 8
+    M = 1 << 64
+=======
+        stop, mid, big = _parse(shared)
+        _CACHE[shared] = (frozenset(stop.tolist()),
+                          {c: i for i, c in enumerate(mid.tolist())}, len(mid) // 8,
+                          {c: i for i, c in enumerate(big.tolist())}, len(big) // 8)
+    stop, mid, midbytes, big, bigbytes = _CACHE[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS) - midbytes - bigbytes) * 8
+    M = 1 << 64
+    if big:
+        for i in range(len(query) - 7):
+            j = big.get(int.from_bytes(query[i:i + 8], "little"))
+            if j is not None and not (summary[midbytes + (j >> 3)] >> (j & 7)) & 1:
+                return False
+    off = midbytes + bigbytes
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        if not (summary[midbytes + (p >> 3)] >> (p & 7)) & 1:
+=======
+        if not (summary[off + (p >> 3)] >> (p & 7)) & 1:
+>>>>>>> REPLACE
+</DIFF>

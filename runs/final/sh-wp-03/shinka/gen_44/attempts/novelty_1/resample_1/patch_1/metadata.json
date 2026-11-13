@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_8gram_catalog",
+  "patch_description": "This keeps the best-scoring design from the context programs and only moves its budget split. The design has three parts:\n- **Stop-list:** 4-grams found in at least 90% of training partitions are left out.\n- **Catalog bitmaps:** shared catalogs of medium-frequency 4-grams and frequent 8-grams get one exact bit each per partition, with no hash collisions.\n- **Residual Bloom filter:** a one-hash Bloom filter holds the rare 4-grams.\n\nThe two context programs show a trend. Moving budget from the 4-gram catalog (24k to 22k entries) into the 8-gram catalog (6k to 8k) raised the score from 0.570 to 0.572, with gains on medium and common queries. The 8-gram bits partly restore order information that plain 4-gram sets lose.\n\nI push further in that direction: 12k exact 8-gram bits and 20k mid 4-gram bits, with the remainder going to the residual filter. Below are estimated sizes, not measured:\n\n| Part | Before | Now |\n|---|---|---|\n| Mid 4-gram bitmap | about 2,750 bytes | about 2,500 bytes |\n| 8-gram bitmap | about 1,000 bytes | about 1,500 bytes |\n| Residual Bloom filter | about 2,470 bytes | about 2,200 bytes |\n\nThe single hash function is kept, because the two-hash variant clearly hurt.\n\nSoundness is unchanged:\n- Query n-grams found in a catalog are checked against exact bits.\n- All other query n-grams are checked against a Bloom filter that holds every non-stop, non-catalog 4-gram of the partition.\n- A stop-listed 4-gram is never tested.\n- Queries shorter than 4 bytes produce no checks and always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:33:11.445698",
+  "llm_cost": 0.118656,
+  "llm_model": "claude-opus-5-5"
+}

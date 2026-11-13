@@ -1,0 +1,38 @@
+<NAME>
+retune_exact_lists</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new structure. It moves back towards the best prior program (score 0.550) and keeps some of the gain the current program made on common queries.
+
+The current program uses 6,000 exact 5-gram bits. Those bits help common queries, but they cost a lot elsewhere:
+- The 5-gram list is 48 KB of extra shared summary, so the per-partition charge rose from 19 to 26 bytes.
+- The 750 bytes of 5-gram bits are taken out of the Bloom filter.
+- The smaller, fuller Bloom filter costs about 6 points on absent queries, the largest groups of skippable partitions.
+
+The new settings are:
+- M5 = 3,000 5-grams, kept between 20% and 90% document frequency.
+- The stop-list threshold goes back to 94%.
+- MAXF = 22,000 exact 4-gram bits.
+
+The aim is a middle point between the two prior programs, giving a bigger Bloom filter and a smaller shared summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOPT = 0.95
+MAXF = 24000
+C = 0x9E3779B97F4A7C15
+M5 = 6000
+STEP5 = 30
+LO5 = 0.18
+HI5 = 0.88
+=======
+STOPT = 0.94
+MAXF = 22000
+C = 0x9E3779B97F4A7C15
+M5 = 3000
+STEP5 = 25
+LO5 = 0.2
+HI5 = 0.9
+>>>>>>> REPLACE
+</DIFF>

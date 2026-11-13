@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "retune_mid_tier",
+  "patch_description": "This is only a parameter retune, not a new structure; it is untested and I expect at most a small gain. It changes three settings:\n- **Stop-list threshold:** 0.9 \u2192 0.95.\n- **Exact bitmap size (`MID_CAP`):** 22,000 \u2192 26,000 4-grams.\n- **Bitmap lower frequency bound (`MID_LOW`):** 0.25 \u2192 0.2.\n\nThe reasoning:\n- **Exact bitmap is cheaper for frequent grams.** A 4-gram that occurs in a fraction p of partitions costs exactly 1 bit per partition in the exact bitmap. In the Bloom filter it adds about p entries, which raises the false positives of the rare grams.\n- **Fewer stopped grams.** Grams found in 90-95% of partitions still identify the 5-10% of partitions that lack them. Moving them into the bitmap lets a query rule those partitions out instead of ignoring the gram.\n- **Larger bitmap.** It takes in more of the 20-25% frequency grams. That should help the medium and common groups, where pruning is lowest.\n\nThe Bloom filter loses about 500 bytes, but it also loses many entries, so its fill rate stays roughly the same.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:21:13.629153",
+  "llm_cost": 0.056904,
+  "llm_model": "claude-opus-5-5"
+}

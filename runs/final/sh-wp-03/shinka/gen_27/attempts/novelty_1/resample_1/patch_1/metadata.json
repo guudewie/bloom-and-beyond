@@ -1,0 +1,14 @@
+{
+  "generation": 27,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "exact_bloom_balanced",
+  "patch_description": "A hybrid summary with three parts:\n- **Stop-list:** 4-grams present in at least 95% of partitions are ignored.\n- **Exact bitmap:** the most frequent other 4-grams, up to 24,000, each get one exact bit.\n- **Bloom filter:** a 1-hash Bloom filter covers the remaining 4-grams.\n\nParameters are rebalanced between the two best prior runs: threshold 0.12 and MAXF 24,000. This aims to keep the common-group gains while preserving Bloom space for absent and rare queries.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:23:55.832752",
+  "llm_cost": 0.07132,
+  "llm_model": "claude-opus-5-5"
+}

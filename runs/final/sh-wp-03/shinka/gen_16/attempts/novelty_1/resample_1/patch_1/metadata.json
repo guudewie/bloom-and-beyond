@@ -1,0 +1,14 @@
+{
+  "generation": 16,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "u4_bigger_mid",
+  "patch_description": "This edit makes three changes to the shared summary and per-partition layout:\n\n- **Restore the 90% stop-list.** The current program effectively disables it (`hi = len(sampled) + 1`). The best prior program kept it and scored 0.536 against 0.514 here.\n- **Store the shared 4-gram lists as 4-byte integers instead of 8-byte ones.** A 4-gram fits in 32 bits, so this halves the shared bytes and the per-partition charge.\n- **Enlarge the exact \"mid\" bitmap: MID_CAP 18000 \u2192 28000, MID_LOW 0.3 \u2192 0.2.** The mid bitmap gives one exact bit per frequent 4-gram, outside the Bloom filter.\n\nWhy the larger mid bitmap should help:\n- The shared cost is small: 1,000 more 4-grams add about 4 KB, under 1 byte per partition.\n- Each 4-gram moved to the bitmap no longer collides in the saturated one-hash Bloom filter, and its answer is exact.\n- Going from 16k to 22k entries helped in the prior programs, so I extend the trend.\n\nExpected effect is a modest gain, mainly on medium queries; I have not measured it. If 28,000 entries overshoot, the bitmap may squeeze the Bloom filter too much, and the cap should go back toward 22,000.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:20:10.642472",
+  "llm_cost": 0.073724,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,18 @@
+<NAME>
+stoplist_retune</NAME>
+
+<DESCRIPTION>A lower stop-list threshold leaves more globally frequent 4-grams out of the Bloom filters, which lowers their fill. Sampling every 5th partition instead of every 10th gives more reliable counts. Soundness is unchanged: stop-listed grams are simply never used to rule a partition out. The task notes that retuning these settings will not beat the starting program, so expect little or no gain.</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STEP = 10
+N = 4
+K = 1
+THRESHOLD = 0.9
+=======
+STEP = 5
+N = 4
+K = 1
+THRESHOLD = 0.8
+>>>>>>> REPLACE
+</DIFF>

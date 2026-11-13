@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bits_for_frequent_grams",
+  "patch_description": "Frequent 4-grams are no longer just dropped. They now get an exact presence bitmap. train() picks up to 12,000 4-grams that appear in at least 25% of sampled partitions, the most frequent first. For these, each partition stores one exact bit per gram, with no false positives. The less frequent 4-grams still go into the Bloom filter, which uses the remaining bytes.\n\nTwo gains are expected:\n- Common and medium queries made of frequent grams can now be ruled out precisely when one of those grams is missing.\n- The Bloom filter holds fewer items, so its false-positive rate drops for rare and absent queries.\n\nSoundness is unchanged: every gram of the partition is recorded, either exactly or in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:00.993425",
+  "llm_cost": 0.06306,
+  "llm_model": "claude-opus-5-5"
+}

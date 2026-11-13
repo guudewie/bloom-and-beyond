@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bloom_mid_big_tri",
+  "patch_description": "Adds an exact-bit section for frequent 3-grams to the best prior design (stop-list, exact bits for frequent 4-grams and 8-grams, Bloom filter for the rest).",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:24:38.147705",
+  "llm_cost": 0.114784,
+  "llm_model": "claude-opus-5-5"
+}

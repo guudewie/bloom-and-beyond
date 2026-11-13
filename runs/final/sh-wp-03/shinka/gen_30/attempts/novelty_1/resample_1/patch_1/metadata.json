@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tuned_twotier_stoplist",
+  "patch_description": "Two-tier 4-gram filter: a 90% skip-list stores nothing per partition. 4-grams present in 20-90% of partitions get one exact bit each (at most 16,000 of them). All others go into a one-hash Bloom filter. This extends the tuning trend of the previous runs.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:24:51.667635",
+  "llm_cost": 0.07156,
+  "llm_model": "claude-opus-5-5"
+}

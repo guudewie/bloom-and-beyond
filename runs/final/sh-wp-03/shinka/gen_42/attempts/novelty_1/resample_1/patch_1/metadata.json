@@ -1,0 +1,14 @@
+{
+  "generation": 42,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "retune_mid_big_caps",
+  "patch_description": "Go back toward the best known setting: 8,000 explicit 8-grams with LOW8=0.15. Compared with the current CAP8=12000 and LOW8=0.1, this saves about 500 summary bytes, and the extra bytes went to common queries at the expense of absent ones. Also trim the explicit mid-frequency 4-gram bitmap a little (MID_CAP 20000, MID_LOW 0.28). The freed bytes enlarge the residual Bloom filter, which is close to saturation and limits pruning for absent and rare queries. This is a retuning of the same design, not the single complete new idea the task asked for.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:31:28.174526",
+  "llm_cost": 0.06162,
+  "llm_model": "claude-opus-5-5"
+}

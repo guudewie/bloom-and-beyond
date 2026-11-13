@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_big_retuned",
+  "patch_description": "Same design as the best program: a stop-list, exact bits for mid-frequency 4-grams and for frequent 8-grams, and a Bloom filter for the rest. The 4-gram and 8-gram table sizes are rebalanced to recover the 6-byte cells. The tables are untested at these sizes.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:27:02.491064",
+  "llm_cost": 0.099064,
+  "llm_model": "claude-opus-5-5"
+}

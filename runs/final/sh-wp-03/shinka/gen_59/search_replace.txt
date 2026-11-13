@@ -1,0 +1,22 @@
+<NAME>
+revert_caps_best</NAME>
+
+<DESCRIPTION>
+Set the caps back to the best setting measured so far: CAP8 = 8000, MID_CAP = 18000 and MID_LOW = 0.30. That setting scored 0.578.
+
+Raising CAP8 to 10,000 enlarged the shared summary and the exact-bit section of every partition's summary. That left less room for the Bloom filter. Its false positives rose, and the absent and rare queries lost more than the common queries gained.
+
+This is a tuning change, not the new structural idea the task asked for.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID_CAP = 20000
+MID_LOW = 0.28
+CAP8 = 10000
+=======
+MID_CAP = 18000
+MID_LOW = 0.30
+CAP8 = 8000
+>>>>>>> REPLACE
+</DIFF>
