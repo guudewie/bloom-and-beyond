@@ -1,0 +1,31 @@
+<NAME>
+mid045_stop099</NAME>
+
+<DESCRIPTION>
+This is a small parameter retune, not a new idea; I expect a change of a few thousandths at most.
+
+The scores so far:
+
+| MID | score |
+|---|---|
+| 0.40 | 0.5407 |
+| 0.45 | 0.5444 |
+| 0.48 | 0.5423 (current) |
+
+So I move MID back to 0.45, the best of the three.
+
+I also raise the stop-list threshold from 0.97 to 0.99. The 4-grams found in 97-99% of partitions then move from the stop-list into the exact mid bitmap. Each costs one bit per partition, and each lets the rare partitions that lack it be skipped. The gain should be small.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.97
+=======
+THRESHOLD = 0.99
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID = 0.48
+=======
+MID = 0.45
+>>>>>>> REPLACE
+</DIFF>

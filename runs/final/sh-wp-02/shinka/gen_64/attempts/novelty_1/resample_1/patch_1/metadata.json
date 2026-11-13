@@ -1,0 +1,14 @@
+{
+  "generation": 64,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_mid_threshold",
+  "patch_description": "**Change:** lower the threshold for the exact per-partition bitmap of shared n-grams from 0.5 to 0.3.\n\n**What the bitmap does.** Each 4-gram listed in the shared mid-frequency list gets one exact bit in every summary. That bit has no false positives. It also takes those n-grams out of the Bloom filter.\n\n**Why a lower threshold should pay off.**\n- The Bloom filter is heavily overloaded. At roughly 1 hash function and 50k bits for tens of thousands of distinct 4-grams, its fill is high.\n- A 4-gram that occurs in a fraction p of partitions costs one bitmap bit in every partition.\n- Left in the Bloom filter instead, it adds fill wherever it occurs.\n- As a result, n-grams well below 50% frequency are still worth moving into the exact bitmap.\n\n**Evidence:**\n- Moving the threshold from 0.5 to 0.45 already raised the score, from 0.536 to 0.544.\n- The cost of the larger shared list is small. Each extra n-gram adds 4 bytes, about 1 byte per partition for every ~1,700 n-grams.\n\n**Soundness.** The change keeps the program sound. It only changes which n-grams use which exact or superset structure.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:35:20.721502",
+  "llm_cost": 0.053084,
+  "llm_model": "claude-opus-5-5"
+}

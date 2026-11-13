@@ -1,0 +1,24 @@
+<NAME>
+mid_threshold_03</NAME>
+
+<DESCRIPTION>
+Move more frequent 4-grams out of the Bloom filter and into the exact per-gram bitmap. The current program gives every 4-gram found in 40–90% of partitions its own exact bit. This edit lowers that cutoff, `MID`, from 0.4 to 0.3, so 4-grams found in 30–40% of partitions also get an exact bit.
+
+Why it should help:
+- An exact bit has no false positives.
+- Moving these frequent grams out of the Bloom filter lowers its fill rate, so the remaining rarer grams get fewer false positives too.
+
+Cost and risk:
+- The bitmap grows. The shared list of mid grams also gets bigger, which raises the per-partition charge and shrinks each summary's budget.
+- I have not measured either effect. If the bitmap grows too large, the Bloom filter is left too small and the score could drop, so 0.3 is a guess at the balance.
+
+The change cannot make the program unsound: a partition is still skipped only when one of its query 4-grams is recorded as absent.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.4
+=======
+MID = 0.3
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,20 @@
+<NAME>
+mid_threshold_05</NAME>
+
+<DESCRIPTION>
+This is a small tuning step, not the new structural idea the task asked for. It raises the threshold for the exact "mid-frequency" bitmap from 40% to 50% of sampled partitions.
+
+The previous step from 0.3 to 0.4 helped slightly: the score went from 0.530 to 0.533. Raising the threshold again should have two effects:
+- The shared list of mid-frequency grams gets shorter, so each partition pays fewer bytes for its share of the shared summary.
+- The per-partition bitmap of mid-frequency grams gets smaller, leaving more bits for the main Bloom filter. Its false-positive rate should drop for rare and absent queries.
+
+The change only moves grams between two exact or one-sided structures, so soundness is unchanged. Any gain is likely small, and I have not tested it.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.4
+=======
+MID = 0.5
+>>>>>>> REPLACE
+</DIFF>

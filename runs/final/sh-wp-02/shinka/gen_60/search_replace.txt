@@ -1,0 +1,23 @@
+<NAME>
+mid_threshold_060</NAME>
+
+<DESCRIPTION>
+This only retunes one setting. The dense presence bitmap now covers just the 4-grams found in at least 60% of sampled partitions. So far it covered those found in at least 35%.
+
+The reasoning is a cost comparison:
+- **Bitmap cost:** a 4-gram in the bitmap costs one bit in every partition's summary.
+- **Bloom filter cost:** a 4-gram in the Bloom filter costs about (m/n) × p bits on average, where p is the share of partitions containing it. The filter is heavily loaded, so m/n is below 1.
+- **Break-even:** the bitmap only pays for itself when p is fairly high.
+
+The evidence points the same way. Raising the cutoff from 0.35 to 0.45 helped: 0.538 became 0.544, mostly from absent and rare queries. Raising it to 0.6 frees bitmap bits for the Bloom filter and also shrinks the shared summary.
+
+This is a guess at the trend, not a measured optimum. The score may drop if 0.45 was already the best value.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.35
+=======
+MID = 0.6
+>>>>>>> REPLACE
+</DIFF>

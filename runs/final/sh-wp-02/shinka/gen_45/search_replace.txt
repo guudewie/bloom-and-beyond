@@ -1,0 +1,20 @@
+<NAME>
+larger_exact_dictionary</NAME>
+
+<DESCRIPTION>
+This is a small retune, not a new design. It enlarges the exact bitmap for frequent 4-grams from 16,000 to 24,000 entries. Those frequent grams then come out of the Bloom filter, which should lower its fill rate. It also lowers the stop-list threshold slightly, from 0.95 to 0.93.
+
+Each extra dictionary entry costs 1 bit in every partition's summary plus 8 bytes in the shared summary. In exchange, one 4-gram that is present in many partitions no longer adds to the filter's collisions.
+
+The task statement says retuning the starting program's settings will not beat it, so expect a marginal change at best. The prior variant with a 26,000-entry dictionary scored 0.540, about the same as the current 0.536. Tackling the order limit, so the summary records more than which 4-grams occur, would need a different summary design.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_T = 0.95
+MIDN = 16000
+=======
+STOP_T = 0.93
+MIDN = 24000
+>>>>>>> REPLACE
+</DIFF>

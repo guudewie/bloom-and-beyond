@@ -1,0 +1,14 @@
+{
+  "generation": 73,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "tiered_dict_bloom",
+  "patch_description": "Restructures the summary as a two-tier store. The shared summary holds a stop-list (4-grams in at least 97% of partitions) and a dictionary of mid-frequency 4-grams, each of which gets an exact presence bit in every summary. All remaining 4-grams go into a hashed bitmap that fills the rest of the budget.\n\nThe query path is compiled once per query and cached, so the per-partition work is only a few byte-and-mask tests. Probes on the hashed tier come first because they are most likely to fail early.\n\nSoundness is unchanged. A query shorter than 4 bytes has no 4-grams, so it gets no probes and the partition is kept. A stop-listed gram is skipped, never used to reject. Exact dictionary bits and the hashed bits are both set for every gram that occurs, so a cleared bit always means the gram is absent.\n\nThe dictionary is taken from the 25%-97% frequency band, with the most frequent kept first, up to 28,000 grams. This keeps the shared cost small.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:37:42.575421",
+  "llm_cost": 0.07534,
+  "llm_model": "claude-opus-5-5"
+}

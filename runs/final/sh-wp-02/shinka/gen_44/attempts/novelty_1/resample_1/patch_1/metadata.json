@@ -1,0 +1,14 @@
+{
+  "generation": 44,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "casefold_grams",
+  "patch_description": "The Bloom filter is badly overloaded: a partition has far more distinct 4-grams than the filter has bits. This change shrinks the set of grams by folding ASCII upper case to lower case before any 4-gram is extracted. The fold is applied identically in train, build and may_contain.\n\n**Soundness.** If the query occurs in the text, its folded form occurs in the folded text. So every folded gram of the query is present in the folded partition, and the filter never wrongly skips.\n\n**Expected effect.**\n- Case variants of the same gram collapse into one entry, so each partition inserts fewer distinct grams.\n- With fewer grams, fewer filter bits are set, which lowers the false positive rate for every query check.\n- A little precision is lost on grams that differed only in case, but that loss should be small next to the gain from a less saturated filter.\n\nI have not measured this; whether the net effect is positive will show in the score.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:29:23.650496",
+  "llm_cost": 0.073688,
+  "llm_model": "claude-opus-5-5"
+}

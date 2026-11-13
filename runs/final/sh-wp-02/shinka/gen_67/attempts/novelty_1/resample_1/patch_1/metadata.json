@@ -1,0 +1,14 @@
+{
+  "generation": 67,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "adaptive_exact_bitmap_bloom",
+  "patch_description": "This keeps the earlier design: a stop-list, an exact per-partition bitmap over a shared dictionary of frequent 4-grams, and a Bloom filter for the rest. The change is how the bitmap's dictionary is chosen. Instead of a fixed frequency threshold, it holds the most frequent non-stop 4-grams that fit a fixed bit budget (about 3.2 KB).\n\n- **Why move more grams into the bitmap.** Each common gram given an exact bit costs one bit and no false positives. It also leaves the hashed filter, so the filter is less full and its false-positive rate drops for the rare grams that do most of the pruning.\n- **Sizing.** The cap is in bits rather than a frequency, so the layout always fits the per-partition budget.\n- **Soundness.** It is unchanged. Grams on the stop-list, or in queries shorter than 4 bytes, are never used to skip a partition. Every other gram is checked either exactly or through a Bloom filter, which has no false negatives.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:36:25.812115",
+  "llm_cost": 0.091784,
+  "llm_model": "claude-opus-5-5"
+}

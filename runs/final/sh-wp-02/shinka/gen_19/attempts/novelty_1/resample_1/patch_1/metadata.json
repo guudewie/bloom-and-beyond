@@ -1,0 +1,14 @@
+{
+  "generation": 19,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "u32_shared_dictionary_bitmap",
+  "patch_description": "This restructures the summary into three explicit tiers, all defined by one shared dictionary that train() learns:\n\n1. **Stop tier.** 4-grams found in at least 97% of sampled partitions are never recorded.\n2. **Dictionary tier.** 4-grams found in 20-97% of partitions each get one exact bit at a fixed index in every partition's summary. There are no hash collisions here.\n3. **Hashed tier.** All remaining rarer 4-grams go into a Bloom filter with one hash function.\n\n**Structural changes:**\n- **Smaller shared summary.** A 4-gram fits in 32 bits, so the dictionary is now stored as `<u4` with a small header instead of `<u8`. This roughly halves its size, so the per-partition charge drops and more bytes are left for each summary.\n- **Larger exact tier.** The saved budget pays for lowering the dictionary threshold to 20%. That moves more medium-frequency grams out of the saturated Bloom filter and into collision-free bits, which lowers false positives for both tiers.\n- **One code path for the dictionary.** `build` and `may_contain` both decode it through `split_shared`.\n- **Precomputed query side.** `may_contain` builds its lookup tables once per process, keyed by the shared summary.\n- **Soundness.** A partition is skipped only when a query 4-gram that is not on the stop list has its bit cleared. `build` sets bits from the partition's actual 4-grams, so a partition containing the query is never skipped. Queries shorter than 4 bytes have no 4-grams and always return True.\n\nI have not run this version, so its score is unknown. The expected gain is in the medium and common groups, where most partitions still hold every 4-gram of the query.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:20:26.361750",
+  "llm_cost": 0.092804,
+  "llm_model": "claude-opus-5-5"
+}

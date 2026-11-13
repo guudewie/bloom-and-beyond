@@ -1,0 +1,36 @@
+<NAME>
+retune_stop_mid_thresholds</NAME>
+
+<DESCRIPTION>
+This edit only retunes two thresholds. It does not add a new structure.
+
+The summary keeps the current three-tier design:
+- **Stop-list:** 4-grams found in nearly every partition are left out entirely.
+- **Exact bitmap:** 4-grams of middling frequency each get one exact bit per partition, with no false positives.
+- **Bloom filter:** all remaining 4-grams go into a Bloom filter.
+
+The two earlier runs point in different directions:
+- A lower bitmap cutoff (MID=0.3) helped common and medium queries.
+- A lower stop-list threshold (0.9) helped absent and rare queries.
+
+The new settings sit between those runs:
+- **THRESHOLD = 0.95:** more 4-grams are exact-tracked instead of stop-listed, so they can still rule partitions out.
+- **MID = 0.25:** more mid-frequency 4-grams move from the Bloom filter to the exact bitmap. This removes their false positives and leaves the Bloom filter less full.
+
+The expected gain is a few hundredths in score. Soundness is unchanged:
+- Stop-listed 4-grams are skipped at query time, so they never cause a skip.
+- Bitmap and Bloom bits are set for every 4-gram present in the partition.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.95
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID = 0.5
+=======
+MID = 0.25
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 71,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_mid_threshold",
+  "patch_description": "This lowers the cut-off for 4-grams that get their own exact bit, from 45% of training partitions to 30%. The change cannot cause a wrong skip: those 4-grams are still recorded, only in the exact bitmap instead of the Bloom filter.\n\n**Why it might help.** Each partition's Bloom filter appears heavily saturated: it holds tens of thousands of distinct 4-grams in about 50,000 bits with one hash function. That saturation lets few absent 4-grams rule a partition out. A 4-gram found in 30-45% of partitions takes a Bloom bit in many partitions. Giving it a dedicated exact bit removes those entries from every Bloom filter and answers that 4-gram with no false positives.\n\n**Costs.**\n- **Shared summary:** it grows by 4 bytes per moved 4-gram, which adds only a few bytes per partition to the charge.\n- **Per-partition summary:** the exact bitmap grows by 1 bit per moved 4-gram, and the Bloom filter loses the same number of bits.\n\n**Uncertainty.** I have not measured the 4-gram frequency distribution, so I cannot say whether the drop in Bloom load outweighs the bits the Bloom filter loses. The trade should be favourable for 4-grams present in roughly a third or more of partitions, but the score will show whether 30% is the right cut-off.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:37:36.485096",
+  "llm_cost": 0.053972,
+  "llm_model": "claude-opus-5-5"
+}

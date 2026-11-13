@@ -1,0 +1,14 @@
+<NAME>
+lower_mid_threshold</NAME>
+
+<DESCRIPTION>
+Lower the threshold for the exact mid-frequency bitmap from 0.50 to 0.35. More frequent 4-grams then get one exact, collision-free bit each, and they leave the hashed Bloom section. That section is badly over-full, so taking these grams out should reduce its false positives. Moving the threshold from 0.50 to 0.45 raised the score from 0.536 to 0.544, which suggests the trend continues.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.5
+=======
+MID = 0.35
+>>>>>>> REPLACE
+</DIFF>

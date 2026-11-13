@@ -1,0 +1,86 @@
+<NAME>
+minimizer_winnowing</NAME>
+
+<DESCRIPTION>
+The filter is saturated. This change stores only window minimizers instead of every 4-gram, to lower the filter's fill.
+
+**What is stored.**
+- Each 4-gram is hashed with a bijective multiply mod 2^64.
+- Stop-list grams get the hash value 2^64-1, so a stop gram is never chosen while any other gram is in its window.
+- For every window of 3 consecutive 4-grams (6 bytes), only the gram with the minimal hash is inserted into the Bloom filter.
+- This keeps about half of the grams, which sharply lowers the fill of the filter and so its false-positive rate.
+
+**Why it is sound.**
+- Any query of 6 bytes or more fully contains some windows.
+- Each window's minimizer depends only on the window's bytes, so the partition must have stored it.
+- `may_contain` therefore checks the minimizer of every window in the query. A window whose minimizer is a stop gram is not checked.
+- Queries shorter than 6 bytes answer True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    stop = np.frombuffer(shared, dtype="<u8")
+    if len(stop):
+        at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+        codes = codes[stop[at] != codes]
+    bits = np.zeros(size, dtype=bool)
+    for constant in CONSTANTS:
+        positions = ((codes * np.uint64(constant)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+=======
+W = 3
+MAXH = (1 << 64) - 1
+C0 = CONSTANTS[0]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+    codes = codes_of(text)
+    bits = np.zeros(size, dtype=bool)
+    if len(codes) >= W:
+        h = codes * np.uint64(C0)
+        stop = np.frombuffer(shared, dtype="<u8")
+        if len(stop):
+            at = np.minimum(np.searchsorted(stop, codes), len(stop) - 1)
+            h[stop[at] == codes] = np.uint64(MAXH)
+        n = len(h) - W + 1
+        m = h[:n].copy()
+        for j in range(1, W):
+            m = np.minimum(m, h[j:j + n])
+        m = np.unique(m)
+        m = m[m != np.uint64(MAXH)]
+        positions = (m >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return np.packbits(bits, bitorder="little").tobytes()
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        if code in stop:
+            continue
+        for constant in CONSTANTS:
+            position = (((code * constant) % (1 << 64)) >> 32) % size
+            if not (summary[position >> 3] >> (position & 7)) & 1:
+                return False
+    return True
+=======
+    hs = []
+    for i in range(len(query) - N + 1):
+        code = int.from_bytes(query[i:i + N], "little")
+        hs.append(MAXH if code in stop else (code * C0) & MAXH)
+    seen = set()
+    for j in range(len(hs) - W + 1):
+        mn = min(hs[j:j + W])
+        if mn == MAXH or mn in seen:
+            continue
+        seen.add(mn)
+        position = (mn >> 32) % size
+        if not (summary[position >> 3] >> (position & 7)) & 1:
+            return False
+    return True
+>>>>>>> REPLACE
+</DIFF>

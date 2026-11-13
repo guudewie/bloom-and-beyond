@@ -1,0 +1,21 @@
+<NAME>
+lower_mid_threshold</NAME>
+
+<DESCRIPTION>
+This lowers MID from 0.45 to 0.30, so more fairly frequent 4-grams get an exact presence bit instead of going into the hashed Bloom filter. It is a retune, not a new design, and the gain is untested.
+
+Why it might help:
+- A 4-gram found in 30-45% of partitions would set a Bloom bit in roughly a third of the summaries. It also adds collisions there, which cost pruning for the rarer 4-grams that can actually rule a partition out.
+- Moving these 4-grams to the exact bitmap removes that pollution, and their own answers become exact.
+- The cost is one bit per such 4-gram in every summary, plus 4 bytes each in the shared summary.
+
+Soundness is unchanged: each 4-gram is checked either in the exact bitmap or in the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.45
+=======
+MID = 0.30
+>>>>>>> REPLACE
+</DIFF>

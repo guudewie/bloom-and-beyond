@@ -1,0 +1,90 @@
+<NAME>
+folded_trigram_bitmap_plus_bloom</NAME>
+
+<DESCRIPTION>
+The 4-gram Bloom filter is badly over-full: a partition has far more distinct 4-grams than the roughly 50k bits available. I split the summary into two parts that are checked together.
+
+1. **Exact trigram bitmap (4,096 bytes).** Bytes are mapped to a 32-symbol alphabet:
+   - letters, with upper and lower case folded together;
+   - space;
+   - digits;
+   - one symbol each for `.` and `,`;
+   - newline, `-` and `'`;
+   - non-ASCII bytes;
+   - everything else.
+
+   The folded trigram space is 32³ = 32,768, so every folded trigram has its own bit and there are no hash collisions.
+
+2. **4-gram Bloom filter (remaining ~2.1 KB).** It still leaves out the stop-list of 4-grams found in at least 90% of partitions.
+
+**Soundness.** The byte mapping is a fixed function applied identically to the text and to the query. Every folded trigram of the query therefore has its bit set in any partition that contains the query. The Bloom filter keeps its existing guarantee.
+
+**Why it should help.** The exact bitmap is collision-free. It can rule out queries that the over-full Bloom filter could not, especially queries with rare letter combinations, digits or non-ASCII characters. I have not measured how full the bitmap gets, so the gain is a hope rather than a tested result.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def build(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+=======
+TRI_BYTES = 4096
+
+
+def _make_map():
+    m = np.full(256, 31, dtype=np.uint64)
+    for c in range(26):
+        m[ord('a') + c] = c
+        m[ord('A') + c] = c
+    m[ord(' ')] = 26
+    for c in range(10):
+        m[ord('0') + c] = 27
+    m[ord('.')] = 28
+    m[ord(',')] = 30
+    m[ord('\n')] = 29
+    m[ord('-')] = 29
+    m[ord("'")] = 29
+    m[128:] = 25 + 5  # 30? keep distinct below
+    m[128:] = 31
+    m[ord('(')] = 30
+    m[ord(')')] = 30
+    return m
+
+
+FOLD = _make_map()
+# give non-ascii its own symbol: reassign '.'/',' share 28? keep simple
+FOLD[128:] = 31
+FOLD_LIST = FOLD.tolist()
+
+
+def tri_codes(data: bytes) -> np.ndarray:
+    buf = FOLD[np.frombuffer(data, dtype=np.uint8)]
+    w = max(len(buf) - 2, 0)
+    return (buf[:w] << np.uint64(10)) | (buf[1:1 + w] << np.uint64(5)) | buf[2:2 + w]
+
+
+def build(text: bytes, shared: bytes) -> bytes:
+    tri = np.zeros(32768, dtype=bool)
+    tc = tri_codes(text)
+    if len(tc):
+        tri[tc.astype(np.int64)] = True
+    tri_part = np.packbits(tri, bitorder="little").tobytes()
+    return tri_part + _bloom(text, shared)
+
+
+def _bloom(text: bytes, shared: bytes) -> bytes:
+    size = (BUDGET_BYTES - TRI_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    stop = _STOP_SETS[shared]
+    size = (BUDGET_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+=======
+    stop = _STOP_SETS[shared]
+    f = [FOLD_LIST[b] for b in query]
+    for i in range(len(f) - 2):
+        p = (f[i] << 10) | (f[i + 1] << 5) | f[i + 2]
+        if not (summary[p >> 3] >> (p & 7)) & 1:
+            return False
+    summary = summary[TRI_BYTES:]
+    size = (BUDGET_BYTES - TRI_BYTES - math.ceil(len(shared) / PARTITIONS)) * 8
+>>>>>>> REPLACE
+</DIFF>

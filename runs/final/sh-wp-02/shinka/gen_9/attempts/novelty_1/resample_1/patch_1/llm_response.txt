@@ -1,0 +1,18 @@
+<NAME>
+raise_stop_threshold</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. It raises the stop-list threshold from 90% to 97%.
+
+Today the 4-grams found in 90–97% of partitions are dropped from every summary. These grams are among the most common, so this should matter mostly for common queries. After the change they move into the per-partition exact bitmap, at one bit per gram. This should let a partition be skipped when one of these near-universal grams is missing from it, which happens in up to about 10% of partitions per gram.
+
+The cost is a larger bitmap, which leaves less room for the Bloom filter, and a larger shared summary charged to every partition. The net effect on the score is unmeasured and could be negative.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+</DIFF>

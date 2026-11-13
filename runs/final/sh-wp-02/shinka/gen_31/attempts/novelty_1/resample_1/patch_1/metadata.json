@@ -1,0 +1,14 @@
+{
+  "generation": 31,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bits_for_all_frequent_grams",
+  "patch_description": "This drops the stop-list. Every 4-gram found in at least 30% of the sampled partitions now gets one exact bit per partition, in place of a slot in the hashed Bloom filter. A gram found in 95% of partitions still rules out the other 5%, so it carries information instead of being ignored. The cost is about one bit per gram, and the hashed filter keeps all its space for the rare grams.\n\nThe thresholds come from the best prior run (MID = 0.3), and grams are stored as 4-byte integers to halve the cost of the shared summary.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:24:42.606669",
+  "llm_cost": 0.056076,
+  "llm_model": "claude-opus-5-5"
+}

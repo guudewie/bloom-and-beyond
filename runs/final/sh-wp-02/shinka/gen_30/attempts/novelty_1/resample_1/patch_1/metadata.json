@@ -1,0 +1,14 @@
+{
+  "generation": 30,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "retune_mid_smaller",
+  "patch_description": "Revert the stop-list threshold to 0.92 and shrink the exact bitmap of mid-frequency 4-grams to 16,000 entries. Raising MIDN from 20,000 to 28,000 lowered the score from 0.538 to 0.535. So the smaller bitmap, which leaves more bits for the hashed filter, is the direction to test. This is a parameter retune within the existing design, not a new idea; I expect at most a small gain over 0.538.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:23:55.285376",
+  "llm_cost": 0.049564,
+  "llm_model": "claude-opus-5-5"
+}

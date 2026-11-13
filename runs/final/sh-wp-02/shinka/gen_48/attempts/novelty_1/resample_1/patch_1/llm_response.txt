@@ -1,0 +1,22 @@
+<NAME>
+mid_055</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new design. It moves the lower edge of the exact mid-frequency bitmap from 0.35 to 0.55.
+
+The two prior runs show a trend. MID=0.45 scored 0.544 and MID=0.35 scored 0.538, so lowering MID cost score.
+
+A larger MID does two things:
+- **Smaller shared summary.** The mid list stored in the shared summary gets shorter, so each partition is charged fewer bytes.
+- **Less crowded Bloom filter.** The exact bitmap shrinks, which leaves more bits for the filter that holds the rarer 4-grams. Those rarer 4-grams are what rule out absent and rare queries, which are the weakest cells.
+
+The 4-grams that leave the bitmap move into the hashed filter, so they are still recorded and every answer stays sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.35
+=======
+MID = 0.55
+>>>>>>> REPLACE
+</DIFF>

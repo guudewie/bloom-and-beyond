@@ -1,0 +1,151 @@
+{
+  "combined_score": 0.5152179053591296,
+  "public": {
+    "pruning_ratio": 0.48401626720569835,
+    "shared_summary_bytes": 105352.0,
+    "largest_summary_bytes": 6234.0,
+    "answer_core_seconds": 33.3
+  },
+  "private": {
+    "arm": "wikipedia",
+    "split": "train",
+    "partition_set": "evolution_wikipedia",
+    "partitions": 6926,
+    "fitness": 0.5152179053591296,
+    "sound": true,
+    "error": null,
+    "potential_share": 0.5152179053591296,
+    "pruning_ratio": 0.48401626720569835,
+    "violations": 0,
+    "probe_violations": 0,
+    "probe_partitions": 300,
+    "probe_queries": 2447,
+    "over_budget": false,
+    "over_answer_limit": false,
+    "program_bytes": 3342,
+    "shared_summary_bytes": 105352,
+    "shared_sha256": "141b5351109199b2d5cb8cb5f7238d603ab194b8c58d2285550304a37c74f9e5",
+    "shared_charge_bytes": 16,
+    "summary_budget_bytes": 6234,
+    "largest_summary_bytes": 6234,
+    "checks": 8311200,
+    "answer_cpu_seconds": 33.3,
+    "train_seconds": 20.7,
+    "cpu_seconds": {
+      "train": 23.8,
+      "build": 173.7,
+      "answer": 33.3,
+      "probe": 3.2
+    },
+    "cells": {
+      "6/absent": {
+        "queries": 100,
+        "pruning_ratio": 0.7749783424776208,
+        "potential_share": 0.7749783424776208,
+        "pruning_potential": 1.0
+      },
+      "6/rare": {
+        "queries": 100,
+        "pruning_ratio": 0.688654345942824,
+        "potential_share": 0.6904959382982007,
+        "pruning_potential": 0.9969766098758303
+      },
+      "6/medium": {
+        "queries": 100,
+        "pruning_ratio": 0.41854750216575226,
+        "potential_share": 0.4466036325039321,
+        "pruning_potential": 0.924249205890846
+      },
+      "6/common": {
+        "queries": 100,
+        "pruning_ratio": 0.0933829049956685,
+        "potential_share": 0.2169856210108748,
+        "pruning_potential": 0.34236500144383486
+      },
+      "10/absent": {
+        "queries": 100,
+        "pruning_ratio": 0.8526768697660988,
+        "potential_share": 0.8526768697660988,
+        "pruning_potential": 1.0
+      },
+      "10/rare": {
+        "queries": 100,
+        "pruning_ratio": 0.605980363846376,
+        "potential_share": 0.6067597032532615,
+        "pruning_potential": 0.9982645105399939
+      },
+      "10/medium": {
+        "queries": 100,
+        "pruning_ratio": 0.35726104533641356,
+        "potential_share": 0.3760460782449495,
+        "pruning_potential": 0.9383150447588795
+      },
+      "10/common": {
+        "queries": 100,
+        "pruning_ratio": 0.09434161131966505,
+        "potential_share": 0.17376206897760815,
+        "pruning_potential": 0.45059919145249794
+      },
+      "16/absent": {
+        "queries": 100,
+        "pruning_ratio": 0.9139864279526422,
+        "potential_share": 0.9139864279526422,
+        "pruning_potential": 1.0
+      },
+      "16/rare": {
+        "queries": 100,
+        "pruning_ratio": 0.6044181345654057,
+        "potential_share": 0.6049282620240529,
+        "pruning_potential": 0.9989243430551545
+      },
+      "16/medium": {
+        "queries": 100,
+        "pruning_ratio": 0.3044556742708634,
+        "potential_share": 0.3212138753953986,
+        "pruning_potential": 0.9464568293387235
+      },
+      "16/common": {
+        "queries": 100,
+        "pruning_ratio": 0.09951198382904997,
+        "potential_share": 0.2011957215614338,
+        "pruning_potential": 0.46304649148137456
+      }
+    },
+    "config": {
+      "arms": {
+        "military_history": {
+          "dataset": "wikipedia",
+          "training_partitions": 6926
+        },
+        "wikipedia": {
+          "dataset": "wikipedia",
+          "training_partitions": 6926
+        },
+        "python": {
+          "dataset": "theStack",
+          "training_partitions": 9423
+        },
+        "code": {
+          "dataset": "theStack",
+          "training_partitions": 9423
+        }
+      },
+      "budget_bytes": 6250,
+      "answer_limit_core_seconds": 150,
+      "child_timeout_seconds": 300,
+      "train_timeout_seconds": 600,
+      "workers": 8,
+      "chunk_partitions": 500
+    },
+    "seconds": 54.6,
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "family": "25",
+      "model": "1",
+      "mhz": "3065.886",
+      "region": "us-west"
+    },
+    "image_id": "im-S3MeFeCBDKc1T7OAmtkHS5"
+  },
+  "text_feedback": "valid: score 0.5152, pruning 48.4% of partitions\nbudget: shared summary 105,352 bytes, charging 16 bytes per partition, so each summary may be 6,234 bytes; largest summary 6,234 bytes\ntime: answering 33.3 of 150 core-seconds; training 20.7 of 600 seconds\nscore per query length (bytes) and selectivity group:\nlength/group    score  pruned%  potential%\n6/absent        0.775     77.5       100.0\n6/rare          0.690     68.9        99.7\n6/medium        0.447     41.9        92.4\n6/common        0.217      9.3        34.2\n10/absent       0.853     85.3       100.0\n10/rare         0.607     60.6        99.8\n10/medium       0.376     35.7        93.8\n10/common       0.174      9.4        45.1\n16/absent       0.914     91.4       100.0\n16/rare         0.605     60.4        99.9\n16/medium       0.321     30.4        94.6\n16/common       0.201     10.0        46.3"
+}

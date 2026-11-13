@@ -1,0 +1,14 @@
+{
+  "generation": 33,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "u4_shared_mid050",
+  "patch_description": "Store the shared gram lists as 4-byte values instead of 8-byte ones. A 4-gram fits exactly in 32 bits, so nothing is lost. This roughly halves the shared summary and frees about 11 bytes in every partition summary.\n\nIt also drops the cap on the number of mid-frequency grams and raises the mid threshold to 0.5. Raising the threshold from 0.3 to 0.45 helped before (0.536 to 0.544). Grams present in about half the partitions or more are cheaper to keep as exact bits than as Bloom insertions. That leaves more Bloom bits for the rare grams, which are the ones that let a partition be skipped.\n\nSoundness is unchanged: the bitmap is exact, and every gram not on the stop-list or the mid-list still goes into the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:25:03.897189",
+  "llm_cost": 0.057992,
+  "llm_model": "claude-opus-5-5"
+}

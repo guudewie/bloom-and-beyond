@@ -1,0 +1,14 @@
+{
+  "generation": 48,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_055",
+  "patch_description": "This is a parameter retune, not a new design. It moves the lower edge of the exact mid-frequency bitmap from 0.35 to 0.55.\n\nThe two prior runs show a trend. MID=0.45 scored 0.544 and MID=0.35 scored 0.538, so lowering MID cost score.\n\nA larger MID does two things:\n- **Smaller shared summary.** The mid list stored in the shared summary gets shorter, so each partition is charged fewer bytes.\n- **Less crowded Bloom filter.** The exact bitmap shrinks, which leaves more bits for the filter that holds the rarer 4-grams. Those rarer 4-grams are what rule out absent and rare queries, which are the weakest cells.\n\nThe 4-grams that leave the bitmap move into the hashed filter, so they are still recorded and every answer stays sound.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:30:31.233855",
+  "llm_cost": 0.050452,
+  "llm_model": "claude-opus-5-5"
+}

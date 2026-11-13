@@ -1,0 +1,14 @@
+{
+  "generation": 9,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "raise_stop_threshold",
+  "patch_description": "This is a small parameter change, not a new design. It raises the stop-list threshold from 90% to 97%.\n\nToday the 4-grams found in 90\u201397% of partitions are dropped from every summary. These grams are among the most common, so this should matter mostly for common queries. After the change they move into the per-partition exact bitmap, at one bit per gram. This should let a partition be skipped when one of these near-universal grams is missing from it, which happens in up to about 10% of partitions per gram.\n\nThe cost is a larger bitmap, which leaves less room for the Bloom filter, and a larger shared summary charged to every partition. The net effect on the score is unmeasured and could be negative.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:17:29.667271",
+  "llm_cost": 0.050672,
+  "llm_model": "claude-opus-5-5"
+}

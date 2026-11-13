@@ -1,0 +1,14 @@
+{
+  "generation": 41,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "widen_dict_range",
+  "patch_description": "This is a parameter retune of the exact bit-per-gram dictionary, untested. It lets the dictionary cover more of the frequency spectrum, so a query's frequent 4-grams can still rule a partition out.\n\n- **Stop-list threshold:** raised from 0.9 to 0.95. The 4-grams found in 90-95% of partitions now move into the dictionary as exact bits instead of being ignored. These bits target the common query cells, which are the weakest at 10-12% pruned.\n- **Dictionary size:** `MAXDICT` raised from 20,000 to 26,000 to make room for them.\n\nExpected trade-offs:\n\n- **Space:** the larger dictionary takes about 750 more bytes from the hashed filter.\n- **Partly offset:** a shorter stop list makes the shared summary a little smaller, which returns a few bytes to each partition's budget.\n- **Absent queries:** these lose some accuracy because the hashed filter gets smaller.\n\nThe aim is a net gain across the twelve cells.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:28:10.157319",
+  "llm_cost": 0.061192,
+  "llm_model": "claude-opus-5-5"
+}

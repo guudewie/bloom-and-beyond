@@ -1,0 +1,22 @@
+<NAME>
+midn_16000</NAME>
+
+<DESCRIPTION>
+This is a small parameter tune, not a new design. MIDN sets how many frequent 4-grams get exact per-partition bits; the rest go to the hashed bit array. Two earlier runs:
+- MIDN = 24,000 scored 0.5356.
+- MIDN = 20,000 scored 0.5384.
+
+So fewer exact-bit grams scored slightly better. Lowering MIDN to 16,000 does two things:
+- It cuts the shared summary from about 232 KB to about 200 KB.
+- It frees about 500 bytes of exact bits per summary for the hashed array.
+
+That lowers the false-positive rate on the rarer grams. Those grams carry most of the absent, rare and medium pruning. If 0.5384 is on the falling side of a peak at higher MIDN, this should gain a little; if not, it may score slightly worse. Either way the change is small and stays sound.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDN = 20000
+=======
+MIDN = 16000
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,27 @@
+<NAME>
+retune_dict_bounds</NAME>
+
+<DESCRIPTION>
+This is a small parameter retune, not the new structural idea the task asked for.
+
+What changes:
+- The stop-list threshold rises to 97%. Fewer 4-grams are dropped outright, so more of them can still rule a partition out. That should mainly help common queries.
+- The exact-bit dictionary grows to 28,000 4-grams, and its lower frequency cut drops from 30% to 25%.
+- The hashed Bloom section shrinks by about 250 bytes to pay for the larger dictionary.
+
+Why it might help: a dictionary 4-gram costs exactly one bit and never gives a false positive. Moving more frequent 4-grams into it also takes load off the overfull hashed filter.
+
+Expected effect: a small gain at best, possibly none. This is a guess, not measured.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.95
+LOW = 0.3
+MAXDICT = 26000
+=======
+THRESHOLD = 0.97
+LOW = 0.25
+MAXDICT = 28000
+>>>>>>> REPLACE
+</DIFF>

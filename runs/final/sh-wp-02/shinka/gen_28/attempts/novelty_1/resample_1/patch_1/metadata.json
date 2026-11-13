@@ -1,0 +1,14 @@
+{
+  "generation": 28,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_020_u4",
+  "patch_description": "Same stop-list plus exact mid-frequency bitmap design as the best prior program, with u4 storage and the mid-frequency threshold lowered to 0.2. More moderately common 4-grams get exact (false-positive-free) presence bits, which should help the medium and common query groups.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:23:34.139343",
+  "llm_cost": 0.077316,
+  "llm_model": "claude-opus-5-5"
+}

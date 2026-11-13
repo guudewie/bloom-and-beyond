@@ -1,0 +1,14 @@
+<NAME>
+midn_16000</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new idea. Earlier runs suggest the explicit bitmap of mid-frequency 4-grams helps less as it grows. Scores were 0.5347 at MIDN=28000 (with STOP_T=0.93), 0.5356 at 24000 and 0.5384 at 20000, so the trend points the other way. This edit lowers MIDN to 16000 to test whether the trend continues. Fewer mid entries free bitmap space and shared-summary budget for the hashed filter of rarer grams. That should lower its false-positive rate, which matters most for absent and rare queries.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDN = 24000
+=======
+MIDN = 16000
+>>>>>>> REPLACE
+</DIFF>

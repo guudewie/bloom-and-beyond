@@ -1,0 +1,14 @@
+{
+  "generation": 1,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "exact_bitmap_frequent_grams",
+  "patch_description": "Replace the stop-list with an exact presence bitmap. train() picks the 16,000 most frequent 4-grams in the sampled partitions. Every partition then records, with one bit each, exactly which of those 16,000 grams it contains, which takes 2,000 bytes. The less frequent grams go into a Bloom filter in the remaining bytes.\n\nWhy this should help:\n- The bitmap has no false positives. A query whose frequent 4-gram is absent from a partition can now be ruled out, where the old program simply ignored grams that common. This targets the weak common and medium cells.\n- The Bloom filter no longer holds the frequent grams, so it is less full and has fewer false positives.\n\nCost and soundness:\n- The shared summary is 128 KB, about 19 bytes per partition.\n- The bitmap is exact, so the result stays sound.\n- Queries shorter than 4 bytes have no 4-gram and are answered True, as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:05.801129",
+  "llm_cost": 0.07036,
+  "llm_model": "claude-opus-5-5"
+}

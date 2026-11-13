@@ -1,0 +1,14 @@
+{
+  "generation": 54,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_mid_threshold",
+  "patch_description": "Lower the threshold for the exact mid-frequency bitmap from 0.50 to 0.35. More frequent 4-grams then get one exact, collision-free bit each, and they leave the hashed Bloom section. That section is badly over-full, so taking these grams out should reduce its false positives. Moving the threshold from 0.50 to 0.45 raised the score from 0.536 to 0.544, which suggests the trend continues.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:32:23.339952",
+  "llm_cost": 0.04828,
+  "llm_model": "claude-opus-5-5"
+}

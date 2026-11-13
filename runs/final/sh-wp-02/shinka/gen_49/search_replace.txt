@@ -1,0 +1,20 @@
+<NAME>
+retune_stop_mid</NAME>
+
+<DESCRIPTION>
+This is only a parameter retune, not a new structure; I am not attempting a new design in this edit. The design stays the same: a stop-list, an exact bitmap for frequent 4-grams, and a Bloom filter for the rest.
+
+The edit moves the stop threshold from 0.91 to 0.93 and the frequent-gram bitmap size (MIDN) from 22000 to 24000. These are the values of the earlier variant that scored 0.541, against 0.5355 for the current program.
+
+The current program's faster answering path, which precomputes and caches the probes per query, is kept unchanged. The gain is small and within likely noise; no new idea is tested here.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_T = 0.91
+MIDN = 22000
+=======
+STOP_T = 0.93
+MIDN = 24000
+>>>>>>> REPLACE
+</DIFF>

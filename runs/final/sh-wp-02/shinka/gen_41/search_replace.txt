@@ -1,0 +1,29 @@
+<NAME>
+widen_dict_range</NAME>
+
+<DESCRIPTION>
+This is a parameter retune of the exact bit-per-gram dictionary, untested. It lets the dictionary cover more of the frequency spectrum, so a query's frequent 4-grams can still rule a partition out.
+
+- **Stop-list threshold:** raised from 0.9 to 0.95. The 4-grams found in 90-95% of partitions now move into the dictionary as exact bits instead of being ignored. These bits target the common query cells, which are the weakest at 10-12% pruned.
+- **Dictionary size:** `MAXDICT` raised from 20,000 to 26,000 to make room for them.
+
+Expected trade-offs:
+
+- **Space:** the larger dictionary takes about 750 more bytes from the hashed filter.
+- **Partly offset:** a shorter stop list makes the shared summary a little smaller, which returns a few bytes to each partition's budget.
+- **Absent queries:** these lose some accuracy because the hashed filter gets smaller.
+
+The aim is a net gain across the twelve cells.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+LOW = 0.3
+MAXDICT = 20000
+=======
+THRESHOLD = 0.95
+LOW = 0.3
+MAXDICT = 26000
+>>>>>>> REPLACE
+</DIFF>

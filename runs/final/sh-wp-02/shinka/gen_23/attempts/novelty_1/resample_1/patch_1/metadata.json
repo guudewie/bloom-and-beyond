@@ -1,0 +1,14 @@
+{
+  "generation": 23,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "mid_02_u4_shared",
+  "patch_description": "Widen the exact mid-frequency bitmap down to 20% partition frequency, which takes more grams out of the saturated Bloom filter and gives each of them an exact bit. To pay for the larger gram list, the shared summary stores 4-grams as 4-byte integers instead of 8-byte ones, which roughly halves its per-partition charge.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:21:37.999488",
+  "llm_cost": 0.053852,
+  "llm_model": "claude-opus-5-5"
+}

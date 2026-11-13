@@ -1,0 +1,24 @@
+<NAME>
+mid_dict_retune</NAME>
+
+<DESCRIPTION>
+This is a small retune of the exact mid-frequency 4-gram bitmap, not a new design. It enlarges the bitmap to 24,000 entries and moves the stop-list threshold to 0.94.
+
+The basis is the two earlier runs:
+- 24,000 entries with a 0.93 threshold scored 0.541.
+- 16,000 entries with a 0.95 threshold (the current program) scored 0.536.
+
+A rough estimate suggests the hashed Bloom part is heavily overloaded. A 250 KB partition probably has tens of thousands of distinct 4-grams against only about 34k bits, so most bits are set. Exact bits for frequent n-grams are worth more than heavily colliding hash bits, which is why moving more n-grams into the exact bitmap should help.
+
+Expect only a marginal gain, if any. The previous runs differed by about 0.005, and the task notes that retuning settings alone will not beat the starting design by much. The overload estimate was not measured, and this edit does not address the order or common-query weaknesses.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_T = 0.95
+MIDN = 16000
+=======
+STOP_T = 0.94
+MIDN = 24000
+>>>>>>> REPLACE
+</DIFF>

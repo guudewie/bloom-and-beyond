@@ -1,0 +1,14 @@
+{
+  "generation": 8,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dual_gram_bitmaps",
+  "patch_description": "This keeps the base design: a 4-gram stop-list, an exact bitmap for mid-frequency 4-grams, and a Bloom filter for the rest. It adds a second exact bitmap over frequent 5-grams, those found in 40-97% of partitions, to address the order limit.\n\n**Why it helps.** For common queries, nearly all 4-grams are present somewhere, so the 4-gram checks rarely fail. Each 5-gram ties two adjacent 4-grams together, so its absence can rule out partitions that the 4-gram checks cannot. Each listed 5-gram costs one bit per partition and needs no hashing, so these checks have no false positives.\n\n**Training.**\n- Collecting every distinct 5-gram is too costly in memory.\n- Instead, candidate 5-grams come from the first 40 sampled partitions: those seen in at least 8 of them.\n- These candidates are then counted exactly across all sampled partitions with searchsorted.\n- Gram selection only affects pruning power, never soundness.\n\n**Soundness.** A query 5-gram outside the shared list gives no information and is skipped. Queries shorter than 4 bytes are always answered True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:17:38.711926",
+  "llm_cost": 0.105984,
+  "llm_model": "claude-opus-5-5"
+}

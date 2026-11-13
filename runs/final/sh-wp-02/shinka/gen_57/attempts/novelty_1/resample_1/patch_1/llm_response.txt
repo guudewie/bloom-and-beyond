@@ -1,0 +1,34 @@
+<NAME>
+u4_shared_more_mid</NAME>
+
+<DESCRIPTION>
+**What changes.** The shared summary now stores its 4-gram codes as 4-byte integers instead of 8-byte ones. A 4-gram fits exactly in 32 bits, so nothing is lost; the stored values are identical.
+
+**Why it helps.** Halving the shared summary lowers the per-partition charge, which leaves room to enlarge the explicit mid-frequency list from 20,000 to 26,000 n-grams. Mid-frequency n-grams get an exact one-bit-per-gram bitmap, so they do not collide with anything. Moving more of them there also takes them out of the hashed Bloom section, which lowers its false-positive rate.
+
+**Soundness.** It is unchanged:
+- every n-gram not on the stop list is still recorded, either in the exact bitmap or in the Bloom bits;
+- `may_contain` only returns False when a recorded bit for one of the query's n-grams is zero.
+
+**Uncertainty.** I have not checked that the 26,000 setting actually scores better. Each summary still has to fit the budget, so 6,000 extra bitmap bits (750 bytes) come out of the Bloom section. The net effect depends on the data.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDN = 20000
+=======
+MIDN = 26000
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (len(stop).to_bytes(4, "little") + stop.astype("<u8").tobytes()
+            + mid.astype("<u8").tobytes())
+=======
+    return (len(stop).to_bytes(4, "little") + stop.astype("<u4").tobytes()
+            + mid.astype("<u4").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8", offset=4)
+=======
+    arr = np.frombuffer(shared, dtype="<u4", offset=4).astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,23 @@
+<NAME>
+mid_threshold_050</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. It raises the threshold for the exact mid-frequency bitmap from 0.3 to 0.5.
+
+**Cost of each storage choice.**
+- A 4-gram in the exact bitmap costs 1 bit in every summary.
+- A 4-gram in the Bloom filter costs about p×(1–1.4) bits of Bloom load, where p is the share of partitions that contain it.
+- So the bitmap only pays off for grams with p above roughly 0.5.
+
+**What the results show.** Going from 0.45 down to 0.3 lowered the score (0.544 → 0.536), mostly on absent queries. Low-p grams were taking bitmap space away from the saturated Bloom filter. Moving the threshold to 0.5 should cut that waste further and shrink the shared summary.
+
+**What to expect.** This is a guess along the trend of the two earlier runs, so the gain, if any, is likely small.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.3
+=======
+MID = 0.5
+>>>>>>> REPLACE
+</DIFF>

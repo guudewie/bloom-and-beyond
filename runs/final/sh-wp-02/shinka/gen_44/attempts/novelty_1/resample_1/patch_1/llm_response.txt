@@ -1,0 +1,37 @@
+<NAME>
+casefold_grams</NAME>
+
+<DESCRIPTION>
+The Bloom filter is badly overloaded: a partition has far more distinct 4-grams than the filter has bits. This change shrinks the set of grams by folding ASCII upper case to lower case before any 4-gram is extracted. The fold is applied identically in train, build and may_contain.
+
+**Soundness.** If the query occurs in the text, its folded form occurs in the folded text. So every folded gram of the query is present in the folded partition, and the filter never wrongly skips.
+
+**Expected effect.**
+- Case variants of the same gram collapse into one entry, so each partition inserts fewer distinct grams.
+- With fewer grams, fewer filter bits are set, which lowers the false positive rate for every query check.
+- A little precision is lost on grams that differed only in case, but that loss should be small next to the gain from a less saturated filter.
+
+I have not measured this; whether the net effect is positive will show in the score.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+def codes_of(data: bytes) -> np.ndarray:
+    buf = np.frombuffer(data, dtype=np.uint8)
+=======
+_FOLD = bytes.maketrans(bytes(range(65, 91)), bytes(range(97, 123)))
+
+
+def codes_of(data: bytes) -> np.ndarray:
+    data = data.translate(_FOLD)
+    buf = np.frombuffer(data, dtype=np.uint8)
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - mbytes) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (total - mbytes) * 8
+    query = query.translate(_FOLD)
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

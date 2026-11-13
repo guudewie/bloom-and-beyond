@@ -1,0 +1,14 @@
+{
+  "generation": 60,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_threshold_060",
+  "patch_description": "This only retunes one setting. The dense presence bitmap now covers just the 4-grams found in at least 60% of sampled partitions. So far it covered those found in at least 35%.\n\nThe reasoning is a cost comparison:\n- **Bitmap cost:** a 4-gram in the bitmap costs one bit in every partition's summary.\n- **Bloom filter cost:** a 4-gram in the Bloom filter costs about (m/n) \u00d7 p bits on average, where p is the share of partitions containing it. The filter is heavily loaded, so m/n is below 1.\n- **Break-even:** the bitmap only pays for itself when p is fairly high.\n\nThe evidence points the same way. Raising the cutoff from 0.35 to 0.45 helped: 0.538 became 0.544, mostly from absent and rare queries. Raising it to 0.6 frees bitmap bits for the Bloom filter and also shrinks the shared summary.\n\nThis is a guess at the trend, not a measured optimum. The score may drop if 0.45 was already the best value.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:34:07.755580",
+  "llm_cost": 0.055712,
+  "llm_model": "claude-opus-5-5"
+}

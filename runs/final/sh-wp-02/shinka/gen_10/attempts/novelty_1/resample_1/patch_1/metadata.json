@@ -1,0 +1,14 @@
+{
+  "generation": 10,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stoplist_plus_exact_mid_bitmap",
+  "patch_description": "This combines the stop-list of the starting program with the exact per-partition bitmap of the current program, and splits the frequent 4-grams into two classes.\n\n- **Near-universal 4-grams** (found in at least 92% of sampled partitions) are kept as a pure stop-list. They are ignored at query time and take no bits in any summary, since such bits would almost always be 1 and rule nothing out.\n- **The next 20,000 most frequent 4-grams** get an exact presence bit each, in a bitmap indexed by their position in the shared list. This gives the gains on common and medium queries seen in the current program, without spending bits on useless always-on grams.\n- **All other 4-grams** go into a one-hash Bloom filter in the remaining space.\n\nSpace: the shared summary is about 200 KB, a charge of about 29 bytes per partition. Each summary then holds a 2,500-byte bitmap plus a Bloom filter of about 3,700 bytes.\n\nSoundness:\n- Every 4-gram of the partition is recorded in the bitmap or the Bloom filter unless it is on the stop-list.\n- A query 4-gram on the stop-list is never used to skip.\n- Queries shorter than 4 bytes have no 4-grams, so they are never skipped.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:17:50.814108",
+  "llm_cost": 0.089044,
+  "llm_model": "claude-opus-5-5"
+}

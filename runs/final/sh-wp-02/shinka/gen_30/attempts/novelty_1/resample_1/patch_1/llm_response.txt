@@ -1,0 +1,16 @@
+<NAME>
+retune_mid_smaller</NAME>
+
+<DESCRIPTION>
+Revert the stop-list threshold to 0.92 and shrink the exact bitmap of mid-frequency 4-grams to 16,000 entries. Raising MIDN from 20,000 to 28,000 lowered the score from 0.538 to 0.535. So the smaller bitmap, which leaves more bits for the hashed filter, is the direction to test. This is a parameter retune within the existing design, not a new idea; I expect at most a small gain over 0.538.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_T = 0.93
+MIDN = 28000
+=======
+STOP_T = 0.92
+MIDN = 16000
+>>>>>>> REPLACE
+</DIFF>

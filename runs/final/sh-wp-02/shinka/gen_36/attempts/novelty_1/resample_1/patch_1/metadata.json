@@ -1,0 +1,14 @@
+{
+  "generation": 36,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "winnowed_minimizer_bloom",
+  "patch_description": "**Approach.** The filter now records only a sample of each partition's 4-grams, so it holds far fewer entries and fewer of its bits are set. The sampling uses minimizers (winnowing):\n\n- Each 4-gram gets a rank. Shared-stop-list grams rank highest, the shared mid-frequency grams next, and all other grams are ordered by a hash beneath both. Because rare grams rank lowest, they are the ones chosen.\n- For every window of 3 consecutive 4-grams (6 bytes of text), the lowest-ranked gram is the window's minimizer.\n- build() stores only the minimizers. Stop-list minimizers are dropped. Mid-frequency minimizers go into an exact bitmap, and all other minimizers go into a one-hash Bloom filter.\n\n**Why it is sound.** Any query of 6 or more bytes that occurs in the partition contains complete 3-gram windows of the text. The query side computes the same minimizer for each such window, so the text must have stored it. Queries shorter than 6 bytes always return True, which is sound. Ties between equal ranks are broken leftmost-first on both sides, and both sides see the identical gram sequence, so they choose the same gram.\n\n**Expected effect.** Storing only minimizers selects about half of the distinct 4-grams, and the selection is biased toward rare ones. The Bloom filter is therefore much less saturated, which should lower false positives. A query still gets several independent checks, one per window.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:26:35.750275",
+  "llm_cost": 0.107676,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,20 @@
+<NAME>
+mid_threshold_048</NAME>
+
+<DESCRIPTION>
+This is only a retune of the band of mid-frequency 4-grams that get exact bits; it is not a new design. Past results by mid threshold:
+- 0.40 scored 0.5407.
+- 0.45 scored 0.5444.
+- 0.60 scored 0.5286.
+
+The optimum appears to lie near 0.45-0.50. I set it to 0.48. That shrinks the shared summary slightly, which frees per-partition bytes for the Bloom filter. It keeps the exact bitmap for the most common non-stop grams, and it keeps the dedupe of repeated query grams. I expect a small gain over the current 0.5286, roughly matching or slightly above the 0.5444 best.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.60
+=======
+MID = 0.48
+>>>>>>> REPLACE
+
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 5,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "folded_trigram_bitmap_plus_bloom",
+  "patch_description": "The 4-gram Bloom filter is badly over-full: a partition has far more distinct 4-grams than the roughly 50k bits available. I split the summary into two parts that are checked together.\n\n1. **Exact trigram bitmap (4,096 bytes).** Bytes are mapped to a 32-symbol alphabet:\n   - letters, with upper and lower case folded together;\n   - space;\n   - digits;\n   - one symbol each for `.` and `,`;\n   - newline, `-` and `'`;\n   - non-ASCII bytes;\n   - everything else.\n\n   The folded trigram space is 32\u00b3 = 32,768, so every folded trigram has its own bit and there are no hash collisions.\n\n2. **4-gram Bloom filter (remaining ~2.1 KB).** It still leaves out the stop-list of 4-grams found in at least 90% of partitions.\n\n**Soundness.** The byte mapping is a fixed function applied identically to the text and to the query. Every folded trigram of the query therefore has its bit set in any partition that contains the query. The Bloom filter keeps its existing guarantee.\n\n**Why it should help.** The exact bitmap is collision-free. It can rule out queries that the over-full Bloom filter could not, especially queries with rare letter combinations, digits or non-ASCII characters. I have not measured how full the bitmap gets, so the gain is a hope rather than a tested result.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:34.277366",
+  "llm_cost": 0.0686,
+  "llm_model": "claude-opus-5-5"
+}

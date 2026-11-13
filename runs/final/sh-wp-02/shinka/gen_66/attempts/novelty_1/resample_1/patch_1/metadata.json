@@ -1,0 +1,14 @@
+{
+  "generation": 66,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "compressed_freq_dictionary_bloom",
+  "patch_description": "The idea is to give exact, collision-free bits to as many frequent 4-grams as the budget allows. The current program gives exact bits only to a small dictionary of the most frequent 4-grams, and everything else crowds into a saturated hash Bloom filter.\n\n**Shared summary (train).** It holds a stop-list of 4-grams found in at least 95% of sampled partitions, plus a large dictionary of 80,000 4-grams ranked by document frequency. The dictionary runs from very common down to rare.\n\n**Per-partition summary (build).**\n- It writes a presence bitmap over the dictionary in frequency order.\n- The tail of that bitmap is mostly zeros, so it compresses well with zlib. Its entropy cost is about the sum of H(p) over the 4-grams, instead of one bit per 4-gram.\n- If the compressed bitmap does not fit, the dictionary prefix k is shortened. The dropped 4-grams go into the Bloom filter instead.\n- All remaining bytes form a Bloom filter for 4-grams outside the dictionary prefix.\n\n**Why it is sound.** Every 4-gram of the partition is recorded either as an exact bit or in the Bloom filter. Only stop-listed 4-grams are left out, and queries ignore those. Queries shorter than 4 bytes always return True.\n\n**Why it should help.** Exact bits remove collisions for the high and mid frequency 4-grams that dominate the medium and common query groups. Moving them out also unloads the Bloom filter, which helps absent and rare queries.\n\n**Query speed.** may_contain caches each decompressed bitmap per summary, so each partition's bitmap is decompressed only once.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:36:11.304425",
+  "llm_cost": 0.1074,
+  "llm_model": "claude-opus-5-5"
+}

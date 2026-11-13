@@ -1,0 +1,14 @@
+{
+  "generation": 6,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_threshold_03",
+  "patch_description": "Move more frequent 4-grams out of the Bloom filter and into the exact per-gram bitmap. The current program gives every 4-gram found in 40\u201390% of partitions its own exact bit. This edit lowers that cutoff, `MID`, from 0.4 to 0.3, so 4-grams found in 30\u201340% of partitions also get an exact bit.\n\nWhy it should help:\n- An exact bit has no false positives.\n- Moving these frequent grams out of the Bloom filter lowers its fill rate, so the remaining rarer grams get fewer false positives too.\n\nCost and risk:\n- The bitmap grows. The shared list of mid grams also gets bigger, which raises the per-partition charge and shrinks each summary's budget.\n- I have not measured either effect. If the bitmap grows too large, the Bloom filter is left too small and the score could drop, so 0.3 is a guess at the balance.\n\nThe change cannot make the program unsound: a partition is still skipped only when one of its query 4-grams is recorded as absent.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:19.413408",
+  "llm_cost": 0.042216,
+  "llm_model": "claude-opus-5-5"
+}

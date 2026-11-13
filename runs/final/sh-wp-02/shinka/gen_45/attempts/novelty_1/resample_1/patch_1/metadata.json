@@ -1,0 +1,14 @@
+{
+  "generation": 45,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_exact_dictionary",
+  "patch_description": "This is a small retune, not a new design. It enlarges the exact bitmap for frequent 4-grams from 16,000 to 24,000 entries. Those frequent grams then come out of the Bloom filter, which should lower its fill rate. It also lowers the stop-list threshold slightly, from 0.95 to 0.93.\n\nEach extra dictionary entry costs 1 bit in every partition's summary plus 8 bytes in the shared summary. In exchange, one 4-gram that is present in many partitions no longer adds to the filter's collisions.\n\nThe task statement says retuning the starting program's settings will not beat it, so expect a marginal change at best. The prior variant with a 26,000-entry dictionary scored 0.540, about the same as the current 0.536. Tackling the order limit, so the summary records more than which 4-grams occur, would need a different summary design.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:29:35.733932",
+  "llm_cost": 0.053664,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,24 @@
+<NAME>
+raise_stop_threshold_lower_mid</NAME>
+
+<DESCRIPTION>
+Moving the stop-list threshold from 0.9 to 0.97 raised the score from 0.530 to 0.536, and nearly all of the gain was on common queries. This edit goes further in the same direction and changes two settings:
+
+- **Stop-list threshold 0.99.** Only 4-grams found in at least 99% of the sampled partitions are left out. The 4-grams in 90-99% of partitions move into the exact per-partition bitmap, where they cost one bit each and have no false positives. Absent bits for these near-universal grams let common queries be ruled out.
+- **Mid threshold 0.25 (was 0.3).** The grams with frequency 25-30% move out of the Bloom filter into the exact bitmap. This lowers the Bloom filter's load and so its false-positive rate for the rarer grams.
+
+The shared summary grows by only a few bytes per partition. This is a tuning step with uncertain effect: the earlier runs only show that 0.97 beat 0.9, and neither threshold value has been measured.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.99
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID = 0.3
+=======
+MID = 0.25
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,14 @@
+{
+  "generation": 27,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_bloom_4gram_t092_m20k",
+  "patch_description": "This is a parameter choice between the two parents, not a new structure. The code is the same in both. The inspiration program's setting scored best, so I keep it: stop-list threshold 0.92 and 20,000 mid-frequency 4-grams. I do not expect a gain beyond about 0.538.\n\nThe summary has three parts:\n- **Stop-list:** 4-grams found in at least 92% of sampled partitions are left out entirely.\n- **Mid-frequency grams:** the next 20,000 most frequent 4-grams each get one exact bit in a bitmap, so they cause no hash collisions.\n- **Remaining grams:** these are hashed with one hash function into the leftover space of a Bloom filter.\n\nThe shared summary is about 232 KB, costing 34 bytes per partition. The 0.93/28,000 and 0.92/24,000 variants scored lower. This parent was also best on absent and rare queries.\n\nSoundness: a 4-gram is reported absent only if it is not on the stop-list and its bit is unset, and every 4-gram of the partition sets its bit. Queries shorter than 4 bytes check nothing and return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:22:46.527850",
+  "llm_cost": 0.082164,
+  "llm_model": "claude-opus-5-5"
+}

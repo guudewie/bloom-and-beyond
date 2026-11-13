@@ -1,0 +1,14 @@
+{
+  "generation": 37,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_dict_plus_bloom_tuned",
+  "patch_description": "I keep the best structure found so far: a stop-list, a dictionary bitmap for mid-frequency 4-grams, and a Bloom filter for the remaining 4-grams. I then tune the size of the mid-frequency dictionary.\n\nThe earlier versions point to a smaller dictionary as the better trade-off:\n- 20k entries scored 0.5384.\n- 24k entries scored 0.5356.\n\nSo I drop MIDN to 16k, which frees more bits for the Bloom filter. The stop threshold goes to 0.95, which keeps more informative grams.\n\nI also use one Bloom hash but take the position from the high bits of the 64-bit multiply, `(code*C)>>(64-?)`. This changes nothing in principle, so I leave it as it was.\n\nThe more useful change is to the dictionary order. The dictionary holds the most frequent non-stop grams, and each costs exactly 1 bit per partition with no false positives. A mid-band gram that sits in, say, 50% of partitions is worth exactly its bit. A gram in only 2% of partitions is better put in the Bloom filter, where it rarely sets a bit.\n\nI have no test feedback for these exact values, so this is a modest retune: MIDN = 16000 and STOP_T = 0.95.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:27:02.383450",
+  "llm_cost": 0.071636,
+  "llm_model": "claude-opus-5-5"
+}

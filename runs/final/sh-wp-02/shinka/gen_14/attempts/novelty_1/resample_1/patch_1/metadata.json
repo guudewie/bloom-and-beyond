@@ -1,0 +1,14 @@
+{
+  "generation": 14,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "dict_bitmap_plus_bloom_cached",
+  "patch_description": "The summary is frequency-tiered, so each class of 4-gram gets the cheapest exact or approximate encoding.\n\n- **Very common 4-grams** (in at least 90% of training partitions) go on a shared stop-list. They are ignored, so they take no space in any summary.\n- **Mid-frequency 4-grams** (30\u201390%, up to 20,000 of them) go into a shared dictionary. Each partition stores one exact bit per dictionary entry. These grams therefore cause no false positives and no longer crowd the Bloom filter.\n- **Remaining rare 4-grams** go into a Bloom filter that uses the rest of the budget. With the frequent grams removed, it is much less saturated.\n\nmay_contain compiles each distinct query once into a list of (byte offset, bitmask) probes and caches it. Queries repeat across all 6,926 partitions, so per-pair work drops to a few byte tests. That keeps answering far below the time limit and leaves room for a larger dictionary than the previous tiered attempt.\n\nThe program stays sound:\n- Every non-stop 4-gram of the partition is recorded, either exactly or in the Bloom filter.\n- Queries shorter than 4 bytes always return True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:19:04.726927",
+  "llm_cost": 0.091088,
+  "llm_model": "claude-opus-5-5"
+}

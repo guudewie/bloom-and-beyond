@@ -1,0 +1,21 @@
+<NAME>
+mid_threshold_050</NAME>
+
+<DESCRIPTION>
+This is a small retune of one setting, not a new design. It raises the mid-frequency cutoff (MID) from 0.3 to 0.5.
+
+4-grams found in between MID and 97% of the sampled partitions get one exact bit each in the summary. All rarer 4-grams go into the Bloom filter.
+
+- At MID=0.45 the program scored 0.544.
+- At MID=0.3 it scored 0.536. The longer exact list costs 22 bytes per partition instead of 16. It also takes more of the summary, which raises Bloom false positives on the rare 4-grams that matter for absent and rare queries.
+
+MID=0.5 continues in the direction that scored better. It shrinks the shared summary and exact bitmap, freeing bits for the Bloom filter where the rare-gram queries gain. Whether it beats 0.45 is untested. Soundness is unchanged: every 4-gram of the text is still recorded in either the exact bitmap or the Bloom filter, unless it is on the stop-list.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.3
+=======
+MID = 0.5
+>>>>>>> REPLACE
+</DIFF>

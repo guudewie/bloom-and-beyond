@@ -1,0 +1,14 @@
+{
+  "generation": 40,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_045_seen_dedup",
+  "patch_description": "This crossover combines the two parents.\n\n- **From the best-scoring parent (0.544):** the explicit mid-frequency bitmap, with MID=0.45. Every 4-gram found in 45\u201397% of the sampled training partitions gets its own exact bit in each summary. Grams found in at least 97% go on the stop-list and are not recorded.\n- **From the inspiration program:** the cached layout and the `seen` dedup in `may_contain`. The dedup only skips repeated checks, so it is sound and faster.\n\nI expect a score around 0.544, matching the best parent. Its 6- and 16-byte cells were stronger than with MID 0.35 or 0.5. The change does not lift the underlying ceiling of a 4-gram membership filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:28:04.150267",
+  "llm_cost": 0.074472,
+  "llm_model": "claude-opus-5-5"
+}

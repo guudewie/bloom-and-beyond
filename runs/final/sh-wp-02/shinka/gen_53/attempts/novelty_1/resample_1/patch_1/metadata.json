@@ -1,0 +1,14 @@
+{
+  "generation": 53,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_bitmap_k2_hashed",
+  "patch_description": "Keep the stop-list and the exact mid bitmap. The hashed filter for rare grams now uses 2 hash positions taken from independent bit ranges of the hash product, because the mid bitmap leaves that filter lightly loaded. MIDN is set to 22000.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:31:58.416692",
+  "llm_cost": 0.078128,
+  "llm_model": "claude-opus-5-5"
+}

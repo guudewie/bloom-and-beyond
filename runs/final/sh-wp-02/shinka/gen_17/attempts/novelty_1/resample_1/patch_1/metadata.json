@@ -1,0 +1,14 @@
+{
+  "generation": 17,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "bigger_mid_dict",
+  "patch_description": "Enlarges the exact-bitmap dictionary of mid-frequency 4-grams (30k entries) and lowers the stop threshold to 0.85. Exact bits avoid false positives for the most frequent non-stop grams; the remaining tail goes to a smaller Bloom filter. This is a parameter change only: the code is the same as the current program.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:19:58.574145",
+  "llm_cost": 0.074724,
+  "llm_model": "claude-opus-5-5"
+}

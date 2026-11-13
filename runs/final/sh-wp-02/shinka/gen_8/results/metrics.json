@@ -1,0 +1,76 @@
+{
+  "combined_score": 0.0,
+  "public": {
+    "pruning_ratio": 0.0,
+    "shared_summary_bytes": 530592.0
+  },
+  "private": {
+    "arm": "wikipedia",
+    "split": "train",
+    "partition_set": "evolution_wikipedia",
+    "partitions": 6926,
+    "fitness": 0.0,
+    "sound": false,
+    "error": "ValueError: negative dimensions are not allowed",
+    "potential_share": 0.0,
+    "pruning_ratio": 0.0,
+    "violations": null,
+    "probe_violations": null,
+    "probe_partitions": null,
+    "probe_queries": null,
+    "over_budget": false,
+    "over_answer_limit": false,
+    "program_bytes": 4917,
+    "shared_summary_bytes": 530592,
+    "shared_sha256": "f0584191f654ce86d06292ffe0465538c61b96a558de7f3f94a9a7b8a30d1ede",
+    "shared_charge_bytes": 77,
+    "summary_budget_bytes": 6173,
+    "largest_summary_bytes": null,
+    "checks": 8311200,
+    "answer_cpu_seconds": null,
+    "train_seconds": 39.7,
+    "cpu_seconds": {
+      "train": 42.2,
+      "build": null,
+      "answer": null,
+      "probe": null
+    },
+    "cells": null,
+    "config": {
+      "arms": {
+        "military_history": {
+          "dataset": "wikipedia",
+          "training_partitions": 6926
+        },
+        "wikipedia": {
+          "dataset": "wikipedia",
+          "training_partitions": 6926
+        },
+        "python": {
+          "dataset": "theStack",
+          "training_partitions": 9423
+        },
+        "code": {
+          "dataset": "theStack",
+          "training_partitions": 9423
+        }
+      },
+      "budget_bytes": 6250,
+      "answer_limit_core_seconds": 150,
+      "child_timeout_seconds": 300,
+      "train_timeout_seconds": 600,
+      "workers": 8,
+      "chunk_partitions": 500
+    },
+    "seconds": 45.2,
+    "cpu": {
+      "vendor": "AuthenticAMD",
+      "family": "25",
+      "model": "1",
+      "mhz": "3038.699",
+      "region": "eu-west"
+    },
+    "image_id": "im-S3MeFeCBDKc1T7OAmtkHS5"
+  },
+  "text_feedback": "INVALID, scores 0: ValueError: negative dimensions are not allowed\nbudget: shared summary 530,592 bytes, charging 77 bytes per partition, so each summary may be 6,173 bytes"
+}

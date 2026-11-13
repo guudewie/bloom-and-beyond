@@ -1,0 +1,14 @@
+{
+  "generation": 57,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "u4_shared_more_mid",
+  "patch_description": "**What changes.** The shared summary now stores its 4-gram codes as 4-byte integers instead of 8-byte ones. A 4-gram fits exactly in 32 bits, so nothing is lost; the stored values are identical.\n\n**Why it helps.** Halving the shared summary lowers the per-partition charge, which leaves room to enlarge the explicit mid-frequency list from 20,000 to 26,000 n-grams. Mid-frequency n-grams get an exact one-bit-per-gram bitmap, so they do not collide with anything. Moving more of them there also takes them out of the hashed Bloom section, which lowers its false-positive rate.\n\n**Soundness.** It is unchanged:\n- every n-gram not on the stop list is still recorded, either in the exact bitmap or in the Bloom bits;\n- `may_contain` only returns False when a recorded bit for one of the query's n-grams is zero.\n\n**Uncertainty.** I have not checked that the 26,000 setting actually scores better. Each summary still has to fit the budget, so 6,000 extra bitmap bits (750 bytes) come out of the Bloom section. The net effect depends on the data.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:33:12.411483",
+  "llm_cost": 0.064524,
+  "llm_model": "claude-opus-5-5"
+}

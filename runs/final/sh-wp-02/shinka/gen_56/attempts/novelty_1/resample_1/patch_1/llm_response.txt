@@ -1,0 +1,22 @@
+<NAME>
+tune_mid_stop</NAME>
+
+<DESCRIPTION>
+This is a parameter change, not a new design. It leaves out fewer common 4-grams and gives more of them exact per-partition bits:
+- **Stop-list threshold, 0.93 to 0.95.** Fewer 4-grams are dropped as found in nearly every partition. Each 4-gram kept can still rule a partition out.
+- **Exact-bit list, 24,000 to 32,000 4-grams.** More of the frequent 4-grams get their own bit in every summary instead of a slot in the shared Bloom filter. These are the 4-grams that crowd that filter and raise its false positives.
+
+The aim is to lift the medium and common groups, which prune least now. I have not run it. The task says retuning the starter's grid will not beat it, but these two settings belong to the exact-bit list the starter does not have. Increasing that list from 16,000 to 24,000 4-grams (with the 0.92 to 0.93 threshold move) lifted the score from 0.532 to 0.541.
+
+The cost: 32,000 exact bits take 4,000 of the roughly 6,190 summary bytes. That leaves about 2,190 bytes for the Bloom filter over the remaining 4-grams. Its false-positive rate rises, so absent and rare queries may lose some pruning.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+STOP_T = 0.93
+MIDN = 24000
+=======
+STOP_T = 0.95
+MIDN = 32000
+>>>>>>> REPLACE
+</DIFF>

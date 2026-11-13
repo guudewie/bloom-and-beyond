@@ -1,0 +1,14 @@
+{
+  "generation": 63,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "larger_mid_dictionary",
+  "patch_description": "This is a small parameter retune, not a new algorithm. It enlarges the exact-bitmap dictionary of frequent, non-stop 4-grams (MIDN) from 24,000 to 32,000. The algorithm and query path are unchanged: stop-list, then dense bitmap, then a one-hash Bloom filter.\n\nWhy this might help:\n- **Earlier trend:** going from MIDN 16,000 to 24,000 gained about 0.01, so I expect a similar small step rather than a large jump.\n- **No false positives:** grams in the dense bitmap are answered exactly. They also no longer fill the Bloom filter, which lowers its false-positive rate for the rarer, more selective grams.\n- **Low cost:** the shared summary grows by 64 KB, which costs only about 9 bytes per partition.\n\nRisk: grams near rank 32,000 occur in fewer partitions. Each one costs a fixed bit in every summary, so it may pay less than the Bloom bits it takes. The gain could be smaller than the last step or slightly negative.\n\nSTOP_T stays at 0.93 and STEP at 10. Sampling more partitions would make the concatenated gram array too large in memory.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:35:06.810777",
+  "llm_cost": 0.086056,
+  "llm_model": "claude-opus-5-5"
+}

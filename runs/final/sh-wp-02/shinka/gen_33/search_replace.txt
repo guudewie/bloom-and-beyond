@@ -1,0 +1,32 @@
+<NAME>
+u4_shared_mid050</NAME>
+
+<DESCRIPTION>
+Store the shared gram lists as 4-byte values instead of 8-byte ones. A 4-gram fits exactly in 32 bits, so nothing is lost. This roughly halves the shared summary and frees about 11 bytes in every partition summary.
+
+It also drops the cap on the number of mid-frequency grams and raises the mid threshold to 0.5. Raising the threshold from 0.3 to 0.45 helped before (0.536 to 0.544). Grams present in about half the partitions or more are cheaper to keep as exact bits than as Bloom insertions. That leaves more Bloom bits for the rare grams, which are the ones that let a partition be skipped.
+
+Soundness is unchanged: the bitmap is exact, and every gram not on the stop-list or the mid-list still goes into the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.35
+MAXMID = 12000
+=======
+MID = 0.5
+MAXMID = 10**9
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.array([len(stop)], dtype="<u8").tobytes() + stop.astype("<u8").tobytes()
+            + mid.astype("<u8").tobytes())
+=======
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + mid.astype("<u4").tobytes())
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

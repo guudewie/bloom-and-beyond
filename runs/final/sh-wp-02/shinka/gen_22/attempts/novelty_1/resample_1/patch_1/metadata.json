@@ -1,0 +1,14 @@
+{
+  "generation": 22,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "retune_compact_shared",
+  "patch_description": "This edit makes two small changes; it is a retune plus a cheaper shared summary, not a new design.\n\n1. **Use the best tuning seen so far.** Set THRESHOLD=0.97 and MID=0.3. Among the earlier runs, this setting scored 0.536, the highest.\n2. **Store the shared summary at half the size.** A 4-gram fits in 32 bits, so the stop-list and mid-list are now stored as 4-byte integers instead of 8-byte ones. They are converted back to uint64 when read.\n   - Halving the shared summary lowers the per-partition charge from about 43 to about 22 bytes.\n   - The roughly 21 freed bytes per partition go to the Bloom bits.\n\nSoundness does not change: the lookups are the same exact-match and Bloom checks as before.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:21:22.872889",
+  "llm_cost": 0.062564,
+  "llm_model": "claude-opus-5-5"
+}

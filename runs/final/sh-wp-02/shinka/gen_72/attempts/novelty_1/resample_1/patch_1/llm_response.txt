@@ -1,0 +1,57 @@
+<NAME>
+frequent_pair_5grams</NAME>
+
+<DESCRIPTION>
+Adds order information where the n-gram filter is weakest. A 5-gram whose two overlapping 4-grams are both frequent (stop-list or mid) is also hashed into the Bloom filter, under a different hash constant. Today these windows rule out nothing, because both of their 4-grams are present almost everywhere. Their 5-gram, however, is often absent, which should help medium and common queries. Queries of 5 bytes or less never form such a 5-gram, so their answers are unchanged and stay sound. I have not run this, and the number of extra 5-grams per partition is unknown: if it is large, the filter fills up and absent and rare queries could get worse.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    codes = np.unique(codes_of(text))
+    if len(stop):
+=======
+    allc = codes_of(text)
+    freqset = np.unique(np.concatenate([stop, mid]))
+    pairs = np.zeros(0, dtype=np.uint64)
+    if len(freqset) and len(allc) > 1:
+        at = np.minimum(np.searchsorted(freqset, allc), len(freqset) - 1)
+        fq = freqset[at] == allc
+        ok = fq[:-1] & fq[1:]
+        buf = np.frombuffer(text, dtype=np.uint8)
+        idx = np.nonzero(ok)[0]
+        pairs = np.unique(allc[idx] | (buf[idx + 4].astype(np.uint64) << np.uint64(32)))
+    codes = np.unique(allc)
+    if len(stop):
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+        bits[positions.astype(np.int64)] = True
+    return prefix
+=======
+        bits[positions.astype(np.int64)] = True
+    if len(pairs):
+        positions = ((pairs * np.uint64(PC)) >> np.uint64(32)) % np.uint64(size)
+        bits[positions.astype(np.int64)] = True
+    return prefix
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+=======
+_STOP_SETS = {}  # shared summary -> its stop-list as a set, built once per process
+PC = 0xD6E8FEB86659FD93
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    size = (total - mbytes) * 8
+    for i in range(len(query) - N + 1):
+=======
+    size = (total - mbytes) * 8
+    for i in range(len(query) - N):
+        a = int.from_bytes(query[i:i + N], "little")
+        b = int.from_bytes(query[i + 1:i + 1 + N], "little")
+        if (a in stop or a in midmap) and (b in stop or b in midmap):
+            code = a | (query[i + 4] << 32)
+            position = (((code * PC) % (1 << 64)) >> 32) % size
+            if not (summary[mbytes + (position >> 3)] >> (position & 7)) & 1:
+                return False
+    for i in range(len(query) - N + 1):
+>>>>>>> REPLACE
+</DIFF>

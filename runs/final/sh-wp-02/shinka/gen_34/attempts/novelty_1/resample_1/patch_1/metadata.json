@@ -1,0 +1,14 @@
+{
+  "generation": 34,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "u4_shared_mid050",
+  "patch_description": "Store the shared stop-list and mid-frequency list as 4-byte integers instead of 8-byte ones. Each 4-gram code fits in 32 bits, so this halves the shared summary. A smaller shared summary means a smaller per-partition charge and more room in each partition's own summary.\n\nI also set MID to 0.5, extending the trend of the earlier runs: going from MID 0.3 to 0.45 raised the score from 0.536 to 0.544. A higher MID gives a smaller exact bitmap, which leaves more bits for the Bloom filter of rarer grams.\n\nThis is a small tuning step, not a new summary design. The underlying limits (no n-gram order, uneven frequencies) remain.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:25:50.702660",
+  "llm_cost": 0.05554,
+  "llm_model": "claude-opus-5-5"
+}

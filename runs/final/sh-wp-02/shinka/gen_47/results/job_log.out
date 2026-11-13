@@ -1,0 +1,2 @@
+INVALID, scores 0: ValueError: negative dimensions are not allowed
+budget: shared summary 723,332 bytes, charging 105 bytes per partition, so each summary may be 6,145 bytes

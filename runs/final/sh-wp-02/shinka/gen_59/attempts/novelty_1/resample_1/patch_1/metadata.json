@@ -1,0 +1,14 @@
+{
+  "generation": 59,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "lower_mid_threshold",
+  "patch_description": "This change only retunes two thresholds: it lowers MID from 0.5 to 0.3 and returns THRESHOLD from 0.99 to 0.97.\n\n**Why the exact bitmap should cover more 4-grams.**\n- The per-partition Bloom filter is heavily saturated. I estimate it holds tens of thousands of distinct 4-grams in about 45k bits, which is also consistent with its 73% skip rate on absent 6-byte queries.\n- An exact presence bitmap over 4-grams listed in the shared summary costs exactly 1 bit per listed gram per partition, with no false positives.\n- In a Bloom filter that full, each inserted gram effectively costs more than 1 bit. So a gram present in about 30% or more of partitions is cheaper to track in the exact bitmap.\n- Moving those grams out of the Bloom filter lowers its fill and therefore its false-positive rate for the rarer grams that do the pruning.\n- The extra cost to the shared summary is 4 bytes per added gram, spread over all partitions, which is negligible.\n\n**Why THRESHOLD goes back to 0.97.** The earlier run with 0.97 and MID 0.45 scored better than the current 0.99 and MID 0.5. That suggests both stop-listing more of the near-universal grams and enlarging the exact range help.\n\nI expect a modest gain and have not measured it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:33:54.851619",
+  "llm_cost": 0.059072,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,14 @@
+{
+  "generation": 20,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "stop97_mid_capped",
+  "patch_description": "The base is the best variant so far: a stop list at 0.97 plus an exact bitmap for mid-frequency grams. On top of that, the mid list is capped to its 12,000 most frequent grams (MID raised to 0.35). This bounds the bitmap prefix and leaves more Bloom bits for the rare grams that do the pruning. `train` sorts the capped list again so `build` can binary-search it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:21:01.081885",
+  "llm_cost": 0.083648,
+  "llm_model": "claude-opus-5-5"
+}

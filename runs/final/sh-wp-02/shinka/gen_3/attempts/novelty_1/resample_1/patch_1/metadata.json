@@ -1,0 +1,14 @@
+{
+  "generation": 3,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 2,
+  "patch_name": "minimizer_winnowing",
+  "patch_description": "The filter is saturated. This change stores only window minimizers instead of every 4-gram, to lower the filter's fill.\n\n**What is stored.**\n- Each 4-gram is hashed with a bijective multiply mod 2^64.\n- Stop-list grams get the hash value 2^64-1, so a stop gram is never chosen while any other gram is in its window.\n- For every window of 3 consecutive 4-grams (6 bytes), only the gram with the minimal hash is inserted into the Bloom filter.\n- This keeps about half of the grams, which sharply lowers the fill of the filter and so its false-positive rate.\n\n**Why it is sound.**\n- Any query of 6 bytes or more fully contains some windows.\n- Each window's minimizer depends only on the window's bytes, so the partition must have stored it.\n- `may_contain` therefore checks the minimizer of every window in the query. A window whose minimizer is a stop gram is not checked.\n- Queries shorter than 6 bytes answer True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:08.345077",
+  "llm_cost": 0.07248,
+  "llm_model": "claude-opus-5-5"
+}

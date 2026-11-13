@@ -1,0 +1,27 @@
+<NAME>
+widen_exact_bitmap_band</NAME>
+
+<DESCRIPTION>
+This is a low-cost parameter probe, not a new design. Two settings change.
+
+- **More exact bits:** lower `MID` from 0.45 to 0.35. More moderately frequent 4-grams then get their own exact bit, with no false positives, instead of a slot in the Bloom filter. This removes their load from the Bloom filter, which should help medium and common queries.
+- **Shorter stop-list:** raise `THRESHOLD` from 0.97 to 0.99. 4-grams found in 97-99% of partitions get an exact bit instead of being ignored. That lets a query be ruled out in the few partitions that lack such a 4-gram.
+
+Soundness is unchanged. A 4-gram is skipped only if it is on the stop-list; every other 4-gram has its exact bit or Bloom bit checked.
+
+The trade-off may not pay off. The previous `MID` was not shown to be tuned. My rough cost estimate:
+- Moving a key out of the Bloom filter (about 55% full) saves only about 0.45 bits per partition where it occurs.
+- An exact bit costs a full bit in every partition.
+
+So this could lower the score, and the evaluation will tell. The shared summary grows only slightly: 4 bytes per added 4-gram, spread over 6,926 partitions.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.97
+MID = 0.45
+=======
+THRESHOLD = 0.99
+MID = 0.35
+>>>>>>> REPLACE
+</DIFF>

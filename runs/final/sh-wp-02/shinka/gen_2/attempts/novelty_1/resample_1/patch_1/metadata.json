@@ -1,0 +1,14 @@
+{
+  "generation": 2,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "frequent_gram_bitmap",
+  "patch_description": "This edit attacks the frequency limit of the starting filter. 4-grams are split into three tiers by how many training partitions contain them.\n\n- **Very common (at least 90%):** stop-listed, as before.\n- **Fairly common (30\u201390%, capped at the 16,000 most frequent):** kept in a shared dictionary. Each partition stores an exact presence bitmap over this dictionary, 1 bit per dictionary entry.\n  - A gram that is present with probability p costs about 10 bits in a Bloom filter when present, so a fixed 1 bit per partition is cheaper for these.\n  - The bitmap answers exactly, with no false positives.\n- **Remaining rare grams:** go into the Bloom filter. It now holds far fewer items and so has a lower false-positive rate.\n\nThis should mainly help the medium and common query groups, whose 4-grams are exactly these mid-frequency grams.\n\nSoundness:\n- Every non-stop gram in the partition is recorded, either in the bitmap or in the Bloom filter.\n- A query gram is checked in the same tier where build recorded it, because both sides use the same shared dictionary.\n- Queries shorter than 4 bytes have no grams, so the loop never runs and they always answer True.\n\nThe cutoffs (30%, 90%, 16,000 entries) are untested guesses; I have not run this.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:09.390616",
+  "llm_cost": 0.08412,
+  "llm_model": "claude-opus-5-5"
+}

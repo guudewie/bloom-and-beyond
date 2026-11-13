@@ -1,0 +1,23 @@
+<NAME>
+midn_24k</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. It raises the exact per-partition dictionary from the 20,000 to the 24,000 most frequent non-stop 4-grams.
+
+Why this might help:
+- Frequent 4-grams go into exact dictionary bits, which have no false positives.
+- They then no longer go into the hashed Bloom part, so that part gets less crowded.
+- This should mainly help medium and common queries, which consist of frequent grams.
+
+Expected effect: a marginal gain at best. The prior run with 28,000 entries (and a 0.93 stop threshold) scored 0.5347, against 0.5384 for the current 20,000. So 24,000 sits between two settings already tried. Neither the score nor the direction of the change can be predicted with confidence.
+
+What the change does not address: the limits the task identifies. The summary still records only which 4-grams occur, not their order. Common queries remain stuck at roughly 11-12% pruned.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDN = 20000
+=======
+MIDN = 24000
+>>>>>>> REPLACE
+</DIFF>

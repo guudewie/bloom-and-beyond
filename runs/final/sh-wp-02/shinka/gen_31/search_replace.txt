@@ -1,0 +1,34 @@
+<NAME>
+exact_bits_for_all_frequent_grams</NAME>
+
+<DESCRIPTION>
+This drops the stop-list. Every 4-gram found in at least 30% of the sampled partitions now gets one exact bit per partition, in place of a slot in the hashed Bloom filter. A gram found in 95% of partitions still rules out the other 5%, so it carries information instead of being ignored. The cost is about one bit per gram, and the hashed filter keeps all its space for the rare grams.
+
+The thresholds come from the best prior run (MID = 0.3), and grams are stored as 4-byte integers to halve the cost of the shared summary.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 1.01
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    return (np.array([len(stop)], dtype="<u8").tobytes() + stop.astype("<u8").tobytes()
+            + mid.astype("<u8").tobytes())
+
+
+MID = 0.5
+=======
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + mid.astype("<u4").tobytes())
+
+
+MID = 0.3
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8")
+=======
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+>>>>>>> REPLACE
+</DIFF>

@@ -1,0 +1,19 @@
+<NAME>
+mid24k_stop95</NAME>
+
+<DESCRIPTION>
+This is a parameter retune, not a new idea. It combines the two best settings seen so far.
+
+- **Stop-list threshold 0.95.** This is the current program's setting. It gave the best common-query cells and the smallest shared summary.
+- **24,000 mid-frequency 4-grams.** This is the size from the 0.541 run. That run stored the most frequent non-stop 4-grams as an exact bitmap. This removes them from the saturated Bloom part and helped the medium cells.
+
+Expected gain: a small, uncertain improvement over 0.541.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MIDN = 16000
+=======
+MIDN = 24000
+>>>>>>> REPLACE
+</DIFF>

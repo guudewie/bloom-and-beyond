@@ -1,0 +1,14 @@
+{
+  "generation": 11,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_threshold_05",
+  "patch_description": "This is a small tuning step, not the new structural idea the task asked for. It raises the threshold for the exact \"mid-frequency\" bitmap from 40% to 50% of sampled partitions.\n\nThe previous step from 0.3 to 0.4 helped slightly: the score went from 0.530 to 0.533. Raising the threshold again should have two effects:\n- The shared list of mid-frequency grams gets shorter, so each partition pays fewer bytes for its share of the shared summary.\n- The per-partition bitmap of mid-frequency grams gets smaller, leaving more bits for the main Bloom filter. Its false-positive rate should drop for rare and absent queries.\n\nThe change only moves grams between two exact or one-sided structures, so soundness is unchanged. Any gain is likely small, and I have not tested it.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:17:43.418072",
+  "llm_cost": 0.051724,
+  "llm_model": "claude-opus-5-5"
+}

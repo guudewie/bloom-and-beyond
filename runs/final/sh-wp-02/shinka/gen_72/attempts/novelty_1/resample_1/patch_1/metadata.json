@@ -1,0 +1,14 @@
+{
+  "generation": 72,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 4,
+  "patch_name": "frequent_pair_5grams",
+  "patch_description": "Adds order information where the n-gram filter is weakest. A 5-gram whose two overlapping 4-grams are both frequent (stop-list or mid) is also hashed into the Bloom filter, under a different hash constant. Today these windows rule out nothing, because both of their 4-grams are present almost everywhere. Their 5-gram, however, is often absent, which should help medium and common queries. Queries of 5 bytes or less never form such a 5-gram, so their answers are unchanged and stay sound. I have not run this, and the number of extra 5-grams per partition is unknown: if it is large, the filter fills up and absent and rare queries could get worse.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:37:51.681030",
+  "llm_cost": 0.084072,
+  "llm_model": "claude-opus-5-5"
+}

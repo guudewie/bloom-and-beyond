@@ -1,0 +1,14 @@
+{
+  "generation": 4,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "exact_bitmap_for_frequent_grams",
+  "patch_description": "The 4-grams found in 40\u201390% of the training partitions are taken out of the Bloom filter. Their list goes into the shared summary. Each partition then stores one exact presence bit per listed gram, indexed by the gram's position in that list.\n\nWhy this should help:\n- These grams are present in most partitions, so in the Bloom filter each one costs about one bit per partition anyway. They also raise the filter's load, and with it the false-positive rate of the rare grams that actually rule partitions out.\n- A presence bitmap answers them with no false positives at about the same space.\n- With them gone, the Bloom filter holds fewer items, so its false-positive rate drops.\n\nIt stays sound:\n- Grams in at least 90% of partitions are skipped as before.\n- Every listed gram that occurs in the partition has its bit set.\n- Every other gram that occurs goes into the Bloom filter.\n- Queries shorter than 4 bytes are always answered \"may contain\".",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:15:17.012238",
+  "llm_cost": 0.08738,
+  "llm_model": "claude-opus-5-5"
+}

@@ -1,0 +1,31 @@
+<NAME>
+mid_02_u4_shared</NAME>
+
+<DESCRIPTION>
+Widen the exact mid-frequency bitmap down to 20% partition frequency, which takes more grams out of the saturated Bloom filter and gives each of them an exact bit. To pay for the larger gram list, the shared summary stores 4-grams as 4-byte integers instead of 8-byte ones, which roughly halves its per-partition charge.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+    return (np.array([len(stop)], dtype="<u8").tobytes() + stop.astype("<u8").tobytes()
+            + mid.astype("<u8").tobytes())
+
+
+MID = 0.3
+=======
+    return (np.array([len(stop)], dtype="<u4").tobytes() + stop.astype("<u4").tobytes()
+            + mid.astype("<u4").tobytes())
+
+
+MID = 0.2
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+    arr = np.frombuffer(shared, dtype="<u8")
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+=======
+    arr = np.frombuffer(shared, dtype="<u4").astype(np.uint64)
+    ns = int(arr[0])
+    return arr[1:1 + ns], arr[1 + ns:]
+>>>>>>> REPLACE
+</DIFF>

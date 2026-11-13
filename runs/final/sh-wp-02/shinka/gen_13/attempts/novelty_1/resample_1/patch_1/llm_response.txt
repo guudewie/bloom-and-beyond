@@ -1,0 +1,35 @@
+<NAME>
+wider_exact_mid_band</NAME>
+
+<DESCRIPTION>
+This is a retune of the existing design, not a new structure. The current program has three tiers of 4-grams:
+- **Stop-list:** 4-grams found in nearly every partition are left out.
+- **Exact bitmap:** frequent 4-grams get one exact bit each, which never gives a false positive.
+- **Bloom filter:** all other 4-grams share a single-hash Bloom filter, which is heavily loaded.
+
+The change sets the stop-list threshold to 0.97 and lowers the bottom of the exact band from 0.3 to 0.2:
+- **Threshold 0.97:** this is the setting from the prior program that scored best (0.536). It mainly helped common queries, because their grams in the 90-97% range get exact bits instead of being ignored.
+- **Lower band edge:** more moderately frequent grams move out of the Bloom filter into exact bits.
+
+The expected effect has two parts. Medium and common queries, whose grams are mostly frequent, should be ruled out more precisely. The Bloom filter also gets fewer entries and so fewer false positives, which should help rare and absent queries.
+
+The cost is a larger shared summary and a larger per-partition bitmap, which leaves less room for the Bloom filter. I have not measured the size of the new band or checked that this trade comes out ahead.
+
+Soundness is unchanged:
+- A gram in the exact band is reported absent only if its bit is clear.
+- Stop grams are skipped, never used to reject a partition.
+- Queries shorter than 4 bytes have no 4-grams, so they always return True.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+THRESHOLD = 0.9
+=======
+THRESHOLD = 0.97
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+MID = 0.3
+=======
+MID = 0.2
+>>>>>>> REPLACE
+</DIFF>

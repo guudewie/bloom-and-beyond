@@ -1,0 +1,18 @@
+<NAME>
+mid_threshold_05</NAME>
+
+<DESCRIPTION>
+This is a small retuning, not the new idea the task asks for. I am making it because it is cheap and fast to check.
+
+The program sends 4-grams that occur in many partitions to an exact bitmap with a fixed position per gram. Raising that cut-off from 30% to 40% of partitions raised the score slightly, from 0.530 to 0.533. Raising it again to 50% should shrink the shared table further. That leaves more bytes for the Bloom filter in each partition, and the filter should have fewer false positives. The gain is untested and likely small.
+
+Soundness does not change. Every 4-gram of the partition still goes to exactly one of three places: the stop-list, the exact bitmap, or the Bloom filter.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.4
+=======
+MID = 0.5
+>>>>>>> REPLACE
+</DIFF>

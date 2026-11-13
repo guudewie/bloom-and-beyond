@@ -1,0 +1,14 @@
+{
+  "generation": 29,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "raise_mid_threshold",
+  "patch_description": "This is only a parameter change. It raises MID, the lowest frequency at which a 4-gram gets its own exact bit, from 0.3 to 0.45.\n\nThe evidence comes from the two earlier runs. MID 0.2 scored 0.448 and MID 0.3 scored 0.536. So a bigger exact bitmap cost more than it gained.\n\nThe reason is that every gram in the exact bitmap takes one bit in every partition, present or not. Grams found in 20-45% of partitions are absent most of the time, so most of those bits only rule out that one gram.\n\nMoving those grams into the Bloom filter frees bitmap bytes for it. It also adds them as entries in partitions that contain them, which raises the fill rate. The 0.2\u21920.3 result suggests the freed space outweighs that, but the right value of MID is not known. 0.45 is a guess that continues the trend.\n\nSoundness does not change: every gram is still either a stop gram, in the exact bitmap, or in the Bloom filter.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:23:44.625872",
+  "llm_cost": 0.06364,
+  "llm_model": "claude-opus-5-5"
+}

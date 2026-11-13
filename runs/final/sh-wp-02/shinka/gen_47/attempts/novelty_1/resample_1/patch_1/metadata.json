@@ -1,0 +1,14 @@
+{
+  "generation": 47,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 3,
+  "patch_name": "frequent_5_6gram_bitmaps",
+  "patch_description": "**Problem.** The current filter only records which 4-grams occur, not their order. Common and medium queries are made of frequent 4-grams that appear in most partitions, so the filter rarely skips them (12-14% of skippable partitions for the common group).\n\n**Change.** Add exact presence bitmaps for frequent 5-grams and 6-grams, which capture some of that missing order information.\n- `train()` learns the 5-grams and 6-grams that appear in at least 40% (and below 97%) of the sampled partitions. It stores them in the shared summary, sorted.\n- Each partition gets one bit per listed gram, set if the gram occurs in it.\n- At query time, any query 5-gram or 6-gram that is in a list is checked against its bit.\n\n**Why it is sound.** If the query occurs in the partition, every one of its 5-grams and 6-grams occurs there too, so all its bits are set. Grams that are not in a list are simply ignored, and the existing 4-gram checks are unchanged.\n\n**Training memory.** Counts are merged in chunks of 40 sampled partitions. Within a chunk, 5-grams and 6-grams seen only once are dropped. This makes the counts approximate, which only affects which grams make the lists, never soundness.\n\n**Cost.** The bitmaps and the larger shared summary take space from the 4-gram Bloom filter. I have not measured how many grams pass the 40% threshold, so the size of this trade-off is unknown until scored.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:30:28.973901",
+  "llm_cost": 0.126152,
+  "llm_model": "claude-opus-5-5"
+}

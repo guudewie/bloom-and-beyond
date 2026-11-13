@@ -1,0 +1,14 @@
+{
+  "generation": 7,
+  "novelty_attempt": 1,
+  "resample_attempt": 1,
+  "patch_attempt": 1,
+  "success": true,
+  "num_applied": 1,
+  "patch_name": "mid_freq_exact_bitmap",
+  "patch_description": "This keeps the 90% stop-list and adds an exact bitmap for frequent 4-grams. The goal is to fix the frequency problem: grams that are common but not universal pollute the Bloom filter, raising false positives for the rare grams that could rule a partition out.\n\n- **Shared summary.** train() also returns, as a sorted list, the 4-grams that occur in 30% to 90% of the sampled partitions.\n- **Exact bitmap.** Each partition summary starts with one exact bit per listed gram. These grams take no room in the Bloom filter and have no hash collisions.\n- **Bloom filter.** Only the remaining, rarer grams go into the Bloom filter. It is smaller but much less loaded, so its false-positive rate drops.\n\nExpected effect: a prior run of this idea with a 40% threshold improved the score from 0.479 to 0.533. Lowering the threshold to 30% moves more mid-frequency grams into the exact part.\n\nSoundness:\n- Every gram of the partition is recorded, either as an exact bit or in the Bloom filter.\n- Stop-list grams are skipped in both build and may_contain.\n- Queries shorter than 4 bytes have no 4-gram to check, so they always answer True.",
+  "error_msg": null,
+  "timestamp": "2026-11-13T17:16:33.326903",
+  "llm_cost": 0.089696,
+  "llm_model": "claude-opus-5-5"
+}

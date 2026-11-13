@@ -1,0 +1,22 @@
+<NAME>
+mid_threshold_060</NAME>
+
+<DESCRIPTION>
+This is a small parameter change, not a new design. I expect a small gain, likely mostly on absent queries.
+
+**Why the threshold matters.** Each mid-frequency 4-gram gets its own exact bit in every summary, whether or not the partition contains it. That bit is paid for out of the Bloom filter's space. A 4-gram stored in the Bloom filter costs space only in the partitions that contain it, roughly one bit or less each.
+
+**When an exact bit pays off.** I estimate the Bloom filter is overloaded, at under one bit per stored 4-gram. If so, an exact bit is only worth it for 4-grams found in most partitions.
+
+**Evidence from earlier runs.** Lowering MID from 0.45 to 0.40 hurt the absent cells, for example 6/absent fell from 0.750 to 0.716. That is consistent with this reasoning.
+
+**The change.** Raise MID to 0.60. This shrinks the exact bitmap and gives the Bloom filter more bits, which should lower its false-positive rate, especially for absent and rare queries.
+</DESCRIPTION>
+
+<DIFF>
+<<<<<<< SEARCH
+MID = 0.40
+=======
+MID = 0.60
+>>>>>>> REPLACE
+</DIFF>
