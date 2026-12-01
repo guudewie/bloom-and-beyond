@@ -1,0 +1,50 @@
+\begin{table}[p]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Test score per query type of every winner and of each arm's baseline. Columns are grouped by selectivity, then by query length in bytes. Fitness is the training fitness. Bold: the winner shown in Figure~\ref{fig:query-types}, each method's winner with the highest training fitness on its arm.}
+\label{tab:query-types}
+\begin{tabular}{l r rrr rrr rrr rrr}
+\toprule
+ & & \multicolumn{3}{c}{absent} & \multicolumn{3}{c}{rare} & \multicolumn{3}{c}{medium} & \multicolumn{3}{c}{common} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11} \cmidrule(lr){12-14}
+Run & Fitness & 6 & 10 & 16 & 6 & 10 & 16 & 6 & 10 & 16 & 6 & 10 & 16 \\
+\midrule
+\multicolumn{14}{l}{\textit{Military history}} \\
+baseline & -- & .793 & .864 & .865 & .717 & .627 & .497 & .428 & .242 & .304 & .108 & .101 & .142 \\
+cc-mh-01 & .647 & .775 & .842 & .896 & .683 & .656 & .623 & .444 & .354 & .541 & .642 & .529 & .761 \\
+cc-mh-02 & .581 & .884 & .902 & .921 & .710 & .634 & .566 & .359 & .312 & .436 & .259 & .257 & .860 \\
+\textbf{cc-mh-03} & \textbf{.656} & \textbf{.866} & \textbf{.904} & \textbf{.936} & \textbf{.748} & \textbf{.700} & \textbf{.647} & \textbf{.486} & \textbf{.365} & \textbf{.495} & \textbf{.703} & \textbf{.505} & \textbf{.671} \\
+\textbf{sh-mh-01} & \textbf{.553} & \textbf{.741} & \textbf{.811} & \textbf{.868} & \textbf{.670} & \textbf{.665} & \textbf{.615} & \textbf{.481} & \textbf{.346} & \textbf{.427} & \textbf{.203} & \textbf{.312} & \textbf{.431} \\
+sh-mh-02 & .550 & .691 & .804 & .870 & .659 & .678 & .631 & .482 & .378 & .446 & .314 & .254 & .368 \\
+sh-mh-03 & .551 & .723 & .819 & .867 & .666 & .670 & .602 & .461 & .328 & .435 & .209 & .378 & .448 \\
+\addlinespace
+\multicolumn{14}{l}{\textit{Wikipedia}} \\
+baseline & -- & .808 & .852 & .890 & .615 & .583 & .599 & .361 & .239 & .241 & .148 & .111 & .110 \\
+cc-wp-01 & .616 & .748 & .818 & .884 & .631 & .621 & .696 & .406 & .355 & .433 & .553 & .519 & .502 \\
+\textbf{cc-wp-02} & \textbf{.664} & \textbf{.778} & \textbf{.846} & \textbf{.911} & \textbf{.637} & \textbf{.672} & \textbf{.724} & \textbf{.420} & \textbf{.430} & \textbf{.545} & \textbf{.588} & \textbf{.587} & \textbf{.601} \\
+cc-wp-03 & .580 & .901 & .864 & .909 & .593 & .598 & .636 & .261 & .340 & .432 & .178 & .234 & .985 \\
+sh-wp-01 & .570 & .661 & .758 & .849 & .581 & .607 & .719 & .438 & .385 & .435 & .418 & .331 & .404 \\
+sh-wp-02 & .544 & .777 & .835 & .883 & .677 & .624 & .691 & .479 & .328 & .344 & .261 & .196 & .206 \\
+\textbf{sh-wp-03} & \textbf{.578} & \textbf{.726} & \textbf{.811} & \textbf{.863} & \textbf{.619} & \textbf{.603} & \textbf{.703} & \textbf{.447} & \textbf{.321} & \textbf{.434} & \textbf{.210} & \textbf{.462} & \textbf{.502} \\
+\addlinespace
+\multicolumn{14}{l}{\textit{Python}} \\
+baseline & -- & .842 & .933 & .967 & .813 & .822 & .915 & .577 & .693 & .777 & .491 & .586 & .794 \\
+\textbf{cc-py-01} & \textbf{.887} & \textbf{.845} & \textbf{.948} & \textbf{.981} & \textbf{.821} & \textbf{.893} & \textbf{.964} & \textbf{.673} & \textbf{.819} & \textbf{.899} & \textbf{.850} & \textbf{.914} & \textbf{.966} \\
+cc-py-02 & .875 & .857 & .952 & .982 & .835 & .888 & .963 & .674 & .806 & .885 & .812 & .874 & .952 \\
+cc-py-03 & .847 & .816 & .938 & .973 & .794 & .874 & .952 & .679 & .795 & .866 & .764 & .809 & .913 \\
+sh-py-01 & .832 & .804 & .924 & .971 & .787 & .864 & .950 & .673 & .787 & .861 & .765 & .770 & .899 \\
+sh-py-02 & .832 & .783 & .918 & .963 & .762 & .860 & .953 & .652 & .780 & .866 & .729 & .800 & .905 \\
+\textbf{sh-py-03} & \textbf{.836} & \textbf{.768} & \textbf{.914} & \textbf{.965} & \textbf{.770} & \textbf{.857} & \textbf{.948} & \textbf{.656} & \textbf{.774} & \textbf{.864} & \textbf{.786} & \textbf{.808} & \textbf{.918} \\
+\addlinespace
+\multicolumn{14}{l}{\textit{Code}} \\
+baseline & -- & .895 & .957 & .982 & .842 & .882 & .944 & .697 & .759 & .833 & .577 & .679 & .837 \\
+\textbf{cc-cd-01} & \textbf{.931} & \textbf{.904} & \textbf{.972} & \textbf{.993} & \textbf{.865} & \textbf{.941} & \textbf{.977} & \textbf{.790} & \textbf{.876} & \textbf{.939} & \textbf{.907} & \textbf{.946} & \textbf{.984} \\
+cc-cd-02 & .925 & .892 & .968 & .993 & .844 & .935 & .975 & .747 & .878 & .935 & .982 & .933 & .966 \\
+cc-cd-03 & .905 & .870 & .961 & .989 & .832 & .924 & .969 & .744 & .848 & .917 & .898 & .903 & .947 \\
+\textbf{sh-cd-01} & \textbf{.892} & \textbf{.845} & \textbf{.951} & \textbf{.985} & \textbf{.808} & \textbf{.915} & \textbf{.965} & \textbf{.742} & \textbf{.848} & \textbf{.910} & \textbf{.845} & \textbf{.884} & \textbf{.948} \\
+sh-cd-02 & .879 & .885 & .964 & .987 & .860 & .923 & .964 & .768 & .828 & .887 & .754 & .803 & .908 \\
+sh-cd-03 & .885 & .843 & .951 & .984 & .818 & .917 & .968 & .761 & .851 & .904 & .838 & .865 & .936 \\
+\bottomrule
+\end{tabular}
+\end{table}

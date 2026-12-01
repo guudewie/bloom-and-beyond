@@ -11,6 +11,7 @@ Read `CONTEXT.md` before naming anything.
 - `baselines/`: the Bloom filter with and without a stop-list, and the scripts that tune them. The tuned filter is also the seed both methods start from.
 - `methods/shinka/`, `methods/claude_code/`: the two compared methods.
 - `cloud/`: the Modal image, data volumes, scoring function and the Claude Code sandbox.
+- `analysis/`: the thesis figures, drawn from the held-out scores and run manifests (`uv run python -m analysis.figures`, PDFs into `analysis/figures/`).
 - `runs/`: one dir per run, named `<method>-<arm>-<nn>` (`sh`/`cc`, `mh`/`wp`/…; smoke runs `ar-` are the earlier autoresearch version). Numbers are never reused.
 
 ## Invariants

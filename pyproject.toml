@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.3.0",
     "duckdb>=1.5.5",
+    "matplotlib>=3.10",
     "modal>=1.6.3",
     "numpy>=2.5.3",
     "pyarrow>=25.0.1",
