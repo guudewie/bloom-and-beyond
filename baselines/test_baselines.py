@@ -190,3 +190,43 @@ def test_tuned_file_keeps_the_other_arms(tmp_path):
     grid_search.write_tuned("code", {"n": 4}, path)
     grid_search.write_tuned("python", {"n": 5}, path)
     assert json.loads(path.read_text()) == {"code": {"n": 4}, "python": {"n": 5}}
+
+
+def ribbon(threshold=0.9, arm="wikipedia"):
+    from baselines import ribbon_search
+    return load(ribbon_search.program_source(arm, threshold))
+
+
+def random_text(seed: int, size: int = 30_000) -> bytes:
+    return random.Random(seed).randbytes(size)
+
+
+@pytest.mark.parametrize("size", [0, 3, 2_000, 30_000, 60_000])
+def test_ribbon_filter_finds_every_substring(size):
+    """Sound for an empty partition, a small one and one with more n-grams than the filter has bits."""
+    module = ribbon()
+    shared = module.train([TEXT] * 20)
+    text = TEXT + random_text(1, size)
+    summary = module.build(text, shared)
+    rnd = random.Random(2)
+    for _ in range(2_000):
+        start = rnd.randrange(len(text) - 40)
+        assert module.may_contain(summary, text[start:start + rnd.randint(1, 32)], shared)
+
+
+def test_ribbon_filter_prunes_absent_n_grams():
+    """An absent n-gram passes the first part half the time and both parts a quarter of the time."""
+    module = ribbon()
+    summary = module.build(random_text(1), b"")
+    absent = random_text(3, 4 * 4_000)
+    passed = sum(module.may_contain(summary, absent[i:i + 4], b"") for i in range(0, len(absent), 4))
+    assert 0.25 * 4_000 * 0.9 < passed < 0.5 * 4_000
+
+
+@pytest.mark.parametrize("arm,partitions", [("military_history", 6_926), ("wikipedia", 6_926), ("code", 9_423), ("python", 9_423)])
+def test_ribbon_summary_pays_the_arms_charge(arm, partitions):
+    module = ribbon(arm=arm)
+    shared = np.arange(partitions // 8 + 1, dtype="<u8").tobytes()
+    assert len(module.build(TEXT, b"")) == 6_250
+    assert len(module.build(TEXT, shared)) == 6_250 - 2
+    assert len(module.build(b"", shared)) == 6_250 - 2

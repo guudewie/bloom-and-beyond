@@ -1,0 +1,18 @@
+{
+  "code": {
+    "fitness": 0.849070583868155,
+    "threshold": 0.99
+  },
+  "military_history": {
+    "fitness": 0.506728997622579,
+    "threshold": 0.95
+  },
+  "python": {
+    "fitness": 0.7943767584290401,
+    "threshold": 0.99
+  },
+  "wikipedia": {
+    "fitness": 0.5188712329696383,
+    "threshold": 0.95
+  }
+}
