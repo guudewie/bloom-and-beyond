@@ -1,4 +1,4 @@
-"""Draw the Chapter 5 and 6 figures as vector PDFs.
+"""Draw the Chapter 5, Chapter 6 and appendix figures as vector PDFs.
 
 Each figure is drawn at its printed width, so include it unscaled and its text keeps the size set
 here. Captions live in LaTeX. Only winners' and baselines' test scores are shown.
@@ -417,7 +417,7 @@ def distinct_ngrams(width: float) -> plt.Figure:
     return fig
 
 
-# ---------- Figures 6.2 and 6.5: shared summary size or build time against training fitness ----------
+# ---------- Figures 6.2, 6.5 and A.1: shared summary size, build time or check time against training fitness ----------
 def program_scatter(width: float, field: str, label: str, ticks: list[float]) -> plt.Figure:
     from analysis.data import programs
     ps = programs()
@@ -574,6 +574,8 @@ FIGURES = {
     "speedup": ("fig6-4-speedup.pdf", lambda ws, a: speedup(a.width)),
     "build-time": ("fig6-5-build-time.pdf", lambda ws, a: program_scatter(
         a.width, "build_ms", "build CPU per partition (ms, logarithmic)", [10, 30, 100, 300, 1000])),
+    "check-time": ("figA-1-check-time.pdf", lambda ws, a: program_scatter(
+        a.width, "check_us", "CPU per check (µs, logarithmic)", [1, 3, 10, 30])),
     "net-saving": ("fig6-6-net-saving.pdf", lambda ws, a: net_saving(ws, a.width, "object storage")),
 }
 

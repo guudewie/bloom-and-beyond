@@ -219,6 +219,7 @@ class Program:
     fitness: float          # training fitness; 0 if unsound or failed
     shared_kb: float | None
     build_ms: float | None  # build CPU per training partition
+    check_us: float | None  # CPU to check one training partition against one query, in microseconds
 
 
 def _program(run: str, order: int, seed: bool, sound: bool, fitness: float, m: dict) -> Program:
@@ -226,7 +227,8 @@ def _program(run: str, order: int, seed: bool, sound: bool, fitness: float, m: d
     build = cpu.get("build")
     return Program(run, run[:2], _arm_of(run), order, seed, sound, fitness if sound else 0.0,
                    m["shared_summary_bytes"] / 1000 if m.get("shared_summary_bytes") is not None else None,
-                   1000 * build / m["partitions"] if build is not None and m.get("partitions") else None)
+                   1000 * build / m["partitions"] if build is not None and m.get("partitions") else None,
+                   1e6 * cpu["answer"] / m["checks"] if cpu.get("answer") and m.get("checks") else None)
 
 
 def programs() -> list[Program]:
