@@ -1,0 +1,138 @@
+{
+  "answer_cpu_seconds": 1.3,
+  "arm": "python",
+  "cells": {
+    "10/absent": {
+      "potential_share": 0.9207226107226105,
+      "pruning_potential": 1.0,
+      "pruning_ratio": 0.9207226107226105,
+      "queries": 100
+    },
+    "10/common": {
+      "potential_share": 0.7946775675756035,
+      "pruning_potential": 0.6238694638694638,
+      "pruning_ratio": 0.5,
+      "queries": 100
+    },
+    "10/medium": {
+      "potential_share": 0.7856393933570841,
+      "pruning_potential": 0.9406200466200465,
+      "pruning_ratio": 0.7401678321678321,
+      "queries": 100
+    },
+    "10/rare": {
+      "potential_share": 0.8706579538406932,
+      "pruning_potential": 0.9980792540792539,
+      "pruning_ratio": 0.8690769230769232,
+      "queries": 100
+    },
+    "16/absent": {
+      "potential_share": 0.9655571095571098,
+      "pruning_potential": 1.0,
+      "pruning_ratio": 0.9655571095571098,
+      "queries": 100
+    },
+    "16/common": {
+      "potential_share": 0.9051805251892574,
+      "pruning_potential": 0.6327412587412587,
+      "pruning_ratio": 0.5767785547785548,
+      "queries": 100
+    },
+    "16/medium": {
+      "potential_share": 0.8610420155829207,
+      "pruning_potential": 0.9455058275058275,
+      "pruning_ratio": 0.8139440559440559,
+      "queries": 100
+    },
+    "16/rare": {
+      "potential_share": 0.9538843945475297,
+      "pruning_potential": 0.9989743589743586,
+      "pruning_ratio": 0.9529324009324011,
+      "queries": 100
+    },
+    "6/absent": {
+      "potential_share": 0.79379020979021,
+      "pruning_potential": 1.0,
+      "pruning_ratio": 0.79379020979021,
+      "queries": 100
+    },
+    "6/common": {
+      "potential_share": 0.7116799297255548,
+      "pruning_potential": 0.5198881118881119,
+      "pruning_ratio": 0.3718974358974359,
+      "queries": 100
+    },
+    "6/medium": {
+      "potential_share": 0.6540898010524562,
+      "pruning_potential": 0.9275524475524476,
+      "pruning_ratio": 0.6065314685314686,
+      "queries": 100
+    },
+    "6/rare": {
+      "potential_share": 0.7682782430100025,
+      "pruning_potential": 0.9973613053613053,
+      "pruning_ratio": 0.7663776223776222,
+      "queries": 100
+    }
+  },
+  "checks": 2574000,
+  "config": {
+    "answer_limit_core_seconds": 150,
+    "arms": {
+      "code": {
+        "dataset": "theStack",
+        "training_partitions": 9423
+      },
+      "military_history": {
+        "dataset": "wikipedia",
+        "training_partitions": 6926
+      },
+      "python": {
+        "dataset": "theStack",
+        "training_partitions": 9423
+      },
+      "wikipedia": {
+        "dataset": "wikipedia",
+        "training_partitions": 6926
+      }
+    },
+    "budget_bytes": 6250,
+    "child_timeout_seconds": 300,
+    "chunk_partitions": 500,
+    "train_timeout_seconds": 600,
+    "workers": 8
+  },
+  "cpu_seconds": {
+    "answer": 1.3,
+    "build": 34.6,
+    "probe": null,
+    "train": 10.7
+  },
+  "dict": 20000,
+  "error": null,
+  "fitness": 0.8320999794959193,
+  "largest_summary_bytes": 6228,
+  "long_dict": 5000,
+  "long_n": 6,
+  "over_answer_limit": false,
+  "over_budget": false,
+  "partition_set": "python_heldout",
+  "partitions": 2145,
+  "potential_share": 0.8320999794959193,
+  "probe_partitions": null,
+  "probe_queries": null,
+  "probe_violations": 0,
+  "program_bytes": 6006,
+  "pruning_ratio": 0.7398146853146854,
+  "scored_on_machine": "local",
+  "seconds": 17.6,
+  "shared_charge_bytes": 22,
+  "shared_sha256": "5913d75bf46a9a6eae8d38fd485206d072c4ae19606cbd324616df9ebd1fe5d6",
+  "shared_summary_bytes": 202216,
+  "sound": true,
+  "split": "test",
+  "summary_budget_bytes": 6228,
+  "train_seconds": 9.2,
+  "training_fitness": 0.834535502200502,
+  "violations": 0
+}

@@ -1,0 +1,26 @@
+{
+  "code": {
+    "dict": 20000,
+    "fitness": 0.8893063449027676,
+    "long_dict": 5000,
+    "long_n": 6
+  },
+  "military_history": {
+    "dict": 20000,
+    "fitness": 0.5316363987924443,
+    "long_dict": 10000,
+    "long_n": 8
+  },
+  "python": {
+    "dict": 20000,
+    "fitness": 0.834535502200502,
+    "long_dict": 5000,
+    "long_n": 6
+  },
+  "wikipedia": {
+    "dict": 20000,
+    "fitness": 0.5434578532406591,
+    "long_dict": 5000,
+    "long_n": 8
+  }
+}
