@@ -12,7 +12,3 @@ A query engine stores a small summary per partition and skips any partition whos
 1. Does LLM-driven search beat a tuned Bloom filter at the same metadata budget (6,250 bytes per partition)?
 2. How does Claude Code compare with ShinkaEvolve as a function of search cost?
 3. Does searching on a narrow subset (Military history, Python) beat searching on the full dataset (Wikipedia, code)?
-
-## Reproducing
-
-To be added.
