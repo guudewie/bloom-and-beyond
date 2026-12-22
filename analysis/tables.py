@@ -29,10 +29,10 @@ def query_types() -> str:
         r"\centering",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{3pt}",
-        r"\caption{Test score per query type of every winner and of each arm's baseline. Columns are "
-        r"grouped by selectivity, then by query length in bytes. Fitness is the training fitness. "
-        r"Bold: the winner shown in Figure~\ref{fig:query-types}, each method's winner with the "
-        r"highest training fitness on its arm.}",
+        r"\caption{Test score per query type of every winner and of each dataset's baseline. Grouped by "
+        r"selectivity and then by query length. Fitness is the training fitness. "
+        r"Bold: the winner Figure~\ref{fig:query-types} shows, each method's winner with the "
+        r"highest training fitness on its dataset.}",
         r"\label{tab:query-types}",
         rf"\begin{{tabular}}{{{cols}}}",
         r"\toprule",
