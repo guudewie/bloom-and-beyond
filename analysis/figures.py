@@ -278,9 +278,9 @@ def budget(width: float) -> plt.Figure:
 def transfer(ws: list[Winner], width: float) -> plt.Figure:
     """Each winner's gain over the baseline, as an arrow from the arm it searched on to the other
     arm of its dataset."""
-    pairs = [("military_history", "wikipedia", "Wikipedia pair"), ("python", "code", "Code pair")]
+    pairs = [("military_history", "wikipedia"), ("python", "code")]
     fig, axes = plt.subplots(2, 2, figsize=(width, width * 0.78), sharey=True, layout="constrained")
-    for row, (sub, full, name) in zip(axes, pairs):
+    for row, (sub, full) in zip(axes, pairs):
         for ax, searched in zip(row, (sub, full)):
             other = full if searched == sub else sub
             xs = {sub: 0.0, full: 1.0}
@@ -305,8 +305,8 @@ def transfer(ws: list[Winner], width: float) -> plt.Figure:
             ax.spines["bottom"].set_visible(False)
             ax.spines["left"].set_visible(False)
             ax.tick_params(axis="y", length=0)
-            ax.set_title(f"{name}: searched on {ARMS[searched]['name']}", pad=30, fontsize=9)
-        row[0].set_ylabel("gain over the arm's baseline")
+            ax.set_title(f"Searched on {ARMS[searched]['name']}", pad=30, fontsize=9)
+        row[0].set_ylabel("gain over baseline")
     fig.legend(handles=[Line2D([], [], color=COLOR[m], lw=1.3, marker=MARKER[m], ms=4, label=f"{METHODS[m]} winner")
                         for m in ("cc", "sh")], loc="outside upper center", ncol=2)
     return fig
